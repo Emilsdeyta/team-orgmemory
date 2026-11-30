@@ -1,6 +1,14 @@
 # Shared defaults. Each experiment gets its own YAML that overrides these.
+# One Pipeline is built from this config and used by BOTH the API and the evaluation harness,
+# so every ablation row in docs/ARCHITECTURE.md (section 7.5) is a config override, not new code.
+# null = tuned on the dev set (never on test) and then frozen here.
 seed: 42
 seeds: [13, 42, 2026]        # every reported configuration runs with all three
+
+corpus:
+  tenant: enron              # one organisation per index; MeetingBank is a separate tenant
+  now: null                  # corpus clock for "last year" / "still valid": the last plausible message
+                             # date after `make stats`; freeze before anyone writes test questions
 
 enron:
   maildir: data/raw/enron/maildir
@@ -8,8 +16,53 @@ enron:
   top_users: 30
   selected_users_file: results/enron_stats/selected_users.txt
 
+ids:
+  doc_id: content_hash       # EnronMessage.doc_id; never a file path (Windows drops the trailing ".")
+
 split:
-  unit: thread               # split by reconstructed thread, never by single message
+  unit: group                # thread + same non-generic subject: versions of one decision stay together
   train: 0.8
-  val: 0.1
-  test: 0.1
+  val: 0.1                   # dev questions are written from val groups
+  test: 0.1                  # test questions are written from test groups
+
+chunking:
+  max_tokens: 256
+  stride: 32
+  header: "{date:%Y-%m-%d} | {sender} | {subject}"   # prepended to every chunk
+  eval_unit: message         # chunk scores -> message score by max; metrics are per doc_id
+
+retrieval:
+  bm25: bm25s                # sparse-matrix BM25; rank_bm25 loops over every document in Python
+  dense: BAAI/bge-base-en-v1.5   # or the M1 checkpoint path
+  top_k_each: 100
+  rrf_k: 60
+  candidates: 50             # messages after fusion and ACL filter
+
+graph:
+  expand: true
+  expand_from_top: 10
+  max_added: 30              # hard cap: "same participants" expansion explodes on Enron
+  edges: [reply_to, in_thread, supersedes]
+  supersedes_encoder: BAAI/bge-base-en-v1.5   # frozen, so ablating M1 does not change the graph
+  supersedes_min_cos: null   # tune on dev
+  min_tokens_non_ack: 15     # "thanks!" never supersedes a decision
+
+rerank:
+  model: m2_time             # none | m2_text | m2_time
+  max_candidates: 30
+  max_tokens: 256
+
+resolver:
+  enabled: true              # rule: latest relevant version <= window.end (as_of) / latest (current)
+  min_rel_score: null        # tune on dev
+
+answer:
+  abstain_min_score: null    # below this, answer "not found" without calling the LLM; tune on dev
+  max_chunks: 4
+  max_prompt_tokens: 1024
+  max_new_tokens: 150
+  stream: true
+
+eval:
+  bootstrap_resamples: 10000 # paired, over questions
+  ci: 0.95

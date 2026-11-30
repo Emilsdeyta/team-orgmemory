@@ -10,17 +10,26 @@ All data is real and public. Nothing is generated. No data file is committed; on
 | MeetingBank | `load_dataset("huuuyeah/meetingbank")` | CC BY-NC-SA 4.0 | M3 training, second domain |
 | QMSum | https://github.com/Yale-LILY/QMSum | MIT | evaluation with real queries |
 
+Not used: ICSI on its own (its meetings are already part of QMSum); EmailSum (licence of the
+underlying data unclear). Enron and MeetingBank are separate tenants with separate indexes: they are
+different organisations.
+
 Archive SHA-256 (fill in after `make data`): `...`
 
 ## Enron: known issues
 
 - **No thread headers.** The CMU corpus has no In-Reply-To / References headers, so threads are
-  rebuilt: normalised subject (RE:/FW: stripped) + shared participants + date order + quoted text
-  ("-----Original Message-----"). This follows Klimt & Yang (2004) and the Enron Threads Corpus
-  (Jamison & Gurevych, RANLP 2013). The thread-building rule and its checked precision go in the paper.
+  rebuilt: first by matching a reply's quoted text ("-----Original Message-----") to the start of an
+  earlier message, then by normalised subject (RE:/FW: stripped) + sender among the parent's
+  recipients + date order (docs/ARCHITECTURE.md §3.2). This follows Klimt & Yang (2004) and the Enron
+  Threads Corpus (Jamison & Gurevych, RANLP 2013). The rule and its hand-checked precision (200 links)
+  go in the paper.
 - **Duplicate copies.** The same message sits in several folders (`_sent_mail`, `sent`,
   `all_documents`, ...) and in the recipients' mailboxes. Deduplicated by a hash of sender, date,
-  subject and body.
+  subject and body; that hash is the message's `doc_id`.
+- **File names end with a dot** (`allen-p/_sent_mail/1.`). Windows drops the dot on extraction, the
+  Kaggle CSV keeps it. Paths are normalised without it and used for display only; labels, splits,
+  indexes and the test set use `doc_id`.
 - **Forged senders.** CMU notes that some "From" fields are forged. Limitation in the paper.
 - **Broken dates.** Some Date headers fall outside 1997–2002; counted in `date_outliers` and dropped
   from temporal labels.
@@ -35,17 +44,39 @@ Output: `results/enron_stats/`. Paste `top_users.md` below.
 
 ## Splits
 
-- Enron: by reconstructed **thread**, 80 / 10 / 10, fixed seed. Test questions are written only from
-  test threads.
+Frozen at the *Data foundation* milestone.
+
+
+- Enron: by reconstructed **group** (threads that share a non-generic normalised subject), 80 / 10 /
+  10, seed 42. A decision and its later revision often sit in different threads with the same
+  subject; splitting by thread could put one version in train and the other in test.
+  `splits/enron_groups.csv.gz` (group_id → split) and its checksum are committed.
+- The search index holds all selected messages. Training labels come only from train groups; dev
+  questions only from val groups; test questions only from test groups.
 - MeetingBank, QMSum: official splits.
-- Split sizes: fill in.
+- Split sizes (groups, messages, labelled pairs per set) are recorded here when the split is frozen.
 
-## Test set (frozen 5 Dec)
+## Question sets
 
-300 questions written by the team from Enron test threads; 100 of them "the decision changed later".
-Each question has its gold source(s) and the date it refers to. Every question is checked by a second
-person; agreement reported as Cohen's kappa. After freezing, the test set is used once, for the final
-numbers.
+Frozen at the *Evaluation sets* milestone. Written by the team before any model is trained, without
+looking at system outputs.
+
+| Set | Written from | standard | changed | unanswerable | total |
+|---|---|---:|---:|---:|---:|
+| dev | val groups | 20 | 20 | 10 | 50 |
+| test | test groups | 110 | 100 | 40 | 250 |
+
+- Dev is for every threshold and model choice. The test set is run once, for the final numbers.
+- Each item (`orgmemory.schemas.EvalItem`): question (English), time window, intent
+  (as_of / current / history), **every version of the decision with its doc_id and date**, supporting
+  doc_ids. The gold answer, the stale versions and the not-yet-decided versions are derived from
+  these, never typed by hand.
+- Unanswerable: topics absent from the corpus, and as-of questions dated before the first version.
+- "Changed" candidates come from a mining script (same-group pairs where the later message has change
+  cues or a different amount/date). The script only proposes; annotators verify and write the
+  question in their own words.
+- Agreement: two annotators label the same 60 items independently (changed yes/no, gold doc_id);
+  Cohen's kappa for "changed", exact agreement for the gold doc_id.
 
 ## Privacy
 

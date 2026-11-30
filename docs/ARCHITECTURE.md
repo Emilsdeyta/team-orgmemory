@@ -1,0 +1,402 @@
+# OrgMemory architecture
+
+Version 1.1. The source of truth for the system design: data contracts, offline and online
+pipelines, models, evaluation protocol and deployment. Section 12 records each design decision and
+the alternative it replaces. Module owners in brackets: [Data], [Retrieval], [Graph+Summary],
+[Product].
+
+## 0. Design principles
+
+1. **Time is part of the query plan, not only a ranking feature.** Every question gets a reference
+   window, every item a date, and choosing "the version valid then" is an explicit, inspectable step.
+2. **Learn what needs learning, compute what is arithmetic.** Relevance is learned. "The latest
+   relevant version on or before the window end" is a rule over learned scores. Every learned
+   component has a rule or zero-shot counterpart in the ablation.
+3. **Stage 1 retrieves all versions; stage 2 chooses one.** The retriever is never trained to push
+   away other versions of the same topic: they are exactly what the reranker and resolver need.
+4. **One pipeline, two callers.** The API and the evaluation harness build the same `Pipeline` from
+   the same config. The paper reports the deployed (int8 / Q4) system next to full precision.
+5. **Stable IDs, frozen splits, no tuning on test.** Everything is keyed by `doc_id`; splits and
+   question sets are frozen files; every threshold is tuned on dev.
+6. **Independent components.** The graph uses a frozen encoder and M2's negatives come from the
+   zero-shot retriever, so M1, M2 and the graph can be trained in parallel by different people and
+   ablated one at a time.
+7. **Degrade gracefully.** If a learned part does not help, the rule path still gives a working
+   product, and the paper reports a clean negative result.
+
+## 1. Overview
+
+Offline (built once, versioned):
+
+```mermaid
+flowchart LR
+  raw["Enron maildir / CSV<br/>MeetingBank · QMSum"] --> ingest["Ingest<br/>parse · dedupe by doc_id<br/>strip quotes, signatures"]
+  ingest --> thr["Threads and groups<br/>quote match, then<br/>subject + participants + time"]
+  thr --> split["Split by group<br/>80/10/10 · frozen"]
+  split --> chunks["Chunks ≤256 tokens<br/>date · sender · subject header"]
+  split --> labels["Labels L1–L6<br/>train groups only"]
+  labels --> train["Train M1 · M2 · M3<br/>A100 MIG 20 GB"]
+  chunks --> bm25[("BM25<br/>bm25s")]
+  chunks --> faiss[("FAISS<br/>M1 vectors")]
+  train --> faiss
+  thr --> graph[("Temporal graph<br/>reply_to · supersedes")]
+  train --> export["Export<br/>ONNX int8 · GGUF Q4"]
+  bm25 --> art["artifacts/ + manifest.json"]
+  faiss --> art
+  graph --> art
+  export --> art
+  classDef trained fill:#fdf1e6,stroke:#b4540a,color:#14202b
+  class train trained
+```
+
+Online, `/ask` (orange = trained models):
+
+```mermaid
+flowchart LR
+  q["Question<br/>from the PWA"] --> plan["1 · QueryPlan<br/>window · intent<br/>corpus clock"]
+  plan --> ret["2 · Hybrid retrieval<br/>BM25 + M1, RRF<br/>ACL filter · 50"]
+  ret --> exp["3 · Graph expansion<br/>thread + supersedes<br/>at most +30"]
+  exp --> m2["4 · M2 rerank<br/>≤30 × 256 tokens"]
+  m2 --> res["5 · Temporal resolver<br/>as_of · current · changed"]
+  res --> gate{"6 · best score<br/>≥ τ_abstain?"}
+  gate -->|no| nf["Not found"]
+  gate -->|yes| m3["7 · M3 answer<br/>≤4 chunks · streamed"]
+  m3 --> cite["8 · Citation alignment"]
+  res -.->|"sources, timeline, changed flag (~0.4 s)"| ui["Phone"]
+  cite -.->|"answer tokens (SSE)"| ui
+  nf -.-> ui
+  classDef trained fill:#fdf1e6,stroke:#b4540a,color:#14202b
+  class ret,m2,m3 trained
+```
+
+## 2. Data contracts: `src/orgmemory/schemas.py`
+
+| Record | Key fields | Written by | Read by |
+|---|---|---|---|
+| `Message` | doc_id, tenant, date (UTC), sender, recipients, subject, cleaned body, thread_id, group_id, split, acl | Data | all |
+| `Chunk` | `doc_id:i`, text with a `date \| sender \| subject` header | Data | Retrieval |
+| `QueryPlan` | window, intent (as_of / current / history), now | Product | Retrieval |
+| `Candidate` | doc_id, date, group_id, via, scores per stage | Retrieval, Graph | resolver, M3, API |
+| `Resolution` | as_of, current, changed, timeline | resolver | M3, API, eval |
+| `Answer` | found, sentences with cited doc_ids, timings | Summary | API, eval |
+| `EvalItem` | question, window, intent, all versions, support ids; `gold()`, `stale_ids()`, `future_ids()` | annotators | eval |
+
+- **`doc_id`** is the content hash of sender, date, subject and body (`EnronMessage.doc_id`), never a
+  file path. CMU file names end with a dot (`allen-p/_sent_mail/1.`); Windows drops it on extraction
+  and the Kaggle CSV keeps it, so paths differ between team members' machines.
+- **Time**: all datetimes are UTC. `now` is the corpus clock (`corpus.now` in the config), never the
+  machine clock; with the machine clock, "last year" means 2025 and matches nothing in Enron.
+- **One organisation per index** (`tenant`). Enron e-mail and US city-council meetings are different
+  organisations; one timeline mixing them means nothing. Both source types are supported; each is
+  evaluated in its own tenant.
+
+## 3. Offline pipeline
+
+### 3.1 Ingest and cleaning [Data]
+- Top-30 mailboxes by unique sent messages (`make stats`); deduplicate by `doc_id`.
+- Remove quoted replies (`-----Original Message-----`, `----- Forwarded by`, Lotus Notes
+  `To: … cc: … Subject:` blocks, `>` lines), signatures and disclaimers. Keep the removed quote in a
+  side column: thread linking needs it.
+- Drop and count in DATA.md: empty after cleaning, auto-notifications, mass mail (more than 50
+  recipients), dates outside 1997–2002.
+- Quote removal is not cosmetic. A reply that still contains the quoted question teaches M1 to "find
+  the e-mail that quotes the query", a shortcut no manager's question offers.
+
+### 3.2 Threads and groups [Data]
+The CMU corpus has no `In-Reply-To` or `References` headers, so reply links are rebuilt, most
+precise rule first:
+1. **Quote match**: the normalised first ~300 characters of a reply's quoted block equal the start of
+   an earlier message's body (hash lookup).
+2. **Fallback**: same normalised subject, the reply's sender is among the parent's recipients, and
+   the parent is the latest such message in the 14 days before the reply.
+
+A **thread** is a connected component of reply links. A **group** is the set of threads sharing a
+non-generic normalised subject (generic: empty, "fyi", "meeting", "update", "question", "hi", "test",
+and the 50 most frequent subjects). The group is the split unit and the scope of "versions of one
+decision". Hand-check 200 random reply links and report the precision.
+
+### 3.3 Split [Data]
+- `GroupShuffleSplit` over `group_id`, 80/10/10, seed 42, frozen at the *Data foundation* milestone. Commit
+  `splits/enron_groups.csv.gz` (group_id → split) with its checksum.
+- Groups, not threads: an update of a decision often starts a new thread with the same subject, and
+  a thread split can put the March version in train and the June version in test.
+- **The index holds all selected messages** (a company's mail is all searchable), **training labels
+  come only from train groups**, dev questions only from val groups, test questions only from test
+  groups. This is the usual fixed-corpus, held-out-queries protocol (as in BEIR). Say so in the paper,
+  so nobody reads "test messages in the index" as leakage.
+
+### 3.4 Chunking [Data]
+- Retrieval unit: the message. A message longer than 256 tokens becomes windows (stride 32). Every
+  chunk starts with `YYYY-MM-DD | sender | subject`.
+- Chunk scores roll up to the message by max; all metrics are per `doc_id`.
+- MeetingBank: one chunk per agenda-item segment; date = meeting date.
+
+### 3.5 Labels: real text only, nothing generated [Data → model owners]
+
+| Id | Query | Positive | Negatives | Used by |
+|---|---|---|---|---|
+| L1 Q→A | sentences ending in "?" from a train-group message, plus its subject | the reconstructed reply, quotes removed, ≥10 tokens, sender among the parent's recipients | BM25 top-50 from **other** groups | M1, M2 |
+| L2 subject→body | non-generic normalised subject | the body | in-batch | M1 (weak; at most as many as L1) |
+| L3 QMSum | query | chunk holding a gold relevant span | other chunks of the same meeting | M1, M2 |
+| L4 temporal | L1 query, window = [question date, +7 days] | the reply (inside the window) | same-group messages before the window (stale) and after it (not yet) | m2_time only |
+| L5 grounded QA | QMSum query + 4 numbered chunks (gold spans and distractors) | the gold answer + ids of the chunks holding gold spans | 15%: the query with chunks of another meeting → `NOT_FOUND` | M3 |
+| L6 summaries | MeetingBank segment | human summary | none | M3 (/summarize) |
+
+Count every set after filtering and record it in DATA.md (L1 + L2 must clear the brief's 10k
+labelled examples). Hand-check 200 L1 pairs and report the precision.
+
+### 3.6 Temporal graph [Graph+Summary]
+- Nodes: Message, Thread, Group, Person (from headers only). Topic (clusters of frozen-encoder
+  embeddings) is used only to group the timeline screen.
+- Edges: sent, received, reply_to, in_thread, in_group, and **supersedes** (b → a) when a and b share
+  a group, b is later, cos(a, b) ≥ τ_sup with the frozen `bge-base-en-v1.5`, and b is not an
+  acknowledgement (≥15 tokens after cleaning). Tune τ_sup on dev; hand-check 100 edges and report
+  the precision.
+- Built deterministically, stored as a pickled NetworkX DiGraph. No spaCy NER: people come from
+  headers, and NER on bodies costs time, adds noise and is never evaluated.
+
+### 3.7 Artifacts [Product]
+`artifacts/<version>/`: `chunks.parquet`, `bm25/`, `faiss.index` (a flat inner-product index is
+exact and fast enough at ~10^5 vectors), `graph.pkl`, `models/{m1.onnx, m2.onnx, m3.gguf}`,
+`manifest.json` (git commit, config hash, document count, hash of the encoder that embedded the
+documents). The API refuses to start when the query encoder differs from the index encoder; mixing
+them silently ruins retrieval.
+
+## 4. Online pipeline (`/ask`)
+
+| # | Stage | What it does | p95 target (measure) |
+|---|---|---|---|
+| 1 | QueryPlan [Product] | `dateparser` with `RELATIVE_BASE = corpus.now`; `get_date_data().period` turns "March 2000" into a month window; seasons and quarters from a small rule table; no date → [now, now]. Intent: as_of (a past window), current (no window, or "still / now / current"), history ("timeline", "how did … change"). English questions. | 10 ms |
+| 2 | Hybrid retrieval [Retrieval] | bm25s top-100 + M1 (ONNX int8) on FAISS top-100 → RRF (k = 60) → 50 messages → ACL filter | 80 ms |
+| 3 | Graph expansion [Graph] | from the top 10: thread neighbours and the supersedes chain in both directions; at most +30, by similarity to the query | 15 ms |
+| 4 | M2 rerank [Retrieval] | ≤30 messages × their best chunk, ≤256 tokens | 200 ms |
+| 5 | Temporal resolver [Retrieval] | rule below | <1 ms |
+| 6 | Abstain gate | best score < τ_abstain → "not found"; the LLM is not called | — |
+| 7 | M3 [Summary] | ≤4 chunks (as_of, current, two supporting), ≤1,024 prompt tokens, ≤150 new tokens, streamed | first token ≤3 s, all ≤8 s |
+| 8 | Citation alignment [Summary] | every sentence → its most similar chunk (≥ τ_cite); unsupported sentences are flagged | 30 ms |
+
+The resolver is deterministic; all thresholds come from dev. `score` is the last ranking stage's
+score (M2, or RRF when there is no reranker):
+
+```
+R       = [c for c in ranked if score(c) >= τ_rel]                 # relevant
+anchor  = R[0]
+chain   = [c for c in R if same_group(c, anchor) or supersedes_connected(c, anchor)]
+as_of   = latest(c for c in chain if c.date <= plan.window.end)    # None: nothing decided yet
+current = latest(chain)
+changed = as_of is not None and current is not as_of and supersedes_path(current, as_of)
+pick    = as_of if plan.intent == "as_of" else current
+```
+
+Without the graph, `changed` falls back to "current differs from as_of within the group".
+
+**Response order.** Sources, timeline and the "decision changed" flag reach the phone first (~0.4 s);
+the answer streams after them (server-sent events). The manager sees the evidence before the LLM
+finishes, which is what makes the 8 s target usable.
+
+**Latency arithmetic to check in week 1.** A 1.5B Q4 model on an 8-core laptop CPU pre-fills on the
+order of a few hundred tokens per second and decodes a few tens per second, so 1,600 prompt tokens
+plus 150 new tokens is already about 10 s; hence ≤4 chunks, ≤1,024 prompt tokens and streaming. A
+reranker the size of bge-reranker-base over 50 × 512 tokens takes seconds on a CPU; hence ≤30 × 256.
+If M2 still misses its budget, switch to `cross-encoder/ms-marco-MiniLM-L-12-v2` (33M, English) and
+report the trade-off.
+
+## 5. Models
+
+| | Backbone (licence) | Data | Training | Notes |
+|---|---|---|---|---|
+| **M1** retriever | BAAI/bge-base-en-v1.5, 110M (MIT) | L1, L2, L3 | CachedMultipleNegativesRankingLoss (effective batch 512, mini-batch 64); no-duplicates batch sampler; proportional multi-dataset sampling; BM25 hard negatives from other groups; 1–2 epochs; bf16; query 64 / document 256 tokens | Never same-group negatives (principle 3). Near-duplicates in a batch are false negatives: dedup by doc_id plus the no-duplicates sampler. |
+| **M2** reranker | BAAI/bge-reranker-base, 278M (MIT); fallback MiniLM-L-12 | L1, L3; + L4 for m2_time | binary cross-entropy, 1 positive : 7 negatives, 256 tokens; negatives mined with the zero-shot hybrid B2, so M2 does not wait for M1 | Two variants on identical data: **m2_text** (no time) and **m2_time** (time tokens). |
+| **M3** answerer | Qwen2.5-1.5B-Instruct (Apache-2.0) | L5, L6 | LoRA r = 16, α = 32, all linear projections; bf16; 2,048 tokens; loss on answer tokens only; 15% `NOT_FOUND` | Merge → GGUF Q4_K_M → llama.cpp. 7B zero-shot (Apache-2.0) as reference. No 3B run: budget, and Qwen2.5-3B is under the non-commercial Qwen Research licence. |
+| M4 commitments | M3 + prompt | 200 hand-labelled sentences (evaluation only) | none | Tier 2 |
+
+**M2 time tokens are words, not numbers.** A BERT-style tokenizer splits `Δ=+42` into arbitrary
+pieces, and `+42` and `-42` differ by one easily ignored token. Use words the model knows:
+
+```
+query [SEP] [ref: Mar–May 2000] [doc: 15 Jun 2000, after ref, 1–4 weeks] chunk text
+```
+
+Relation: before / inside / after. Distance buckets: same day, ≤1 week, 1–4 weeks, 1–3 months,
+3–12 months, >1 year. M2 sees no graph information, so the effect of time in the reranker (H2a) and
+the effect of the graph (H2b) can be measured separately.
+
+**Why M3 needs L5 and not the raw summaries.** Neither MeetingBank nor QMSum contains citations or
+a "not found" case, so a model fine-tuned on plain summaries never learns to cite or to refuse. L5
+puts real QMSum labels (query, gold span, gold answer) into exactly the prompt the product sends.
+Answer-level citations come from the span annotations; sentence-level citations come from stage 8.
+
+## 6. Baselines
+
+All on the same corpus, chunks and index.
+- **B0** BM25 (bm25s). **B1** zero-shot bge-base, dense only. **B2** B0 + B1 with RRF: the "plain
+  RAG" of H2.
+- **B3** B2 + the temporal resolver with no trained model: the heuristic a careful engineer would
+  ship. The full system has to beat B3, not only B2; if it does not, that is the finding.
+- Generation: Qwen2.5-1.5B zero-shot, Qwen2.5-7B zero-shot; Lead-3 and TextRank for summaries.
+
+## 7. Evaluation
+
+### 7.1 Question sets (hand-written; frozen at the *Evaluation sets* milestone)
+
+| Set | Written from | standard | changed | unanswerable | total |
+|---|---|---:|---:|---:|---:|
+| dev | val groups | 20 | 20 | 10 | 50 |
+| test | test groups | 110 | 100 | 40 | 250 |
+
+- 300 questions in total, 50 of them for dev. Without a dev set, τ_rel, τ_sup, τ_abstain,
+  RRF k and the expansion cap end up tuned on test, which is an automatic deduction.
+- One `EvalItem` per question: question, window, intent, every version with its date, supporting
+  messages. Gold, stale and future answers are derived from these, never typed by hand.
+- Unanswerable: topics absent from the corpus, and as-of questions dated before the first version
+  ("nothing was decided yet").
+- Finding 100 changed decisions needs help: a mining script lists same-group pairs where the later
+  message has change cues (revised, changed, instead, postponed, moved to, correction) or a different
+  amount, date or percentage. Annotators verify and write the question in their own words. The
+  script proposes, people decide; no text is generated.
+- Written before any model is trained, without looking at system outputs.
+- Agreement: two annotators label 60 shared items independently (changed yes/no, gold doc). Report
+  Cohen's κ for "changed" and exact agreement on the gold doc. A second person checking the first
+  person's label is not independent and gives no valid κ.
+
+### 7.2 Metrics
+
+| Area | Metric | Questions |
+|---|---|---|
+| Retrieval | Recall@1/5/10, MRR@10 over `relevant_ids()` | answerable |
+| Temporal | **Stale@1**: the pick is in `stale_ids()`, the outdated-decision error (headline). TA@1: the pick is `gold()`. Future@1 (as-of only) | changed |
+| Change flag | precision, recall, F1 of `changed` | changed + standard |
+| Abstention | refusal rate on unanswerable; false-refusal rate on answerable | all |
+| Generation | faithfulness = share of answers with no unsupported claim. Human: 50 answers per system (M3, 1.5B zero-shot, 7B zero-shot), blind and shuffled, two annotators, κ. Automatic NLI proxy on all answers, with its agreement with the human labels | test |
+| Summaries | ROUGE-1/2/L, BERTScore (secondary) | MeetingBank, QMSum test |
+| System | p50/p95 per stage, time to first token, model sizes, peak RSS, cost per 1,000 queries | deployment image; CPU and RAM stated |
+
+### 7.3 Statistics
+- Trained models: 3 seeds, mean ± sd.
+- System comparisons: **paired** bootstrap over questions (10,000 resamples) for the 95% CI of the
+  difference, and McNemar's test for TA@1 and Stale@1. With 100 changed questions an unpaired CI is
+  about ±10 points, too wide for the effects H2 expects.
+- Every choice is frozen on dev; the test set runs once.
+
+### 7.4 Hypotheses: every outcome maps to a verdict
+
+| | Claim | Supported | Partly | Rejected |
+|---|---|---|---|---|
+| H1 | M1 beats B1 on Recall@5 (row 5 vs 2) | CI of Δ above 0 and Δ ≥ 5 | CI above 0, Δ < 5 | CI includes 0 |
+| H2a | time tokens help: m2_time vs m2_text (10 vs 9) | Stale@1 lower, CI excludes 0 | | CI includes 0 |
+| H2b | graph expansion helps (10 vs 8) | TA@1 higher, CI excludes 0 | | CI includes 0 |
+| H2c | the full system beats the heuristic B3 (10 vs 4) | TA@1 higher, CI excludes 0 | | CI includes 0 |
+| H2-NI | no loss on standard questions, all H2 comparisons | CI lower bound of ΔRecall@5 > −2 | | otherwise |
+| H3 | LoRA lowers hallucination vs 1.5B zero-shot | CI of Δ excludes 0 | | CI includes 0 |
+
+Report the 1.5B-vs-7B quality gap with its CI. Speed is a deployment measurement, not a hypothesis:
+CPU decoding is memory-bound, so 7.6B / 1.5B parameters gives about 4.9× by construction; an
+"at least 5× faster" hypothesis would pass or fail on arithmetic, not on the system.
+
+### 7.5 Ablation table: `make reproduce`
+
+| # | Retrieval | Graph | Rerank | Resolver | Role |
+|---|---|---|---|---|---|
+| 1 | BM25 | – | – | – | B0 |
+| 2 | dense, zero-shot | – | – | – | B1 |
+| 3 | hybrid, zero-shot | – | – | – | B2, plain RAG |
+| 4 | hybrid, zero-shot | – | – | ✓ | B3, heuristic |
+| 5 | dense, M1 | – | – | – | H1 |
+| 6 | hybrid, M1 | – | – | – | |
+| 7 | hybrid, M1 | – | m2_text | ✓ | |
+| 8 | hybrid, M1 | – | m2_time | ✓ | H2b control |
+| 9 | hybrid, M1 | ✓ | m2_text | ✓ | H2a control |
+| 10 | hybrid, M1 | ✓ | m2_time | ✓ | **full system** |
+| 11 | hybrid, M1 | ✓ | m2_time | – | resolver ablation |
+| 10q | row 10 with int8 / Q4 models | ✓ | m2_time | ✓ | deployed system |
+
+Columns: Recall@5 and MRR@10 (answerable); TA@1 and Stale@1 (changed); change-flag F1; refusal
+accuracy; retrieval p95. Each row is a config override of `configs/default.yaml`, run by the same
+`Pipeline` the API uses.
+
+Error analysis categories, each with its share and 2–3 examples: date not stated in the question;
+one person under several names; decision spread over several messages; text only in a missing
+attachment; spam left after cleaning; thread reconstruction error; date parsing error; decision split
+across groups; effective date ≠ message date ("from September the budget is …").
+
+## 8. Deployment [Product]
+
+`docker compose up` starts:
+- **api**: python:3.11-slim, FastAPI, onnxruntime, faiss-cpu, bm25s, networkx; mounts `artifacts/`
+  read-only and serves the PWA's static files.
+- **llm**: the official llama.cpp server image (`ghcr.io/ggml-org/llama.cpp:server`) with `m3.gguf`,
+  so llama-cpp-python never has to compile inside the API image.
+
+Demo day:
+- `make artifacts` downloads models and indexes (with checksums) in advance; the demo runs offline.
+- Installing a PWA needs HTTPS (service workers). A phone opening `http://<laptop-ip>` will not
+  install it, and venue Wi-Fi may isolate clients. Use a tunnel (e.g. cloudflared) or the phone's
+  hotspot with a local CA. Backup: laptop browser in device mode, plus a pre-recorded demo video.
+- Set Docker Desktop's CPU and RAM limits explicitly and report them with the latency numbers.
+- Endpoints. Tier 0: `/ask` (SSE), `/timeline`, `/health`, `/ready` (manifest check). Tier 1:
+  `/summarize`. Tier 2: `/commitments`, `/digest`, `/ingest`.
+- ACL: `Message.acl` (participants) filters retrieval for the demo persona. A department head must
+  not see another department's mail; it costs one filter now and a redesign later.
+
+## 9. Scope and critical path
+
+| Tier | Content | When |
+|---|---|---|
+| 0, must | ingest, threads, group split; B0–B3 end to end; dev and test sets; M1; M2 (both variants); resolver; graph (reply, thread, supersedes); M3; eval harness and ablation; Docker on CPU; PWA with "Soruş" and "Zaman xətti" | needed for the grade |
+| 1, should | change banner (free from the resolver); `/summarize`; human faithfulness evaluation; ONNX/GGUF benchmark; small usability test (5 people × 6 questions: time and correctness with OrgMemory vs a BM25 search box) | once Tier 0 works |
+| 2, could | `/commitments` (M4), `/digest`, `/ingest`, a MeetingBank tenant with temporal questions, questions in Azerbaijani | only if ahead of plan |
+| cut | ICSI (already inside QMSum), EmailSum (licence unclear), spaCy NER, 3B LoRA | |
+
+Critical path, as GitHub milestones (due dates live there): **Data foundation** (group split frozen;
+questions can only be written from frozen test groups) → **Evaluation sets frozen** → **Models and
+ablation** (M1 and M2 train in parallel, since M2 uses B2 negatives; the corpus is then encoded with
+M1) → **Product and deployment** → **Release v1.0-final**.
+
+Fallbacks: if M1 cannot overfit a small subset by the *Evaluation sets* gate, Tier 2 is cut. If
+m2_time is no better than m2_text on dev before the *Models and ablation* gate, the product ships
+m2_text + resolver and the paper reports H2a as a negative result.
+
+## 10. GPU budget (A100 MIG 20 GB; estimates, measure throughput on day 1)
+
+| Job | GPU-hours |
+|---|---:|
+| M1, 3 seeds | 2–3 |
+| Corpus encoding: zero-shot + 3 M1 seeds | ~1 |
+| M2, 2 variants × 3 seeds | 3–4 |
+| M3 LoRA 1.5B, 3 seeds | 5–6 |
+| 7B zero-shot generation + NLI scoring | 1–2 |
+| **Total** | **12–16** |
+
+## 11. Code layout (additions to the current repo)
+
+```
+src/orgmemory/
+  schemas.py      data contracts (section 2)
+  query/          QueryPlan: date windows, intent
+  pipeline.py     builds the stages from the config; used by app/ and eval/
+  retrieval/      bm25, dense, rrf, rerank, resolver
+```
+
+## 12. Decision log
+
+Each row: the decision, the alternative it replaces, and why.
+
+| # | Decision | Instead of | Why |
+|---|---|---|---|
+| 1 | Reply links from quote matching, then subject + participants + time | pairing via Message-ID / In-Reply-To | the CMU corpus has no In-Reply-To or References headers |
+| 2 | Split by group (threads sharing a subject) | split by thread | versions of one decision must not straddle train and test |
+| 3 | 250 test + 50 dev questions, incl. 40 + 10 unanswerable; all versions recorded per item; mining script; κ on 60 independent overlaps | 300 test questions, each checked by a second person | thresholds need dev; "not found" needs test items; κ needs independent labels |
+| 4 | People from headers; supersedes defined (same group, later, cos ≥ τ, not an acknowledgement) with a frozen encoder; precision checked | spaCy NER on bodies; supersedes undefined | an undefined edge cannot be built or defended; NER is never evaluated |
+| 5 | Time as bucketed words in M2; m2_text control; explicit resolver rule | raw `[Δ=+42 days]` tokens, no control | numbers tokenise badly; without a control "time helps" cannot be shown |
+| 6 | M1 hard negatives: BM25 results from other groups only | same thread, other dates | stage 1 must retrieve every version for stage 2 |
+| 7 | M3 trained on the grounded L5 format; abstain gate; sentence citation alignment | plain MeetingBank / QMSum summaries | those summaries contain no citations and no "not found" |
+| 8 | Baseline B3: hybrid retrieval + resolver, no training | baselines without temporal logic | the fair temporal baseline |
+| 9 | A verdict for every outcome; H2 split into a, b, c; speed reported as a measurement | thresholds with gaps; speed inside H3 | verdicts fixed in advance; 7.6B / 1.5B ≈ 4.9× by construction |
+| 10 | Stale@1 as headline; change-flag F1; abstention metrics; paired bootstrap + McNemar | temporal accuracy only; unpaired CIs | measures the exact error the product promises to avoid |
+| 11 | bm25s; ≤30 × 256-token rerank; streaming; offline artifacts; HTTPS for the PWA; quantised quality reported | rank_bm25 / Pyserini; 50 × 512 rerank; blocking response | rank_bm25 loops over every document per query term in Python; Pyserini needs Java in the image; CPU budget |
+| 12 | Data: Enron, MeetingBank, QMSum | also ICSI and EmailSum | ICSI is already part of QMSum; EmailSum's licence is unclear |
+| 13 | M3 on Qwen2.5-1.5B (7B only as a zero-shot reference) | an extra 3B LoRA run | budget; Qwen2.5-3B has a non-commercial licence |
+| 14 | Questions and answers in English, UI in Azerbaijani | Azerbaijani questions | bge-base-en-v1.5 is English-only and the corpus is English |
+| 15 | Relative dates resolved against the corpus clock | the machine clock | otherwise "last year" means 2025 |
+| 16 | One index per organisation (tenant); ACL field on every message | one shared index | Enron and city councils are different organisations; department heads must not see each other's mail |
+| 17 | Contamination stated as a limitation | silence | Enron is part of The Pile, so pretrained models may have seen it; faithfulness is judged against the given context and unanswerable items probe memorisation |
