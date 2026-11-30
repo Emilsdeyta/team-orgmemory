@@ -1,95 +1,115 @@
 # OrgMemory
 
-Time-aware organisational memory for managers: ask a question in a mobile app and get a short answer
-built only from the company's e-mail, meetings and documents, with a source on every sentence, and with
-outdated decisions told apart from current ones.
+[![ci](https://github.com/Emilsdeyta/team-orgmemory/actions/workflows/ci.yml/badge.svg)](https://github.com/Emilsdeyta/team-orgmemory/actions/workflows/ci.yml)
 
-DLE-AI-202 Deep Learning Final Project · Track 3 (Industry Product) · AI Academy, Cohort II 2026
+**Time-aware organisational memory.** A manager asks a question on their phone and gets a short
+answer built only from the organisation's e-mail, meetings and documents, with a source on every
+sentence and outdated decisions told apart from current ones.
 
-**Team:** [team name] · [Surname, Given name] · [Surname, Given name] · [Surname, Given name] · [Surname, Given name]
+DLE-AI-202 Deep Learning final project · Track 3 (Industry Product) · AI Academy, Cohort II 2026
 
-> Rename this repository to `team-<name>` once the team name is fixed (GitHub keeps a redirect).
+## The problem
+
+Decisions are made in e-mail threads and meetings, and later revised. Standard retrieval-augmented
+generation finds what is *similar* to the question, not what was *valid at the time asked*, so a
+superseded decision can be presented as the current one: the most damaging error such a system can
+make.
 
 ## Research question
 
-How much do date information and a knowledge graph reduce the "outdated decision" error of
-retrieval-augmented answering, compared with plain RAG?
+How much do date information and a temporal document graph reduce the outdated-decision error of
+retrieval-augmented answering, compared with plain RAG and with a simple date-sorting heuristic?
 
-## Status
+## How it works
 
-| Part | State |
+```mermaid
+flowchart LR
+  Q["Question"] --> P["QueryPlan<br/>time window · intent"]
+  P --> R["Hybrid retrieval<br/>BM25 + M1"]
+  R --> G["Graph expansion"]
+  G --> M2["M2 rerank"]
+  M2 --> T["Temporal resolver"]
+  T --> M3["M3 answer<br/>with citations"]
+  classDef trained fill:#fdf1e6,stroke:#b4540a,color:#14202b
+  class R,M2,M3 trained
+```
+
+Three trained models (orange): **M1** bi-encoder retriever, **M2** time-aware cross-encoder
+reranker and **M3** LoRA-tuned answer model, around a deterministic temporal resolver that picks the
+version valid at the question's time. Design, data contracts, evaluation protocol and decision log:
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Data
+
+Real, public data only; nothing generated; nothing committed (download scripts only). Sources,
+licences and statistics: [DATA.md](DATA.md).
+
+| Dataset | Role |
 |---|---|
-| Enron reader + corpus stats (`make stats`) | works |
-| API skeleton (`/health`) + Dockerfile | works |
-| BM25 + off-the-shelf RAG end to end | todo (2 Dec) |
-| 300-question test set | todo (frozen 5 Dec) |
-| M1 retriever, M2 temporal reranker, M3 LoRA summariser, graph | todo (4–10 Dec) |
-| PWA, CPU benchmark | todo (10–14 Dec) |
-| `make reproduce` (headline numbers) | todo |
+| Enron e-mail (CMU, 2015 release) | main corpus: retrieval, temporal graph, hand-written dev/test questions |
+| QMSum | query-focused meeting QA with relevant-span labels: retrieval training, grounded answer training |
+| MeetingBank | meeting segment summaries: summarisation, second organisation (tenant) |
 
-## Layout
-
-```
-src/orgmemory/
-  ingest/      read, clean, date, chunk (Enron, MeetingBank, QMSum)
-  labels/      real label pairs + test-set tools
-  graph/       NetworkX knowledge graph, "supersedes" edges
-  retrieval/   BM25, M1 bi-encoder, M2 temporal reranker, index
-  summarize/   M3 Qwen2.5 + LoRA
-  eval/        retrieval, temporal, summary metrics, bootstrap CIs
-  app/         FastAPI service
-  utils/       seeds, config
-configs/       one YAML per experiment
-scripts/       data download
-runs/          exported tracked runs (metrics, config, commit) — see runs/README.md
-results/       tables, figures, per-seed CSVs
-report/        report.tex + report.pdf (IEEE)
-presentation/  presentation.pdf
-docs/          app mockup
-tests/
-```
-
-## Setup
+## Quickstart
 
 Python 3.11.
 
 ```bash
-make setup        # or: pip install -r requirements-dev.txt && pip install -e . --no-deps
-make test
+make setup     # pinned dependencies + this package (editable)
+make test      # unit tests
+make data      # Enron archive: ~423 MB download, ~1.7 GB extracted
+make stats     # corpus statistics -> results/enron_stats/
+make api       # http://localhost:8000/health
 ```
 
-If `python` is not on your PATH, use `make PY=python3 <target>`.
+Without `make` (e.g. Windows), run the command listed under each target in the [Makefile](Makefile).
+CPU container: `make docker && docker run -p 8000:8000 orgmemory`.
 
-## Data
+## Reproducing the results
 
-Nothing is stored in git. See [DATA.md](DATA.md) for sources, licences, sizes and caveats.
+`make reproduce` evaluates every configuration of the ablation table
+([docs/ARCHITECTURE.md §7.5](docs/ARCHITECTURE.md#75-ablation-table-make-reproduce)) on the frozen
+test set and prints the table; `make artifacts` downloads the trained checkpoints and indexes. Both
+targets arrive with the *Models and ablation* milestone.
 
-```bash
-make data         # CMU Enron, May 7 2015 version -> data/raw/enron/maildir  (~1.7 GB download)
-make stats        # counts + top 30 mailboxes -> results/enron_stats/
-# on Kaggle, with the CSV mirror attached as input:
-python -m orgmemory.ingest.enron_stats --csv /kaggle/input/<dataset>/emails.csv --top 30
+## Repository layout
+
+```
+src/orgmemory/
+  schemas.py   data contracts shared by all modules
+  ingest/      read, clean, date, chunk (Enron, MeetingBank, QMSum)
+  labels/      training labels from real data + question-set tools
+  graph/       temporal graph: reply/thread/group and "supersedes" edges
+  query/       QueryPlan: time window against the corpus clock, intent
+  retrieval/   BM25, M1, M2, temporal resolver, indexes
+  summarize/   M3 (Qwen2.5-1.5B + LoRA), citation alignment
+  eval/        metrics, paired bootstrap, ablation runner
+  app/         FastAPI service behind the PWA
+  utils/       seeds, config
+configs/       one YAML per experiment; ablation rows are overrides
+scripts/       data download
+runs/          exported tracked runs (metrics, config, commit)
+results/       tables, figures, per-seed CSVs, corpus statistics
+report/        IEEE paper (report.tex, report.pdf)
+presentation/  slides (presentation.pdf)
+docs/          architecture, app mockup
+tests/         unit tests
 ```
 
-MeetingBank: `datasets.load_dataset("huuuyeah/meetingbank")`. QMSum: `git clone https://github.com/Yale-LILY/QMSum`.
+## Project management
 
-## Run
+Work is planned in [milestones](https://github.com/Emilsdeyta/team-orgmemory/milestones) and tracked
+in [issues](https://github.com/Emilsdeyta/team-orgmemory/issues), labelled by area, type and
+priority. `main` is protected: every change arrives through a pull request approved by another team
+member, with CI green. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-```bash
-make api          # http://localhost:8000/health
-make docker && docker run -p 8000:8000 orgmemory
-```
+## Ethics
 
-## Reproduce the headline result
+The Enron corpus is real people's mail, released by FERC. Names are replaced by aliases in the demo
+and the paper, personal folders are excluded, and access to messages follows their participants. The
+system finds decisions and written work commitments; it does not monitor people.
 
-```bash
-make reproduce    # not implemented yet
-```
+## Acknowledgements
 
-## Before the code freeze (18 Dec, 23:59)
-
-- [ ] `make reproduce` works from a clean checkout
-- [ ] `requirements.txt` pinned, tracked runs exported to `runs/`
-- [ ] `report/report.pdf`, `presentation/presentation.pdf`, `contribution_report.pdf` in place
-- [ ] tag: `git tag v1.0-final && git push origin v1.0-final`
-- [ ] repo link at the end of the paper's abstract
+AI assistance used in planning, design review and code is disclosed in the paper's Tools &
+Acknowledgements section.
