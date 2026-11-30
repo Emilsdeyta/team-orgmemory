@@ -1,0 +1,7 @@
+# Same line endings on Windows, macOS and Linux: text is stored with LF.
+* text=auto eol=lf
+
+*.pdf binary
+*.png binary
+*.jpg binary
+*.gz binary
