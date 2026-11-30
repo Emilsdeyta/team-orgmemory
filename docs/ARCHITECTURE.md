@@ -39,11 +39,11 @@ flowchart LR
   chunks --> bm25[("BM25<br/>bm25s")]
   chunks --> faiss[("FAISS<br/>M1 vectors")]
   train --> faiss
-  thr --> graph[("Temporal graph<br/>reply_to · supersedes")]
+  thr --> tgraph[("Temporal graph<br/>reply_to · supersedes")]
   train --> export["Export<br/>ONNX int8 · GGUF Q4"]
   bm25 --> art["artifacts/ + manifest.json"]
   faiss --> art
-  graph --> art
+  tgraph --> art
   export --> art
   classDef trained fill:#fdf1e6,stroke:#b4540a,color:#14202b
   class train trained
