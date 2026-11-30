@@ -6,6 +6,10 @@ Two input formats give the same messages:
 
 The corpus has no In-Reply-To / References headers, so threads have to be rebuilt
 from normalised subjects, participants, dates and quoted text.
+
+Identity: every copy of one message gets the same ``doc_id`` (a content hash). File paths are
+for display only: CMU file names end with a dot ("1."), Windows drops that dot on extraction and
+the Kaggle CSV keeps it, so a path is not a stable key across machines or sources.
 """
 
 from __future__ import annotations
@@ -35,9 +39,16 @@ def normalize_subject(subject: str) -> str:
     return _WS.sub(" ", _REPLY_PREFIX.sub("", subject or "")).strip().lower()
 
 
+def normalize_path(path: str) -> str:
+    """Forward slashes, no outer slashes, no trailing dot on the file name: "allen-p/_sent_mail/1"."""
+    parts = path.replace("\\", "/").strip("/").split("/")
+    parts[-1] = parts[-1].rstrip(".") or parts[-1]
+    return "/".join(parts)
+
+
 @dataclass(frozen=True)
 class EnronMessage:
-    path: str  # e.g. "allen-p/_sent_mail/1."
+    path: str  # normalised, e.g. "allen-p/_sent_mail/1" (display only; use doc_id as the key)
     user: str  # mailbox owner, e.g. "allen-p"
     folder: str  # top-level folder inside the mailbox, e.g. "_sent_mail"
     message_id: str
@@ -66,6 +77,11 @@ class EnronMessage:
         date = self.date.isoformat() if self.date else ""
         parts = (self.sender, date, self.subject.lower(), _WS.sub(" ", self.body).strip())
         return hashlib.blake2b("\x1f".join(parts).encode("utf-8", "replace"), digest_size=16).digest()
+
+    @property
+    def doc_id(self) -> str:
+        """Stable key for labels, splits, indexes and the test set (32 hex chars)."""
+        return self.content_key().hex()
 
 
 def _header(msg: Message, name: str) -> str:
@@ -100,10 +116,11 @@ def _body(msg: Message) -> str:
 
 def parse_message(raw: str, path: str) -> EnronMessage:
     msg = email.message_from_string(raw)
-    parts = path.replace("\\", "/").strip("/").split("/")
+    path = normalize_path(path)
+    parts = path.split("/")
     sender = _addresses(_header(msg, "From"))
     return EnronMessage(
-        path="/".join(parts),
+        path=path,
         user=parts[0],
         folder=parts[1] if len(parts) > 2 else "",
         message_id=_header(msg, "Message-ID"),

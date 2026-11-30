@@ -6,7 +6,7 @@ import json
 import pytest
 
 from orgmemory.ingest import enron_stats
-from orgmemory.ingest.enron import iter_csv, iter_maildir, normalize_subject
+from orgmemory.ingest.enron import iter_csv, iter_maildir, normalize_path, normalize_subject, parse_message
 
 TEMPLATE = """Message-ID: <{mid}.JavaMail.evans@thyme>
 Date: {date}
@@ -65,14 +65,32 @@ def test_normalize_subject(raw, expected):
     assert normalize_subject(raw) == expected
 
 
+@pytest.mark.parametrize(
+    "raw",
+    ["allen-p/_sent_mail/1.", "allen-p/_sent_mail/1", "allen-p\\_sent_mail\\1.", "/allen-p/_sent_mail/1./"],
+)
+def test_normalize_path(raw):
+    # CSV keeps the trailing dot, Windows drops it on extraction: both must give one path
+    assert normalize_path(raw) == "allen-p/_sent_mail/1"
+
+
 def test_parse_headers(maildir):
     msgs = {m.path: m for m in iter_maildir(maildir.parent)}  # parent folder also accepted
-    m = msgs["alice-a/_sent_mail/1."]
+    m = msgs["alice-a/_sent_mail/1"]
     assert (m.user, m.folder, m.is_sent) == ("alice-a", "_sent_mail", True)
     assert m.date.year == 2000 and m.date.month == 3
     assert m.to == ("bob@enron.com", "carol@enron.com")
-    assert msgs["bob-b/sent/1."].is_reply and msgs["bob-b/sent/1."].has_quoted_text
-    assert m.content_key() == msgs["bob-b/inbox/3."].content_key()
+    assert msgs["bob-b/sent/1"].is_reply and msgs["bob-b/sent/1"].has_quoted_text
+    assert m.content_key() == msgs["bob-b/inbox/3"].content_key()
+    assert m.doc_id == msgs["bob-b/inbox/3"].doc_id and len(m.doc_id) == 32
+
+
+def test_doc_id_same_across_sources():
+    raw = TEMPLATE.format(**ORIG)
+    from_csv = parse_message(raw, "alice-a/_sent_mail/1.")
+    from_windows = parse_message(raw, "alice-a\\_sent_mail\\1")
+    assert from_csv.path == from_windows.path == "alice-a/_sent_mail/1"
+    assert from_csv.doc_id == from_windows.doc_id
 
 
 def test_stats(maildir, tmp_path):
