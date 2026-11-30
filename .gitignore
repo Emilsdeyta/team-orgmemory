@@ -1,0 +1,49 @@
+# --- data and model files never go into git (download scripts only) ---
+data/
+checkpoints/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.gguf
+*.onnx
+*.faiss
+*.tar.gz
+*.zip
+runs/**/checkpoints/
+
+# --- secrets ---
+.env
+kaggle.json
+*.token
+wandb/settings
+
+# --- experiment tracker local state (export metrics to runs/ instead) ---
+wandb/
+mlruns/
+
+# --- python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+build/
+dist/
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# --- LaTeX build files (keep report.tex and report.pdf) ---
+report/*.aux
+report/*.log
+report/*.out
+report/*.bbl
+report/*.blg
+report/*.synctex.gz

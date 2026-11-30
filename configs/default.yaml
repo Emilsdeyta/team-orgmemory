@@ -1,0 +1,15 @@
+# Shared defaults. Each experiment gets its own YAML that overrides these.
+seed: 42
+seeds: [13, 42, 2026]        # every reported configuration runs with all three
+
+enron:
+  maildir: data/raw/enron/maildir
+  csv: null                  # path to the Kaggle emails.csv mirror, if used instead
+  top_users: 30
+  selected_users_file: results/enron_stats/selected_users.txt
+
+split:
+  unit: thread               # split by reconstructed thread, never by single message
+  train: 0.8
+  val: 0.1
+  test: 0.1

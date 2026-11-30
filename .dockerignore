@@ -1,0 +1,13 @@
+.git
+data
+runs
+report
+presentation
+docs
+tests
+notebooks
+.venv
+venv
+**/__pycache__
+.env
+kaggle.json

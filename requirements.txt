@@ -1,0 +1,7 @@
+# Runtime dependencies, pinned with ==.
+# Rule: whoever first imports a new package adds it here with an exact version in the same PR.
+# ML stack (torch, transformers, sentence-transformers, peft, faiss-cpu, rank-bm25, networkx, ...)
+# is added by the module owners when they start; pin the versions you actually trained with.
+pyyaml==6.0.4
+fastapi==0.165.0
+uvicorn==0.55.0

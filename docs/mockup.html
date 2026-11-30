@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrgMemory — mobil app maketi</title>
+<style>
+  :root{
+    --ink:#14202b; --muted:#66727f; --line:#e3e8ee; --bg:#f3f5f8; --card:#fff;
+    --accent:#0f5c8c; --accent-soft:#e6f0f7; --warn:#b4540a; --warn-soft:#fdf1e6;
+    --ok:#1f7a4d; --ok-soft:#e7f4ed; --bad:#b42318; --bad-soft:#fdecea;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:linear-gradient(160deg,#eef2f6,#dfe7ef);min-height:100vh;padding:32px 20px}
+  .wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:400px 1fr;gap:40px;align-items:start}
+  header.page{max-width:1120px;margin:0 auto 24px}
+  header.page h1{font-size:26px;letter-spacing:-.02em}
+  header.page p{color:var(--muted);margin-top:4px;font-size:14px}
+
+  /* phone */
+  .phone{width:380px;height:790px;background:#0b1117;border-radius:46px;padding:12px;box-shadow:0 30px 60px rgba(15,40,70,.25);position:sticky;top:24px}
+  .screen{width:100%;height:100%;background:var(--bg);border-radius:36px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .status{height:34px;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:12px;font-weight:600}
+  .topbar{padding:6px 18px 12px;display:flex;align-items:center;justify-content:space-between}
+  .topbar h2{font-size:20px;letter-spacing:-.01em}
+  .avatar{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:600}
+  .content{flex:1;overflow-y:auto;padding:0 14px 14px}
+  .content::-webkit-scrollbar{width:0}
+  nav.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:#fff;padding:8px 4px 18px}
+  nav.tabs button{background:none;border:0;font:inherit;font-size:10.5px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 0}
+  nav.tabs button .ic{font-size:18px;line-height:1}
+  nav.tabs button.on{color:var(--accent);font-weight:600}
+  .view{display:none}.view.on{display:flex;flex-direction:column;flex:1;min-height:0}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+  .q{background:var(--accent);color:#fff;border-radius:16px 16px 4px 16px;padding:10px 12px;margin:4px 0 10px 40px;font-size:13.5px;line-height:1.4}
+  .a{font-size:13.5px;line-height:1.5}
+  .a b{font-weight:600}
+  .cite{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:6px;vertical-align:1px;cursor:pointer}
+  .warn{background:var(--warn-soft);border:1px solid #f4d3b5;color:var(--warn);border-radius:12px;padding:9px 11px;font-size:12.5px;margin-top:10px;line-height:1.4}
+  .label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;margin:14px 2px 6px}
+  .src{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;padding:9px 0;border-top:1px solid var(--line)}
+  .src:first-of-type{border-top:0}
+  .src .tag{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:15px;background:var(--accent-soft)}
+  .src .m{color:var(--muted);font-size:11.5px;margin-top:2px}
+  .stale{opacity:.6}
+  .pill{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px}
+  .pill.old{background:#eef0f3;color:var(--muted)}
+  .pill.cur{background:var(--ok-soft);color:var(--ok)}
+  .pill.late{background:var(--bad-soft);color:var(--bad)}
+  .pill.wait{background:var(--warn-soft);color:var(--warn)}
+  .input{display:flex;gap:8px;margin:12px 0 4px}
+  .input div{flex:1;background:#fff;border:1px solid var(--line);border-radius:22px;padding:10px 14px;font-size:13px;color:var(--muted)}
+  .input span{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .chips span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:11.5px;color:var(--ink)}
+
+  .tl{position:relative;padding-left:20px}
+  .tl::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .tl .ev{position:relative;margin-bottom:12px}
+  .tl .ev::before{content:"";position:absolute;left:-19px;top:5px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+  .tl .ev.x::before{border-color:#b8c0c9}
+  .tl .d{font-size:11px;color:var(--muted);font-weight:600}
+  .tl .t{font-size:13px;margin-top:2px;line-height:1.4}
+
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .task{font-size:13px;line-height:1.35}
+  .task .m{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+  .stat div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:20px}
+  .stat span{font-size:11px;color:var(--muted)}
+  .dept{font-size:12.5px;font-weight:600;margin-bottom:4px}
+  .digest li{font-size:12.5px;line-height:1.45;margin-left:16px;margin-bottom:3px}
+  .drop{border:2px dashed #c6d3df;border-radius:14px;padding:18px;text-align:center;color:var(--muted);font-size:12.5px;background:#fafcfe;margin-bottom:10px}
+  .drop b{color:var(--ink);display:block;margin-bottom:4px}
+
+  /* side panel */
+  .side h3{font-size:18px;margin-bottom:6px}
+  .side .lead{color:var(--muted);font-size:14px;line-height:1.55;margin-bottom:18px}
+  .pipe{display:flex;flex-direction:column;gap:10px}
+  .step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center}
+  .step .n{width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:13px}
+  .step.tr .n{background:var(--warn-soft);color:var(--warn)}
+  .step h4{font-size:14px}
+  .step p{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+  .step .ms{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .legend{display:flex;gap:16px;margin-top:14px;font-size:12px;color:var(--muted)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .note{margin-top:20px;font-size:12.5px;color:var(--muted);line-height:1.5;border-left:3px solid var(--line);padding-left:12px}
+  .sidev{display:none}.sidev.on{display:block}
+
+  @media (max-width:900px){.wrap{grid-template-columns:1fr;justify-items:center}.phone{position:static}}
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>OrgMemory — rəhbər üçün mobil app</h1>
+  <p>Maket. Aşağıdakı düymələrlə ekranlar arasında keçin; sağda həmin ekranın arxasında nə baş verdiyi göstərilir. Nümunə Enron formatındadır, adlar ləqəbdir, gecikmə rəqəmləri hədəfdir (ölçülməyib).</p>
+</header>
+
+<div class="wrap">
+  <div class="phone"><div class="screen">
+    <div class="status"><span>09:41</span><span>●●● 5G ▮</span></div>
+
+    <!-- ASK -->
+    <section class="view on" id="v-ask">
+      <div class="topbar"><h2>Soruş</h2><div class="avatar">RK</div></div>
+      <div class="content">
+        <div class="q">What budget was approved for the West pipeline in spring 2000, and is it still valid?</div>
+        <div class="card a">
+          In March 2000 the board approved <b>$2M</b> for phase 1 <span class="cite">[1]</span>.
+          This is <b>no longer valid</b>: on 15 June 2000 it was reduced to <b>$1.5M</b> and the start moved to September <span class="cite">[2]</span>.
+          <div class="warn">⚠ <b>Qərar dəyişib.</b> Mart versiyası köhnəlib — cari qərar iyun tarixlidir.</div>
+        </div>
+        <div class="label">Mənbələr</div>
+        <div class="card" style="padding:4px 12px">
+          <div class="src stale"><div class="tag">✉</div><div><b>[1] RE: Pipeline expansion budget</b> <span class="pill old">köhnəlib</span><div class="m">Mark T → Anna K · 6 mart 2000</div></div></div>
+          <div class="src"><div class="tag">✉</div><div><b>[2] Pipeline expansion – budget change</b> <span class="pill cur">cari</span><div class="m">Mark T → Anna K, Finance · 15 iyun 2000</div></div></div>
+        </div>
+        <div class="chips"><span>Zaman xəttini aç</span><span>Kim təsdiqlədi?</span><span>Bağlı iclaslar</span></div>
+        <div class="input"><div>Sual yazın…</div><span>➤</span></div>
+      </div>
+    </section>
+
+    <!-- TIMELINE -->
+    <section class="view" id="v-time">
+      <div class="topbar"><h2>Zaman xətti</h2><div class="avatar">RK</div></div>
+      <div class="content">
+        <div class="card"><div class="row"><div><b style="font-size:14px">West pipeline expansion</b><div class="m" style="font-size:11.5px;color:var(--muted)">12 mesaj · 3 iclas · 4 iştirakçı</div></div><span class="pill cur">aktiv</span></div></div>
+        <div class="card tl">
+          <div class="ev x"><div class="d">6 MART 2000</div><div class="t">Büdcə sualı verilir — Anna K</div></div>
+          <div class="ev x"><div class="d">6 MART 2000</div><div class="t">Şura <b>$2M</b> təsdiqləyir, başlanğıc may <span class="pill old">əvəz olunub</span></div></div>
+          <div class="ev x"><div class="d">2 MAY 2000</div><div class="t">İclas: podratçı seçimi müzakirə olunur</div></div>
+          <div class="ev"><div class="d">15 İYUN 2000</div><div class="t">Büdcə <b>$1.5M</b>-a endirilir, başlanğıc sentyabra keçir <span class="pill cur">cari</span></div></div>
+          <div class="ev"><div class="d">3 İYUL 2000</div><div class="t">Finance yeni smeta istəyir <span class="pill wait">cavab gözlənilir</span></div></div>
+        </div>
+        <div class="label">Əlaqəli şəxslər</div>
+        <div class="chips"><span>Anna K · layihə</span><span>Mark T · təsdiq</span><span>Finance team</span></div>
+      </div>
+    </section>
+
+    <!-- COMMITMENTS -->
+    <section class="view" id="v-tasks">
+      <div class="topbar"><h2>Öhdəliklər</h2><div class="avatar">RK</div></div>
+      <div class="content">
+        <div class="stat"><div><b>14</b><span>açıq</span></div><div><b style="color:var(--warn)">5</b><span>gözləyirəm</span></div><div><b style="color:var(--bad)">3</b><span>gecikir</span></div></div>
+        <div class="label">Mənə söz verilib (gözləyirəm)</div>
+        <div class="card task"><div class="row"><div>Yeni smeta göndəriləcək<div class="m">Anna K · “I'll send the revised estimate by Friday” · 3 iyul</div></div><span class="pill late">2 gün gecikir</span></div></div>
+        <div class="card task"><div class="row"><div>Podratçı müqaviləsinin layihəsi<div class="m">Legal · iclas, 2 may · son tarix 20 iyul</div></div><span class="pill wait">gözlənilir</span></div></div>
+        <div class="label">Mənim söz verdiklərim</div>
+        <div class="card task"><div class="row"><div>Q3 hesabatını şuraya təqdim etmək<div class="m">Siz · iclas, 28 iyun · son tarix 15 iyul</div></div><span class="pill cur">vaxtında</span></div></div>
+        <div class="note" style="margin-top:8px">Yalnız iş yazışmalarında və iclaslarda yazılı verilmiş vədlər göstərilir. İşçilər öz öhdəliklərini eyni şəkildə görür.</div>
+      </div>
+    </section>
+
+    <!-- DIGEST -->
+    <section class="view" id="v-digest">
+      <div class="topbar"><h2>Gündəlik icmal</h2><div class="avatar">RK</div></div>
+      <div class="content">
+        <div class="chips" style="margin-bottom:10px"><span style="background:var(--accent);color:#fff;border-color:var(--accent)">Bu gün</span><span>Bu həftə</span><span>Şöbə seç</span></div>
+        <div class="card"><div class="dept">💼 Finance</div><ul class="digest"><li>West pipeline smetası hələ gəlməyib <span class="cite">[3]</span></li><li>Q3 proqnozu 4% aşağı yenilənib <span class="cite">[4]</span></li></ul></div>
+        <div class="card"><div class="dept">⚖️ Legal</div><ul class="digest"><li>Podratçı müqaviləsi üzrə 2 düzəliş təklif olunub <span class="cite">[5]</span></li></ul></div>
+        <div class="card"><div class="dept">🛠 Operations</div><ul class="digest"><li>Sentyabr başlanğıcı üçün komanda təsdiqlənib <span class="cite">[6]</span></li><li>Yeni ziddiyyət: başlanğıc tarixi iki mesajda fərqlidir <span class="pill wait">yoxla</span></li></ul></div>
+      </div>
+    </section>
+
+    <!-- SUMMARY -->
+    <section class="view" id="v-sum">
+      <div class="topbar"><h2>Xülasə</h2><div class="avatar">RK</div></div>
+      <div class="content">
+        <div class="drop"><b>İclas yazısı və ya sənəd yüklə</b>.txt · .pdf · .docx</div>
+        <div class="card">
+          <div class="row"><b style="font-size:13.5px">Şura iclası · 2 may 2000</b><span class="pill cur">hazır</span></div>
+          <div class="label" style="margin-top:10px">Qısa xülasə</div>
+          <p class="a">The committee shortlisted two contractors for the West pipeline and asked Legal to draft the contract. Budget was not changed in this meeting.</p>
+          <div class="label">Qərarlar</div>
+          <ul class="digest"><li>2 podratçı qısa siyahıya salındı</li></ul>
+          <div class="label">Tapşırıqlar</div>
+          <ul class="digest"><li>Legal — müqavilə layihəsi, 20 iyul</li><li>Anna K — risk qiymətləndirməsi, 30 may</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button class="on" data-v="ask"><span class="ic">💬</span>Soruş</button>
+      <button data-v="time"><span class="ic">🕒</span>Zaman</button>
+      <button data-v="tasks"><span class="ic">✓</span>Öhdəlik</button>
+      <button data-v="digest"><span class="ic">📰</span>İcmal</button>
+      <button data-v="sum"><span class="ic">📄</span>Xülasə</button>
+    </nav>
+  </div></div>
+
+  <!-- SIDE EXPLANATIONS -->
+  <aside class="side">
+    <div class="sidev on" id="s-ask">
+      <h3>Sual verildikdə arxada nə baş verir</h3>
+      <p class="lead">Rəhbər sualı yazır, telefon onu serverə (FastAPI, CPU) göndərir. Cavab beş addımda hazırlanır; narıncı addımlar komandanın öyrətdiyi modellərdir.</p>
+      <div class="pipe">
+        <div class="step"><div class="n">1</div><div><h4>Sualın təhlili</h4><p>“spring 2000” → mart–may 2000; “still valid” → son vəziyyət də lazımdır.</p></div><div class="ms">~5 ms</div></div>
+        <div class="step tr"><div class="n">M1</div><div><h4>Retriever (fine-tune olunmuş bi-encoder)</h4><p>BM25 ilə birlikdə 50 namizəd tapır. Mart cavabı birinci yerdədir, iyun mesajı aşağıda qala bilər.</p></div><div class="ms">~80 ms</div></div>
+        <div class="step"><div class="n">2</div><div><h4>Qraf genişlənməsi</h4><p>Mart mesajının “əvəz etdi” kənarı ilə iyun mesajı namizədlərə əlavə olunur. Adi RAG bunu buraxardı.</p></div><div class="ms">~10 ms</div></div>
+        <div class="step tr"><div class="n">M2</div><div><h4>Zaman reranker (cross-encoder)</h4><p>Hər parçanı sualın tarixinə görə qiymətləndirir: mart = “yaz 2000 üçün doğru”, iyun = “cari”.</p></div><div class="ms">~150 ms</div></div>
+        <div class="step tr"><div class="n">M3</div><div><h4>Xülasə LLM (Qwen 1.5B + LoRA)</h4><p>Yalnız ilk 5 parçaya əsasən cavab yazır, hər cümləyə mənbə qoyur, dəlil yoxdursa “tapılmadı” deyir.</p></div><div class="ms">~4–6 s</div></div>
+      </div>
+      <div class="legend"><span><i style="background:var(--warn-soft);border:1px solid #f4d3b5"></i>öyrədilən model</span><span><i style="background:var(--accent-soft)"></i>standart komponent</span></div>
+      <p class="note">Gecikmə rəqəmləri 8 nüvəli noutbuk üçün hədəfdir; real dəyərlər CPU benchmark-da ölçülüb paperə yazılacaq.</p>
+    </div>
+
+    <div class="sidev" id="s-time">
+      <h3>Zaman xətti necə qurulur</h3>
+      <p class="lead">Bilik qrafından gəlir. Eyni mövzuya aid e-poçtlar və iclaslar tarix sırası ilə düzülür; “əvəz etdi” kənarı olan qərarlar boz rəngdə “əvəz olunub” kimi işarələnir.</p>
+      <div class="pipe">
+        <div class="step"><div class="n">1</div><div><h4>Mövzu</h4><p>Embedding klasterləşdirməsi ilə “West pipeline expansion” mövzusu tapılır.</p></div><div class="ms"></div></div>
+        <div class="step"><div class="n">2</div><div><h4>Zəncir və iclaslar</h4><p>Cavab zəncirləri (In-Reply-To) və eyni mövzulu iclas seqmentləri birləşdirilir.</p></div><div class="ms"></div></div>
+        <div class="step tr"><div class="n">M2</div><div><h4>Hansı versiya cari?</h4><p>Zaman reranker və “əvəz etdi” kənarları qərarın son versiyasını müəyyən edir.</p></div><div class="ms"></div></div>
+      </div>
+    </div>
+
+    <div class="sidev" id="s-tasks">
+      <h3>Öhdəliklər necə tapılır</h3>
+      <p class="lead">Yazışma və iclaslardan “kim — nəyi — nə vaxta” cümlələri çıxarılır. Bu, opsional M4 hissəsidir: Enron-un cavab/hərəkət tələb edən cümlə annotasiyaları ilə yoxlanılır.</p>
+      <div class="pipe">
+        <div class="step tr"><div class="n">M4</div><div><h4>Öhdəlik çıxarıcı</h4><p>“I'll send the revised estimate by Friday” → kim: Anna K, nə: smeta, son tarix: cümə.</p></div><div class="ms"></div></div>
+        <div class="step"><div class="n">2</div><div><h4>Status</h4><p>Sonrakı mesajlarda cavab yoxdursa və tarix keçibsə → “gecikir”.</p></div><div class="ms"></div></div>
+      </div>
+      <p class="note">Etik çərçivə: bu ekran işçinin davranışını izləmir, yalnız yazılı iş vədlərini göstərir. Müdafiədə bu sual mütləq soruşulacaq.</p>
+    </div>
+
+    <div class="sidev" id="s-digest">
+      <h3>Gündəlik icmal</h3>
+      <p class="lead">Hər şöbə (Enron-da qovluq/istifadəçi qrupu, MeetingBank-da komitə) üçün son 24 saatın mesajları və iclasları toplanır və M3 ilə qısa maddələrə çevrilir. Hər maddədə mənbə var; ziddiyyət tapılarsa “yoxla” nişanı qoyulur.</p>
+    </div>
+
+    <div class="sidev" id="s-sum">
+      <h3>İclas və sənəd xülasəsi</h3>
+      <p class="lead">Yüklənmiş yazı parçalanır, M3 (MeetingBank-ın insan yazılı xülasələri ilə LoRA ilə öyrədilmiş) qısa xülasə, qərarlar və tapşırıqlar çıxarır. Nəticə avtomatik olaraq qrafa və zaman xəttinə əlavə olunur.</p>
+      <div class="pipe">
+        <div class="step"><div class="n">1</div><div><h4>Parçalama</h4><p>Uzun iclas (orta hesabla 28k token) məsələlərə bölünür.</p></div><div class="ms"></div></div>
+        <div class="step tr"><div class="n">M3</div><div><h4>Xülasə</h4><p>Hər məsələ üçün xülasə, sonra ümumi icmal.</p></div><div class="ms"></div></div>
+        <div class="step"><div class="n">2</div><div><h4>Qrafa yazılır</h4><p>Qərarlar və tapşırıqlar yeni düyünlər kimi əlavə olunur.</p></div><div class="ms"></div></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+  document.querySelectorAll('nav.tabs button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.remove('on'));
+      document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
+      document.querySelectorAll('.sidev').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      document.getElementById('v-'+b.dataset.v).classList.add('on');
+      document.getElementById('s-'+b.dataset.v).classList.add('on');
+    });
+  });
+</script>
+</body>
+</html>

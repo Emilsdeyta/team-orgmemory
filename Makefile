@@ -1,0 +1,33 @@
+# One entry point per task. On Windows without make, run the commands after each target by hand.
+PY ?= python
+ENRON_DIR ?= data/raw/enron/maildir
+ENRON_CSV ?=
+TOP_N ?= 30
+
+.PHONY: setup data stats test lint api docker reproduce
+
+setup:            ## install pinned dependencies + this package
+	$(PY) -m pip install -r requirements-dev.txt
+	$(PY) -m pip install -e . --no-deps
+
+data:             ## download and extract the CMU Enron corpus into data/raw/enron
+	bash scripts/download_enron.sh
+
+stats:            ## count Enron, pick the TOP_N most active mailboxes -> results/enron_stats
+	$(PY) -m orgmemory.ingest.enron_stats $(if $(ENRON_CSV),--csv $(ENRON_CSV),--maildir $(ENRON_DIR)) --top $(TOP_N) --out results/enron_stats
+
+test:
+	$(PY) -m pytest -q
+
+lint:
+	$(PY) -m ruff check .
+
+api:              ## run the API locally on :8000
+	$(PY) -m uvicorn orgmemory.app.api:app --host 0.0.0.0 --port 8000
+
+docker:
+	docker build -t orgmemory .
+
+reproduce:        ## headline numbers from a clean checkout (filled in once the eval exists)
+	@echo "Not implemented yet: will run the frozen-test-set evaluation and print the ablation table."
+	@exit 1
