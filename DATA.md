@@ -14,7 +14,7 @@ Not used: ICSI on its own (its meetings are already part of QMSum); EmailSum (li
 underlying data unclear). Enron and MeetingBank are separate tenants with separate indexes: they are
 different organisations.
 
-Archive SHA-256 (fill in after `make data`): `...`
+Archive SHA-256: recorded with the first `make data` (issue #1).
 
 ## Enron: known issues
 
@@ -37,20 +37,55 @@ Archive SHA-256 (fill in after `make data`): `...`
 
 ## Enron: mailbox selection
 
-`make stats` ranks mailboxes by unique messages in their own sent folders and keeps the top 30.
-Output: `results/enron_stats/`. Paste `top_users.md` below.
+`make stats` ranks mailboxes by unique messages in their own sent folders and keeps the top 30
+(`results/enron_stats/top_users.md`, `selected_users.txt`): from dasovich-j (5,366 sent) to
+watson-k (971 sent).
 
-<!-- paste results/enron_stats/top_users.md here -->
+## Enron: corpus audit
+
+`scripts/audit_enron.py` checks the architecture's assumptions; the full output is in
+`results/enron_stats/audit.json`. These numbers come from the Hugging Face mirror of the same 517,401
+files (`dpdl-benchmark/enron-maildir`, `raw` column); the CMU archive is the reference source and is
+checked against them in issue #1. The heuristics are rough: they size the data, they are not the
+pipeline.
+
+| | Count |
+|---|---:|
+| Files / unique messages / mailboxes | 517,401 / 254,372 / 150 |
+| Duplicate copies removed | 263,029 |
+| Dates outside 1997–2002 | 371 |
+| **Selected 30 mailboxes: unique messages** | **136,702** |
+| … per year, 1999 / 2000 / 2001 / 2002 | 4,394 / 47,985 / 75,127 / 8,798 |
+| … tokens of own text (quotes removed) | 20.1 M |
+| … with a quoted block | 64,694 (47%) |
+| Reply links by quote match / by subject rule only | 17,623 / 10,429 |
+| Subject rule agrees with quote match, where both apply | 6,978 of 8,447 (83%) |
+| Question→reply pair candidates (L1) | 5,605 |
+| Non-generic subject groups / spanning ≥2 days / ≥7 days | 67,879 / 13,570 / 5,844 |
+| "Decision changed" candidate groups: change cue / changed amount / either | 901 / 360 / 1,179 |
+
+What this changes:
+
+- **L1 is smaller than hoped** (~5.6k pairs before the split). L2 (subject→body) and L3 carry the
+  volume for M1; L1 can be widened with request sentences ("please send", "could you").
+- **"Changed" cases are scarce and noisy**: about 1,200 candidate groups, many of them recurring
+  reports. A plain 10% test share would leave about 120 candidates for 100 changed test questions,
+  so the split is stratified by the candidate flag (below).
+- **Quote matching is viable**: 47% of messages quote something, and the subject rule agrees with
+  the quote match in 83% of the cases where both apply.
 
 ## Splits
 
 Frozen at the *Data foundation* milestone.
 
-
-- Enron: by reconstructed **group** (threads that share a non-generic normalised subject), 80 / 10 /
-  10, seed 42. A decision and its later revision often sit in different threads with the same
-  subject; splitting by thread could put one version in train and the other in test.
-  `splits/enron_groups.csv.gz` (group_id → split) and its checksum are committed.
+- Enron: by reconstructed **group** (threads that share a non-generic normalised subject), seed 42.
+  A decision and its later revision often sit in different threads with the same subject; splitting
+  by thread could put one version in train and the other in test.
+- Stratified by the change-candidate flag (issue #9), computed before the split from unlabelled
+  text: candidate groups 50 / 10 / 40, all other groups 80 / 10 / 10 (train / val / test). This gives
+  the test set enough "changed" cases without leakage; the paper reports the smaller share of
+  candidate groups in train.
+- `splits/enron_groups.csv.gz` (group_id → split) and its checksum are committed.
 - The search index holds all selected messages. Training labels come only from train groups; dev
   questions only from val groups; test questions only from test groups.
 - MeetingBank, QMSum: official splits.

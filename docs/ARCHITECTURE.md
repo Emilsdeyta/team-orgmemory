@@ -116,8 +116,13 @@ and the 50 most frequent subjects). The group is the split unit and the scope of
 decision". Hand-check 200 random reply links and report the precision.
 
 ### 3.3 Split [Data]
-- `GroupShuffleSplit` over `group_id`, 80/10/10, seed 42, frozen at the *Data foundation* milestone. Commit
-  `splits/enron_groups.csv.gz` (group_id → split) with its checksum.
+- Split by `group_id`, seed 42, frozen at the *Data foundation* milestone, in two strata: groups
+  flagged by the change-candidate miner (§7.1) go 50/10/40 to train/val/test, all other groups
+  80/10/10. Commit `splits/enron_groups.csv.gz` (group_id → split) with its checksum.
+- Why the oversampling: the corpus audit (DATA.md) finds about 1,200 candidate groups in the
+  selected mailboxes, many of them noise; a plain 10% test share would leave about 120 candidates
+  for 100 changed test questions. The flag is a fixed rule on unlabelled text, applied before any
+  question is written, so it adds no leakage; the cost, fewer candidate groups in train, is reported.
 - Groups, not threads: an update of a decision often starts a new thread with the same subject, and
   a thread split can put the March version in train and the June version in test.
 - **The index holds all selected messages** (a company's mail is all searchable), **training labels
@@ -143,7 +148,9 @@ decision". Hand-check 200 random reply links and report the precision.
 | L6 summaries | MeetingBank segment | human summary | none | M3 (/summarize) |
 
 Count every set after filtering and record it in DATA.md (L1 + L2 must clear the brief's 10k
-labelled examples). Hand-check 200 L1 pairs and report the precision.
+labelled examples). Hand-check 200 L1 pairs and report the precision. The corpus audit estimates
+only ~5,600 L1 pairs before the split, so L2 and L3 carry the volume for M1; if L1 falls short,
+widen it with request sentences ("please send", "could you").
 
 ### 3.6 Temporal graph [Graph+Summary]
 - Nodes: Message, Thread, Group, Person (from headers only). Topic (clusters of frozen-encoder
@@ -252,7 +259,8 @@ All on the same corpus, chunks and index.
   ("nothing was decided yet").
 - Finding 100 changed decisions needs help: a mining script lists same-group pairs where the later
   message has change cues (revised, changed, instead, postponed, moved to, correction) or a different
-  amount, date or percentage. Annotators verify and write the question in their own words. The
+  amount, date or percentage. It runs on all groups before the split, which is stratified by its
+  flag (§3.3). Annotators verify and write the question in their own words. The
   script proposes, people decide; no text is generated.
 - Written before any model is trained, without looking at system outputs.
 - Agreement: two annotators label 60 shared items independently (changed yes/no, gold doc). Report
@@ -347,8 +355,8 @@ Demo day:
 | 2, could | `/commitments` (M4), `/digest`, `/ingest`, a MeetingBank tenant with temporal questions, questions in Azerbaijani | only if ahead of plan |
 | cut | ICSI (already inside QMSum), EmailSum (licence unclear), spaCy NER, 3B LoRA | |
 
-Critical path, as GitHub milestones (due dates live there): **Data foundation** (group split frozen;
-questions can only be written from frozen test groups) → **Evaluation sets frozen** → **Models and
+Critical path, as GitHub milestones (due dates live there): **Data foundation** (change candidates mined, then
+the stratified group split frozen; questions can only be written from frozen test groups) → **Evaluation sets frozen** → **Models and
 ablation** (M1 and M2 train in parallel, since M2 uses B2 negatives; the corpus is then encoded with
 M1) → **Product and deployment** → **Release v1.0-final**.
 
@@ -400,3 +408,4 @@ Each row: the decision, the alternative it replaces, and why.
 | 15 | Relative dates resolved against the corpus clock | the machine clock | otherwise "last year" means 2025 |
 | 16 | One index per organisation (tenant); ACL field on every message | one shared index | Enron and city councils are different organisations; department heads must not see each other's mail |
 | 17 | Contamination stated as a limitation | silence | Enron is part of The Pile, so pretrained models may have seen it; faithfulness is judged against the given context and unanswerable items probe memorisation |
+| 18 | Split stratified by the change-candidate flag: candidates 50/10/40, other groups 80/10/10 | a plain 80/10/10 group split | the audit finds ~1,200 noisy candidates; a 10% test share would leave ~120 for 100 changed test questions |
