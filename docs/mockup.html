@@ -195,13 +195,14 @@
   <aside class="side">
     <div class="sidev on" id="s-ask">
       <h3>Sual verildikdə arxada nə baş verir</h3>
-      <p class="lead">Rəhbər sualı yazır, telefon onu serverə (FastAPI, CPU) göndərir. Cavab beş addımda hazırlanır; narıncı addımlar komandanın öyrətdiyi modellərdir.</p>
+      <p class="lead">Rəhbər sualı yazır, telefon onu serverə (FastAPI, CPU) göndərir. Cavab altı addımda hazırlanır; narıncı addımlar komandanın öyrətdiyi modellərdir.</p>
       <div class="pipe">
         <div class="step"><div class="n">1</div><div><h4>Sualın təhlili</h4><p>“spring 2000” → mart–may 2000; “still valid” → son vəziyyət də lazımdır.</p></div><div class="ms">~5 ms</div></div>
         <div class="step tr"><div class="n">M1</div><div><h4>Retriever (fine-tune olunmuş bi-encoder)</h4><p>BM25 ilə birlikdə 50 namizəd tapır. Mart cavabı birinci yerdədir, iyun mesajı aşağıda qala bilər.</p></div><div class="ms">~80 ms</div></div>
         <div class="step"><div class="n">2</div><div><h4>Qraf genişlənməsi</h4><p>Mart mesajının “əvəz etdi” kənarı ilə iyun mesajı namizədlərə əlavə olunur. Adi RAG bunu buraxardı.</p></div><div class="ms">~10 ms</div></div>
-        <div class="step tr"><div class="n">M2</div><div><h4>Zaman reranker (cross-encoder)</h4><p>Hər parçanı sualın tarixinə görə qiymətləndirir: mart = “yaz 2000 üçün doğru”, iyun = “cari”.</p></div><div class="ms">~150 ms</div></div>
-        <div class="step tr"><div class="n">M3</div><div><h4>Xülasə LLM (Qwen 1.5B + LoRA)</h4><p>Yalnız ilk 5 parçaya əsasən cavab yazır, hər cümləyə mənbə qoyur, dəlil yoxdursa “tapılmadı” deyir.</p></div><div class="ms">~4–6 s</div></div>
+        <div class="step tr"><div class="n">M2</div><div><h4>Zaman reranker (cross-encoder)</h4><p>Hər parçanın sualla uyğunluğunu qiymətləndirir. Sualın vaxt pəncərəsi və parçanın tarixi sözlə verilir: “ref: mart–may 2000 · sənəd: 15 iyun, ref-dən sonra, 1–4 həftə”.</p></div><div class="ms">~200 ms</div></div>
+        <div class="step"><div class="n">3</div><div><h4>Zaman həlledicisi (qayda)</h4><p>Uyğun parçalardan pəncərənin sonuna qədər olan ən son versiya = mart (yaz 2000 üçün doğru); ən son versiya = iyun (cari). Fərqlidirsə → “Qərar dəyişib” nişanı.</p></div><div class="ms">&lt;1 ms</div></div>
+        <div class="step tr"><div class="n">M3</div><div><h4>Xülasə LLM (Qwen 1.5B + LoRA)</h4><p>Ən çox 4 parçaya əsasən cavab yazır, hər cümləyə mənbə qoyulur. Dəlil zəifdirsə LLM çağırılmır, “tapılmadı” deyilir. Mənbələr ~0.4 s-də görünür, cavab axınla gəlir.</p></div><div class="ms">ilk söz ≤3 s</div></div>
       </div>
       <div class="legend"><span><i style="background:var(--warn-soft);border:1px solid #f4d3b5"></i>öyrədilən model</span><span><i style="background:var(--accent-soft)"></i>standart komponent</span></div>
       <p class="note">Gecikmə rəqəmləri 8 nüvəli noutbuk üçün hədəfdir; real dəyərlər CPU benchmark-da ölçülüb paperə yazılacaq.</p>
@@ -212,14 +213,14 @@
       <p class="lead">Bilik qrafından gəlir. Eyni mövzuya aid e-poçtlar və iclaslar tarix sırası ilə düzülür; “əvəz etdi” kənarı olan qərarlar boz rəngdə “əvəz olunub” kimi işarələnir.</p>
       <div class="pipe">
         <div class="step"><div class="n">1</div><div><h4>Mövzu</h4><p>Embedding klasterləşdirməsi ilə “West pipeline expansion” mövzusu tapılır.</p></div><div class="ms"></div></div>
-        <div class="step"><div class="n">2</div><div><h4>Zəncir və iclaslar</h4><p>Cavab zəncirləri (In-Reply-To) və eyni mövzulu iclas seqmentləri birləşdirilir.</p></div><div class="ms"></div></div>
-        <div class="step tr"><div class="n">M2</div><div><h4>Hansı versiya cari?</h4><p>Zaman reranker və “əvəz etdi” kənarları qərarın son versiyasını müəyyən edir.</p></div><div class="ms"></div></div>
+        <div class="step"><div class="n">2</div><div><h4>Zəncir və iclaslar</h4><p>Cavab zəncirləri bərpa olunur (Enron-da In-Reply-To başlığı yoxdur: sitat mətni, mövzu və iştirakçılarla) və eyni mövzulu iclas seqmentləri ilə birləşdirilir.</p></div><div class="ms"></div></div>
+        <div class="step"><div class="n">3</div><div><h4>Hansı versiya cari?</h4><p>Zaman həlledicisi “əvəz etdi” zənciri üzrə ən son versiyanı cari sayır, köhnələri “əvəz olunub” kimi işarələyir.</p></div><div class="ms"></div></div>
       </div>
     </div>
 
     <div class="sidev" id="s-tasks">
       <h3>Öhdəliklər necə tapılır</h3>
-      <p class="lead">Yazışma və iclaslardan “kim — nəyi — nə vaxta” cümlələri çıxarılır. Bu, opsional M4 hissəsidir: Enron-un cavab/hərəkət tələb edən cümlə annotasiyaları ilə yoxlanılır.</p>
+      <p class="lead">Yazışma və iclaslardan “kim — nəyi — nə vaxta” cümlələri çıxarılır. Bu, opsional M4 hissəsidir: komandanın əl ilə işarələdiyi 200 cümlə ilə yoxlanılır.</p>
       <div class="pipe">
         <div class="step tr"><div class="n">M4</div><div><h4>Öhdəlik çıxarıcı</h4><p>“I'll send the revised estimate by Friday” → kim: Anna K, nə: smeta, son tarix: cümə.</p></div><div class="ms"></div></div>
         <div class="step"><div class="n">2</div><div><h4>Status</h4><p>Sonrakı mesajlarda cavab yoxdursa və tarix keçibsə → “gecikir”.</p></div><div class="ms"></div></div>
