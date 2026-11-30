@@ -1,0 +1,129 @@
+{
+  "source": "hf-mirror:dpdl-benchmark/enron-maildir (raw column)",
+  "files": 517401,
+  "unique_messages": 254372,
+  "duplicate_copies": 263029,
+  "mailboxes": 150,
+  "no_date": 0,
+  "date_outliers": 371,
+  "messages_per_year": {
+    "1979": 292,
+    "1986": 2,
+    "1997": 112,
+    "1998": 90,
+    "1999": 4907,
+    "2000": 65955,
+    "2001": 154337,
+    "2002": 28600,
+    "2004": 66,
+    "2005": 1,
+    "2007": 1,
+    "2012": 2,
+    "2020": 2,
+    "2024": 1,
+    "2043": 1,
+    "2044": 3
+  },
+  "reply_subject": 79033,
+  "with_quoted_text": 89800,
+  "empty_subject": 17557,
+  "subjects_seen_2plus": 40575,
+  "messages_in_subjects_2plus": 151010,
+  "most_common_subjects": [
+    [
+      "demand ken lay donate proceeds from enron stock sales",
+      1124
+    ],
+    [
+      "schedule crawler: hourahead failure",
+      623
+    ],
+    [
+      "williams energy news live -- today's video newscast",
+      326
+    ],
+    [
+      "lunch",
+      302
+    ],
+    [
+      "(no subject)",
+      298
+    ],
+    [
+      "enron mentions",
+      285
+    ],
+    [
+      "hi",
+      278
+    ],
+    [
+      "warning: your mailbox is approaching the size limit",
+      262
+    ],
+    [
+      "meeting",
+      245
+    ],
+    [
+      "hey",
+      235
+    ],
+    [
+      "schedule crawler: hourahead failure <codesite>",
+      229
+    ],
+    [
+      "hello",
+      204
+    ],
+    [
+      "test",
+      204
+    ],
+    [
+      "confidentiality agreement",
+      176
+    ],
+    [
+      "mid-year 2001 performance feedback",
+      167
+    ]
+  ],
+  "top_n": 30,
+  "selection_rule": "unique messages in own sent folders, then all unique messages, then name",
+  "selected_users": [
+    "dasovich-j",
+    "kaminski-v",
+    "mann-k",
+    "shackleton-s",
+    "jones-t",
+    "germany-c",
+    "lenhart-m",
+    "taylor-m",
+    "perlingiere-d",
+    "nemec-g",
+    "sanders-r",
+    "kean-s",
+    "bass-e",
+    "scott-s",
+    "beck-s",
+    "arnold-j",
+    "love-p",
+    "sager-e",
+    "steffes-j",
+    "lavorato-j",
+    "stclair-c",
+    "symes-k",
+    "kitchen-l",
+    "cash-m",
+    "haedicke-m",
+    "fossum-d",
+    "giron-d",
+    "shankman-j",
+    "dorland-c",
+    "watson-k"
+  ],
+  "selected_unique_messages": 136702
+}

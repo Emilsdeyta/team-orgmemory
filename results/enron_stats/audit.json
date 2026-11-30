@@ -1,0 +1,122 @@
+{
+  "unique_messages_all": 254372,
+  "selected_users": [
+    "arnold-j",
+    "bass-e",
+    "beck-s",
+    "cash-m",
+    "dasovich-j",
+    "dorland-c",
+    "fossum-d",
+    "germany-c",
+    "giron-d",
+    "haedicke-m",
+    "jones-t",
+    "kaminski-v",
+    "kean-s",
+    "kitchen-l",
+    "lavorato-j",
+    "lenhart-m",
+    "love-p",
+    "mann-k",
+    "nemec-g",
+    "perlingiere-d",
+    "sager-e",
+    "sanders-r",
+    "scott-s",
+    "shackleton-s",
+    "shankman-j",
+    "stclair-c",
+    "steffes-j",
+    "symes-k",
+    "taylor-m",
+    "watson-k"
+  ],
+  "subset_messages": 136702,
+  "subset_with_plausible_date": 136503,
+  "subset_date_range": [
+    "1997-01-01",
+    "2002-09-22"
+  ],
+  "subset_messages_per_year": {
+    "1997": 112,
+    "1998": 87,
+    "1999": 4394,
+    "2000": 47985,
+    "2001": 75127,
+    "2002": 8798
+  },
+  "subset_tokens_own_text": 20101432,
+  "subset_with_quoted_block": 64694,
+  "subset_reply_subject": 48966,
+  "reply_links": {
+    "quote": 17623,
+    "subject_only": 10429,
+    "both": 8447,
+    "both_agree": 6978
+  },
+  "qa_pair_candidates": {
+    "quote": 3282,
+    "subject_only": 2323
+  },
+  "groups_non_generic": 67879,
+  "groups_2plus_messages": 23279,
+  "groups_2plus_days": 13570,
+  "groups_span_7plus_days": 5844,
+  "change_candidates_cue": 901,
+  "change_candidates_amount": 360,
+  "change_candidates_union": 1179,
+  "change_candidates_both": 82,
+  "expected_in_test_10pct": 118,
+  "examples_cue_and_amount": [
+    {
+      "subject": "attached files",
+      "messages": 64,
+      "first": "2000-03-23",
+      "last": "2001-11-06"
+    },
+    {
+      "subject": "status report",
+      "messages": 24,
+      "first": "2000-08-16",
+      "last": "2002-01-26"
+    },
+    {
+      "subject": "in re m/v pacific virgo",
+      "messages": 30,
+      "first": "2000-07-26",
+      "last": "2001-06-07"
+    },
+    {
+      "subject": "weekly report",
+      "messages": 19,
+      "first": "2000-03-06",
+      "last": "2001-12-21"
+    },
+    {
+      "subject": "follow-up",
+      "messages": 30,
+      "first": "2000-02-15",
+      "last": "2001-12-12"
+    },
+    {
+      "subject": "swapco documents",
+      "messages": 8,
+      "first": "2001-11-05",
+      "last": "2001-11-07"
+    },
+    {
+      "subject": "dereg articles",
+      "messages": 5,
+      "first": "2000-09-18",
+      "last": "2000-09-28"
+    },
+    {
+      "subject": "netscape",
+      "messages": 9,
+      "first": "2001-04-13",
+      "last": "2001-04-15"
+    }
+  ],
+  "seconds": 424
+}

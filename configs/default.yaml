@@ -21,9 +21,10 @@ ids:
 
 split:
   unit: group                # thread + same non-generic subject: versions of one decision stay together
-  train: 0.8
-  val: 0.1                   # dev questions are written from val groups
-  test: 0.1                  # test questions are written from test groups
+  stratify_by: change_candidate   # miner flag, computed before the split from unlabelled text
+  strata:                    # train / val / test; dev questions from val, test questions from test
+    change_candidate: {train: 0.5, val: 0.1, test: 0.4}
+    other: {train: 0.8, val: 0.1, test: 0.1}
 
 chunking:
   max_tokens: 256
