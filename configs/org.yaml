@@ -1,0 +1,10 @@
+# Who may read what in the Enron tenant (docs/ARCHITECTURE.md §4.1). Filled in by the Data role.
+#
+# departments: every selected mailbox (results/enron_stats/selected_users.txt) -> one department.
+#   Cite the source of the mapping in DATA.md (e.g. the employee list of the ISI release of the corpus,
+#   or the X-Folder names). A mailbox without a department gets none: its mail stays private.
+# personas: demo identities with aliases, never real names, one per role level.
+
+departments: {}            # e.g.  <mailbox>: <department>
+
+personas: {}               # e.g.  ceo: {user_id: <address>, role: executive}
