@@ -1,0 +1,15 @@
+# Development pipeline: every stage is its starting implementation and the corpus is the toy fixture.
+# Lets every module work end to end from day one:  make dev  ->  http://localhost:8000/docs
+# Swap a stage by name once its real implementation is registered, e.g. `retriever: bm25s`.
+
+corpus:
+  tenant: toy
+  messages: tests/fixtures/toy_org.jsonl
+  now: 2000-12-31
+
+personas:                  # demo identities; X-Persona header in the API, persona switch in the PWA
+  ceo:     {user_id: ceo@org.test, role: executive}
+  finance: {user_id: anna@org.test, role: head, departments: [finance]}
+  legal:   {user_id: lena@org.test, role: head, departments: [legal]}
+  analyst: {user_id: mark@org.test, role: employee, departments: [finance]}
+  trader:  {user_id: tom@org.test, role: employee, departments: [trading]}
