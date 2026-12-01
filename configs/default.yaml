@@ -7,6 +7,7 @@ seeds: [13, 42, 2026]        # every reported configuration runs with all three
 
 corpus:
   tenant: enron              # one organisation per index; MeetingBank is a separate tenant
+  messages: data/interim/messages.jsonl   # Store JSONL written by the Data role (src/orgmemory/store.py)
   now: null                  # corpus clock for "last year" / "still valid": the last plausible message
                              # date after `make stats`; freeze before anyone writes test questions
 
@@ -15,6 +16,20 @@ enron:
   csv: null                  # path to the Kaggle emails.csv mirror, if used instead
   top_users: 30
   selected_users_file: results/enron_stats/selected_users.txt
+
+pipeline:                  # one implementation per stage, by registered name (src/orgmemory/registry.py)
+  planner: fixed_clock       # -> calendar (#6)
+  retriever: token_overlap   # -> bm25s / dense / hybrid (#5, #14)
+  expander: none             # -> graph (#17)
+  reranker: none             # -> m2_text / m2_time (#15)
+  resolver: top1             # -> temporal (#16)
+  answerer: extractive       # -> m3 (#18)
+  candidates: 50
+
+access:
+  org: configs/org.yaml      # mailbox -> department, demo personas
+  audit: true                # log who asked, what was cited (no question text by default)
+  log_questions: false
 
 ids:
   doc_id: content_hash       # EnronMessage.doc_id; never a file path (Windows drops the trailing ".")
@@ -49,7 +64,6 @@ graph:
   min_tokens_non_ack: 15     # "thanks!" never supersedes a decision
 
 rerank:
-  model: m2_time             # none | m2_text | m2_time
   max_candidates: 30
   max_tokens: 256
 
