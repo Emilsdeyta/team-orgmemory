@@ -4,7 +4,7 @@ ENRON_DIR ?= data/raw/enron/maildir
 ENRON_CSV ?=
 TOP_N ?= 30
 
-.PHONY: setup data stats test lint api docker reproduce
+.PHONY: setup data stats test lint dev api docker reproduce
 
 setup:            ## install pinned dependencies + this package
 	$(PY) -m pip install -r requirements-dev.txt
@@ -21,6 +21,9 @@ test:
 
 lint:
 	$(PY) -m ruff check .
+
+dev:              ## API on the toy corpus with the starting pipeline -> http://localhost:8000/docs
+	ORGMEMORY_CONFIG=configs/dev.yaml $(PY) -m uvicorn orgmemory.app.api:app --reload --port 8000
 
 api:              ## run the API locally on :8000
 	$(PY) -m uvicorn orgmemory.app.api:app --host 0.0.0.0 --port 8000
