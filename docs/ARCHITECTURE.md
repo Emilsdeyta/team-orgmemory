@@ -73,7 +73,8 @@ flowchart LR
 
 | Record | Key fields | Written by | Read by |
 |---|---|---|---|
-| `Message` | doc_id, tenant, date (UTC), sender, recipients, subject, cleaned body, thread_id, group_id, split, acl | Data | all |
+| `Message` | doc_id, tenant, date (UTC), sender, recipients, subject, cleaned body, thread_id, group_id, split, participants, departments, visibility | Data | all |
+| `Principal` | user_id, role (executive / head / employee), departments | Product (login) | access, pipeline |
 | `Chunk` | `doc_id:i`, text with a `date \| sender \| subject` header | Data | Retrieval |
 | `QueryPlan` | window, intent (as_of / current / history), now | Product | Retrieval |
 | `Candidate` | doc_id, date, group_id, via, scores per stage | Retrieval, Graph | resolver, M3, API |
@@ -174,10 +175,10 @@ them silently ruins retrieval.
 | # | Stage | What it does | p95 target (measure) |
 |---|---|---|---|
 | 1 | QueryPlan [Product] | `dateparser` with `RELATIVE_BASE = corpus.now`; `get_date_data().period` turns "March 2000" into a month window; seasons and quarters from a small rule table; no date → [now, now]. Intent: as_of (a past window), current (no window, or "still / now / current"), history ("timeline", "how did … change"). English questions. | 10 ms |
-| 2 | Hybrid retrieval [Retrieval] | bm25s top-100 + M1 (ONNX int8) on FAISS top-100 → RRF (k = 60) → 50 messages → ACL filter | 80 ms |
+| 2 | Hybrid retrieval [Retrieval] | bm25s top-100 + M1 (ONNX int8) on FAISS top-100 → RRF (k = 60) → 50 messages, scored only inside the asker's readable set (§4.1) | 80 ms |
 | 3 | Graph expansion [Graph] | from the top 10: thread neighbours and the supersedes chain in both directions; at most +30, by similarity to the query | 15 ms |
 | 4 | M2 rerank [Retrieval] | ≤30 messages × their best chunk, ≤256 tokens | 200 ms |
-| 5 | Temporal resolver [Retrieval] | rule below | <1 ms |
+| 5 | Temporal resolver [Graph+Summary] | rule below | <1 ms |
 | 6 | Abstain gate | best score < τ_abstain → "not found"; the LLM is not called | — |
 | 7 | M3 [Summary] | ≤4 chunks (as_of, current, two supporting), ≤1,024 prompt tokens, ≤150 new tokens, streamed | first token ≤3 s, all ≤8 s |
 | 8 | Citation alignment [Summary] | every sentence → its most similar chunk (≥ τ_cite); unsupported sentences are flagged | 30 ms |
@@ -207,6 +208,45 @@ plus 150 new tokens is already about 10 s; hence ≤4 chunks, ≤1,024 prompt to
 reranker the size of bge-reranker-base over 50 × 512 tokens takes seconds on a CPU; hence ≤30 × 256.
 If M2 still misses its budget, switch to `cross-encoder/ms-marco-MiniLM-L-12-v2` (33M, English) and
 report the trade-off.
+
+### 4.1 Access control
+
+People see answers only from what they may read. The check runs **before** retrieval: a language
+model that has seen a confidential text can repeat it in other words, and no output filter or prompt
+instruction reliably stops that. So the rule is that nothing downstream ever receives an unreadable
+message.
+
+| Role | Reads |
+|---|---|
+| executive | everything |
+| head | everything of the departments they are responsible for, plus the employee rules |
+| employee | messages they took part in (sender or recipient), department-visible items of their own departments, company-visible items |
+
+- **Metadata at ingest.** Every message carries `participants`, `departments` and `visibility`
+  (private, department, company). E-mail is private: an employee does not read the whole
+  department's mail, only the mail they are on. Department and company visibility applies to meeting
+  notes and documents. Departments come from `configs/org.yaml` (selected mailbox → department).
+- **Default deny.** Missing metadata means private; an item with no participants and no department
+  is readable by executives only.
+- **Enforcement points.**
+  1. `AccessIndex.readable(principal)` builds the readable set once per principal (cached).
+  2. Retrievers score only readable messages. With ~10^5 vectors a masked flat index is exact and
+     fast; filtering after ranking would leave restricted users with too few results.
+  3. Graph expansion adds only readable neighbours: a supersedes edge can lead into another
+     department's private mail.
+  4. The reranker, resolver, timeline and the LLM prompt see only what came through.
+  5. `Pipeline.ask` checks the output of every stage and raises `AccessViolation`: a leak is a bug
+     that stops the request, never a silent result.
+- **Answers.** A refusal for lack of access is identical to "not found", so the system never reveals
+  that something exists. Answers for non-executives carry `scope: accessible` and the UI says "based
+  on the sources you can access": an employee may see the March decision but not the June change.
+- **Around the pipeline.** Caches are keyed by principal. The audit log records who asked, the role,
+  whether an answer was found and which sources were cited; question text is not logged unless
+  `access.log_questions` is on, because it is sensitive too. Digests and summaries are built per
+  role. Models are trained only on data every role may read, since weights can memorise.
+- **Evaluation.** 40 trap questions (an employee asks about another department's confidential
+  matter) and every test question re-asked as each demo persona: the leak rate must be 0, refusals
+  must be correct, and quality for executives must not drop. Reported as its own table.
 
 ## 5. Models
 
@@ -343,8 +383,9 @@ Demo day:
 - Set Docker Desktop's CPU and RAM limits explicitly and report them with the latency numbers.
 - Endpoints. Tier 0: `/ask` (SSE), `/timeline`, `/health`, `/ready` (manifest check). Tier 1:
   `/summarize`. Tier 2: `/commitments`, `/digest`, `/ingest`.
-- ACL: `Message.acl` (participants) filters retrieval for the demo persona. A department head must
-  not see another department's mail; it costs one filter now and a redesign later.
+- Access: demo personas (one per role level) are chosen with the `X-Persona` header and a persona
+  switch in the PWA; the same question asked by the executive and by an employee shows §4.1 live.
+  A real deployment replaces the header with single sign-on; nothing after the `Principal` changes.
 
 ## 9. Scope and critical path
 
@@ -379,11 +420,19 @@ m2_text + resolver and the paper reports H2a as a negative result.
 
 ```
 src/orgmemory/
-  schemas.py      data contracts (section 2)
-  query/          QueryPlan: date windows, intent
-  pipeline.py     builds the stages from the config; used by app/ and eval/
-  retrieval/      bm25, dense, rrf, rerank, resolver
+  schemas.py        data contracts (section 2)
+  store.py          the corpus as JSONL messages and chunks
+  access.py         readable sets, default deny, leak check (§4.1)
+  pipeline.py       stage interfaces and the guarded pipeline; used by app/ and eval/
+  registry.py       stage → name → implementation
+  <module>/components.py   each module registers its implementations here
+  utils/config.py   experiment config on top of configs/default.yaml
+configs/dev.yaml    starting pipeline on the toy fixture: `make dev`
 ```
+
+Every stage starts with a simple working implementation, so the system answers end to end from the
+first day and each module replaces its own stage without waiting for the others
+(CONTRIBUTING.md, "Working in parallel"; docs/WORKPLAN.md).
 
 ## 12. Decision log
 
@@ -409,3 +458,4 @@ Each row: the decision, the alternative it replaces, and why.
 | 16 | One index per organisation (tenant); ACL field on every message | one shared index | Enron and city councils are different organisations; department heads must not see each other's mail |
 | 17 | Contamination stated as a limitation | silence | Enron is part of The Pile, so pretrained models may have seen it; faithfulness is judged against the given context and unanswerable items probe memorisation |
 | 18 | Split stratified by the change-candidate flag: candidates 50/10/40, other groups 80/10/10 | a plain 80/10/10 group split | the audit finds ~1,200 noisy candidates; a 10% test share would leave ~120 for 100 changed test questions |
+| 19 | Access filter before retrieval, per-principal readable set, guard after every stage; refusal looks like "not found" | filtering results or LLM output afterwards; per-department indexes; a vector database with filters | an LLM that saw a secret can paraphrase it; per-department indexes do not fit participant-level e-mail access; a masked flat index is exact at this size and adds no service |
