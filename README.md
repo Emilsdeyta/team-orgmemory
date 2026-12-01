@@ -8,6 +8,8 @@ sentence and outdated decisions told apart from current ones.
 
 DLE-AI-202 Deep Learning final project · Track 3 (Industry Product) · AI Academy, Cohort II 2026
 
+> **New to the team? Start with [docs/ONBOARDING.md](docs/ONBOARDING.md)** (what is built, what is next, how to work).
+
 ## The problem
 
 Decisions are made in e-mail threads and meetings, and later revised. Standard retrieval-augmented
