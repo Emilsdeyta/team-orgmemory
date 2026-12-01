@@ -20,6 +20,8 @@ Source = Literal["email", "meeting", "document"]
 Split = Literal["train", "val", "test"]
 Intent = Literal["as_of", "current", "history"]
 QuestionType = Literal["standard", "changed", "unanswerable"]
+Visibility = Literal["private", "department", "company"]
+Role = Literal["executive", "head", "employee"]
 
 
 @dataclass(frozen=True)
@@ -37,7 +39,18 @@ class Message:
     thread_id: str  # reconstructed reply chain
     group_id: str  # threads sharing a non-generic subject: the split unit and the scope of "versions"
     split: Split
-    acl: frozenset[str]  # who may see it (participants); applied before ranking
+    participants: frozenset[str]  # sender and recipients (e-mail addresses)
+    departments: frozenset[str]  # departments the item belongs to (from the mailboxes that hold it)
+    visibility: Visibility = "private"  # e-mail is private; meeting notes and documents may be wider
+
+
+@dataclass(frozen=True)
+class Principal:
+    """Who is asking. The rule that decides what they may read lives in orgmemory.access."""
+
+    user_id: str  # e-mail address
+    role: Role
+    departments: frozenset[str] = frozenset()  # member of (employee) or responsible for (head)
 
 
 @dataclass(frozen=True)
@@ -77,6 +90,11 @@ class Candidate:
     via: str = "retrieval"  # "retrieval" | "graph:thread" | "graph:supersedes"
     scores: dict[str, float] = field(default_factory=dict)  # each stage adds its own: bm25, dense, rrf, m2
 
+    @property
+    def score(self) -> float:
+        """Score of the last stage that scored this candidate."""
+        return next(reversed(self.scores.values())) if self.scores else 0.0
+
 
 @dataclass
 class Resolution:
@@ -90,9 +108,10 @@ class Resolution:
 
 @dataclass
 class Answer:
-    found: bool  # False: the UI says "not found in the sources"
+    found: bool  # False: the UI says "not found in the sources"; also when nothing readable matches
     sentences: list[tuple[str, tuple[str, ...]]]  # (sentence, cited doc_ids)
     resolution: Resolution | None
+    scope: Literal["all", "accessible"] = "all"  # "accessible": built only from what the asker may read
     timings_ms: dict[str, float] = field(default_factory=dict)
 
 
