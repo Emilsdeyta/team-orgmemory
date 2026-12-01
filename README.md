@@ -34,6 +34,10 @@ flowchart LR
   class R,M2,M3 trained
 ```
 
+Every answer is limited to what the asker may read: the executive sees everything, an employee
+only the mail they took part in and what is shared with their department or the company; the check
+runs before retrieval, so no model ever sees an unreadable text.
+
 Three trained models (orange): **M1** bi-encoder retriever, **M2** time-aware cross-encoder
 reranker and **M3** LoRA-tuned answer model, around a deterministic temporal resolver that picks the
 version valid at the question's time. Design, data contracts, evaluation protocol and decision log:
@@ -59,7 +63,14 @@ make setup     # pinned dependencies + this package (editable)
 make test      # unit tests
 make data      # Enron archive: ~423 MB download, ~1.7 GB extracted
 make stats     # corpus statistics -> results/enron_stats/
-make api       # http://localhost:8000/health
+make dev       # whole pipeline on the toy corpus -> http://localhost:8000/docs
+```
+
+Ask as different people (the same question, answers limited to what each may read):
+
+```bash
+curl -s localhost:8000/ask -H "X-Persona: ceo" -H "Content-Type: application/json" \n     -d '{"question": "What is the litigation reserve?"}'      # found
+curl -s localhost:8000/ask -H "X-Persona: trader" -H "Content-Type: application/json" \n     -d '{"question": "What is the litigation reserve?"}'      # not found
 ```
 
 Without `make` (e.g. Windows), run the command listed under each target in the [Makefile](Makefile).
@@ -77,11 +88,15 @@ targets arrive with the *Models and ablation* milestone.
 ```
 src/orgmemory/
   schemas.py   data contracts shared by all modules
+  pipeline.py  stage interfaces and the guarded pipeline (API and evaluation use the same one)
+  access.py    who may read what: readable sets, default deny
+  store.py     corpus as JSONL messages and chunks
+  registry.py  stage -> name -> implementation; each module registers in its components.py
   ingest/      read, clean, date, chunk (Enron, MeetingBank, QMSum)
   labels/      training labels from real data + question-set tools
-  graph/       temporal graph: reply/thread/group and "supersedes" edges
+  graph/       temporal graph, "supersedes" edges, temporal resolver
   query/       QueryPlan: time window against the corpus clock, intent
-  retrieval/   BM25, M1, M2, temporal resolver, indexes
+  retrieval/   BM25, M1, M2, indexes
   summarize/   M3 (Qwen2.5-1.5B + LoRA), citation alignment
   eval/        metrics, paired bootstrap, ablation runner
   app/         FastAPI service behind the PWA
@@ -98,7 +113,7 @@ tests/         unit tests
 
 ## Project management
 
-Work is planned in [milestones](https://github.com/Emilsdeyta/team-orgmemory/milestones) and tracked
+Roles and files: [docs/WORKPLAN.md](docs/WORKPLAN.md). Work is planned in [milestones](https://github.com/Emilsdeyta/team-orgmemory/milestones) and tracked
 in [issues](https://github.com/Emilsdeyta/team-orgmemory/issues), labelled by area, type and
 priority. `main` is protected: every change arrives through a pull request approved by another team
 member, with CI green. See [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -17,12 +17,30 @@ The contribution report is checked against Git history, so these rules protect e
    module, so the whole team can explain the whole system at the defence.
 6. **Merge with a merge commit**, so every author's commits stay visible in the history.
 
+## Working in parallel
+
+The system runs end to end from the first day: every pipeline stage has a simple starting
+implementation, and `make dev` serves it on the toy corpus in `tests/fixtures/`. Each module replaces
+its own stage without waiting for the others.
+
+1. Implement the stage interface from `src/orgmemory/pipeline.py` (`Planner`, `Retriever`,
+   `Expander`, `Reranker`, `Resolver`, `Answerer`).
+2. Register it in **your module's** `components.py` with `@register("<stage>", "<name>")`. Never edit
+   another module's `components.py`, so parallel PRs do not conflict.
+3. Select it in a config: `pipeline: {retriever: <name>}`. Ablation rows are such overrides.
+4. `tests/test_contracts.py` checks every registered implementation automatically, including the
+   access contract (only readable messages in, only readable messages out).
+5. Data flows through `schemas.py` records and the JSONL format in `store.py`; changing either needs
+   every owner's review.
+
+Who owns what, file by file: [docs/WORKPLAN.md](docs/WORKPLAN.md).
+
 ## Commit messages
 
 `type(area): summary`, imperative mood.
 
 - types: `feat`, `fix`, `exp` (experiment), `data`, `docs`, `test`, `chore`
-- areas: `ingest`, `labels`, `graph`, `query`, `retrieval`, `summarize`, `eval`, `app`, `deploy`
+- areas: `ingest`, `labels`, `graph`, `query`, `retrieval`, `summarize`, `eval`, `access`, `app`, `deploy`
 
 Example: `feat(retrieval): bm25s baseline over chunks`.
 
