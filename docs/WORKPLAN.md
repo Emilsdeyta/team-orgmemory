@@ -4,6 +4,8 @@ Bu sənəd kimin hansı faylda nə quracağını göstərir. Rolları komanda ö
 GitHub-da həmin rolun issue-larını özünə təyin edir. Arxitektura [ARCHITECTURE.md](ARCHITECTURE.md)-dədir,
 iş qaydaları [CONTRIBUTING.md](../CONTRIBUTING.md)-dədir.
 
+**Ümumi plan** (məqsəd, əhatə, zaman planı, risklər): [PLAN.md](PLAN.md).
+
 **Hər rolun tam sənədi** (ingiliscə və Azərbaycan dilində: məqsəd, fayllar, iş planı, mütləq qərarlar,
 mütləq yoxlamalar, risklər, müdafiə sualları):
 [A · Data və qiymətləndirmə](roles/A-data-evaluation.md) ·

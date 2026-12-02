@@ -9,6 +9,8 @@ current ones.
 
 DLE-AI-202 Deep Learning final project · Track 3 (Industry Product) · AI Academy, Cohort II 2026
 
+**Project plan** (goal, scope, timeline, risks): [docs/PLAN.md](docs/PLAN.md).
+
 ## The problem
 
 Decisions are made in e-mail threads and meetings, and later revised. Standard retrieval-augmented
