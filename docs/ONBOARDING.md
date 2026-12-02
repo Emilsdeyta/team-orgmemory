@@ -3,6 +3,9 @@
 Bu sənəd repo-nu ilk dəfə açan üzv üçündür. Oxuduqdan sonra bilməlisən:
 nə qurulub, nə qalıb, sən nə edəcəksən və nəyi heç vaxt etməməlisən. Oxumaq 15 dəqiqə çəkir.
 
+Layihənin bütöv mənzərəsi (məqsəd, əhatə, zaman planı, risklər) bir səhifədədir:
+[PLAN.md](PLAN.md). Rolunun tam təsviri isə [roles/](roles/) qovluğundadır.
+
 ## 1. Layihə bir abzasda
 
 OrgMemory şirkətin e-poçtlarına, iclaslarına və sənədlərinə suallara mənbə göstərərək cavab verir və
