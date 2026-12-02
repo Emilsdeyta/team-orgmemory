@@ -110,7 +110,7 @@ with κ. Step 3: ablation table with verdicts. Step 4: offline demo and video. S
 
 | Topic | Document |
 |---|---|
-| First steps for a new member | [ONBOARDING.md](ONBOARDING.md) |
+| Setup and first run | [README.md](../README.md) (Quickstart) |
 | System design, evaluation protocol, decision log | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Who owns which files | [WORKPLAN.md](WORKPLAN.md) |
 | Each role in depth (decisions, checks, defence) | [roles/](roles/) |
@@ -221,7 +221,7 @@ hökmlü ablation cədvəli. Addım 4: oflayn demo və video. Addım 5: teq vuru
 
 | Mövzu | Sənəd |
 |---|---|
-| Yeni üzv üçün ilk addımlar | [ONBOARDING.md](ONBOARDING.md) |
+| Quraşdırma və ilk işə salma | [README.md](../README.md) (Quickstart) |
 | Sistem dizaynı, qiymətləndirmə protokolu, qərarlar jurnalı | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Kim hansı fayllara sahibdir | [WORKPLAN.md](WORKPLAN.md) |
 | Hər rol ətraflı (qərarlar, yoxlamalar, müdafiə) | [roles/](roles/) |
