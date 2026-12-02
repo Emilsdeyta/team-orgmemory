@@ -4,6 +4,13 @@ Bu sənəd kimin hansı faylda nə quracağını göstərir. Rolları komanda ö
 GitHub-da həmin rolun issue-larını özünə təyin edir. Arxitektura [ARCHITECTURE.md](ARCHITECTURE.md)-dədir,
 iş qaydaları [CONTRIBUTING.md](../CONTRIBUTING.md)-dədir.
 
+**Hər rolun tam sənədi** (ingiliscə və Azərbaycan dilində: məqsəd, fayllar, iş planı, mütləq qərarlar,
+mütləq yoxlamalar, risklər, müdafiə sualları):
+[A · Data və qiymətləndirmə](roles/A-data-evaluation.md) ·
+[B · Axtarış](roles/B-retrieval.md) ·
+[C · Yaddaş və cavab](roles/C-memory-answers.md) ·
+[D · Məhsul](roles/D-product.md)
+
 ## Başlanğıc nöqtəsi: sistem artıq uçdan-uca işləyir
 
 `make dev` bütün pipeline-ı kiçik test korpusu üzərində qaldırır (`http://localhost:8000/docs`).
