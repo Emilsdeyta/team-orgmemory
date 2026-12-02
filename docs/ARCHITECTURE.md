@@ -101,7 +101,7 @@ flowchart LR
 - Drop and count in DATA.md: empty after cleaning, auto-notifications, mass mail (more than 50
   recipients), dates outside 1997–2002.
 - Quote removal is not cosmetic. A reply that still contains the quoted question teaches M1 to "find
-  the e-mail that quotes the query", a shortcut no manager's question offers.
+  the e-mail that quotes the query", a shortcut no real user's question offers.
 
 ### 3.2 Threads and groups [Data]
 The CMU corpus has no `In-Reply-To` or `References` headers, so reply links are rebuilt, most
@@ -199,7 +199,7 @@ pick    = as_of if plan.intent == "as_of" else current
 Without the graph, `changed` falls back to "current differs from as_of within the group".
 
 **Response order.** Sources, timeline and the "decision changed" flag reach the phone first (~0.4 s);
-the answer streams after them (server-sent events). The manager sees the evidence before the LLM
+the answer streams after them (server-sent events). The person asking sees the evidence before the LLM
 finishes, which is what makes the 8 s target usable.
 
 **Latency arithmetic to check in week 1.** A 1.5B Q4 model on an 8-core laptop CPU pre-fills on the

@@ -8,9 +8,10 @@
 
 ### 1. The project on one page
 
-**Goal.** OrgMemory answers a manager's question from the organisation's e-mail, meetings and
-documents, cites a source for every sentence, tells an outdated decision from the current one, and
-shows each person only what they may read. It runs on a CPU and is used from a phone.
+**Goal.** OrgMemory answers questions from anyone in the organisation (executive, department head
+or employee) using only the e-mail, meetings and documents that person may read. It cites a source
+for every sentence and tells an outdated decision from the current one. It runs on a CPU and is used
+from a phone.
 
 **Research question.** How much do date information and a temporal document graph reduce the
 outdated-decision error of retrieval-augmented answering, compared with plain RAG and with a simple
@@ -101,7 +102,7 @@ statement). Your PRs are reviewed by **A**; you review **C**.
 
 1. **The corpus clock, never the machine clock.** "Last year" is relative to `corpus.now`.
 2. **One `Pipeline` for API and evaluation,** built from the config. The demo runs exactly what was measured.
-3. **Sources first, answer streamed.** The manager sees evidence in ~0.4 s; the 8 s LLM budget becomes usable.
+3. **Sources first, answer streamed.** The person asking sees evidence in ~0.4 s; the 8 s LLM budget becomes usable.
 4. **Access is decided before retrieval and never in the UI.** The PWA only displays what the API returns.
 5. **A refusal looks like "not found".** The UI never says "you have no access to X".
 6. **Questions and answers are in English,** the interface in Azerbaijani (bge-base-en is English-only).
@@ -162,9 +163,9 @@ Compose, cloudflared, pytest.
 
 ### 1. Layihə bir səhifədə
 
-**Məqsəd.** OrgMemory rəhbərin sualına təşkilatın e-poçtları, iclasları və sənədləri əsasında cavab
-verir, hər cümləyə mənbə göstərir, köhnəlmiş qərarı cari qərardan ayırır və hər kəsə yalnız görməyə
-icazəsi olanı göstərir. CPU-da işləyir, telefondan istifadə olunur.
+**Məqsəd.** OrgMemory təşkilatda hər kəsin (rəhbərin, şöbə müdirinin və ya işçinin) sualına yalnız
+həmin şəxsin oxumağa icazəsi olan e-poçt, iclas və sənədlər əsasında cavab verir. Hər cümləyə mənbə
+göstərir və köhnəlmiş qərarı cari qərardan ayırır. CPU-da işləyir, telefondan istifadə olunur.
 
 **Elmi sual.** Tarix məlumatı və zaman qrafı "köhnəlmiş qərar" səhvini adi RAG-a və sadə "tarixə görə
 sırala" heuristikasına nisbətən nə qədər azaldır?
@@ -253,7 +254,7 @@ modeli, Abstract, Conclusion; canlı demo daxil 3–4 slayd; contribution bəyan
 
 1. **Kompüterin saatı yox, korpus saatı.** "Keçən il" `corpus.now`-a görədir.
 2. **API və qiymətləndirmə üçün bir `Pipeline`,** config-dən qurulur. Demo məhz ölçülən sistemi işlədir.
-3. **Əvvəl mənbələr, sonra axınla cavab.** Rəhbər dəlili ~0,4 s-də görür; LLM-in 8 s büdcəsi istifadəyə yararlı olur.
+3. **Əvvəl mənbələr, sonra axınla cavab.** Soruşan şəxs dəlili ~0,4 s-də görür; LLM-in 8 s büdcəsi istifadəyə yararlı olur.
 4. **İcazə axtarışdan əvvəl qərarlaşır, heç vaxt UI-da yox.** PWA yalnız API-nin qaytardığını göstərir.
 5. **İmtina "tapılmadı" kimi görünür.** UI heç vaxt "X-ə girişiniz yoxdur" demir.
 6. **Suallar və cavablar ingiliscədir,** interfeys Azərbaycan dilindədir (bge-base-en yalnız ingiliscədir).

@@ -95,7 +95,7 @@
 </head>
 <body>
 <header class="page">
-  <h1>OrgMemory — rəhbər üçün mobil app</h1>
+  <h1>OrgMemory — mobil app (hər istifadəçi öz səlahiyyəti çərçivəsində)</h1>
   <p>Maket. Aşağıdakı düymələrlə ekranlar arasında keçin; sağda həmin ekranın arxasında nə baş verdiyi göstərilir. Nümunə Enron formatındadır, adlar ləqəbdir, gecikmə rəqəmləri hədəfdir (ölçülməyib).</p>
 </header>
 
@@ -195,7 +195,7 @@
   <aside class="side">
     <div class="sidev on" id="s-ask">
       <h3>Sual verildikdə arxada nə baş verir</h3>
-      <p class="lead">Rəhbər sualı yazır, telefon onu serverə (FastAPI, CPU) göndərir. Cavab altı addımda hazırlanır; narıncı addımlar komandanın öyrətdiyi modellərdir.</p>
+      <p class="lead">İstifadəçi sualı yazır, sistem onun səlahiyyətini yoxlayır, telefon sualı serverə (FastAPI, CPU) göndərir. Cavab altı addımda hazırlanır; narıncı addımlar komandanın öyrətdiyi modellərdir.</p>
       <div class="pipe">
         <div class="step"><div class="n">1</div><div><h4>Sualın təhlili</h4><p>“spring 2000” → mart–may 2000; “still valid” → son vəziyyət də lazımdır.</p></div><div class="ms">~5 ms</div></div>
         <div class="step tr"><div class="n">M1</div><div><h4>Retriever (fine-tune olunmuş bi-encoder)</h4><p>BM25 ilə birlikdə 50 namizəd tapır. Mart cavabı birinci yerdədir, iyun mesajı aşağıda qala bilər.</p></div><div class="ms">~80 ms</div></div>

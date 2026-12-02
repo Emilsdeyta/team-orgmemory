@@ -120,7 +120,7 @@ yalnız mənbəyə əsaslanan və dəlil olmayanda "tapılmadı" deyən cavab mo
 
 ## D · Məhsul
 
-**Missiya.** Sistemi rəhbərin telefonunda işləyən, CPU-da sürətli və müdafiədə canlı göstərilə bilən
+**Missiya.** Sistemi hər istifadəçinin telefonunda işləyən, CPU-da sürətli və müdafiədə canlı göstərilə bilən
 məhsula çevirir; komandanın sual yazma alətlərini də qurur.
 
 | # | Tapşırıq | Fayllar | İş günü |
