@@ -1,0 +1,1882 @@
+{
+  "arnold-j": {
+    "department": "trading",
+    "title": "Vice President, Gas Trading (natural gas futures/derivatives trader, runs the NYMEX/derivatives book)",
+    "unit_in_corpus": "Gas Trading - Financial desk (natural gas derivatives / NYMEX; 'Financial Group - Gas Team')",
+    "business_unit": "Enron North America (letterhead on his forwarded notes; no announcement states it)",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "98a3e794fc6e302064a459ad57c3ad02",
+        "date": "2000-06-30",
+        "kind": "other",
+        "quote": "John Arnold Natural Gas futures trader"
+      },
+      {
+        "doc_id": "c45bbfcffad3e4462bd291fa3236fe96",
+        "date": "2000-08-31",
+        "kind": "self",
+        "quote": "I run the Nymex book now but not the floor..just the derivatives desk of five people."
+      },
+      {
+        "doc_id": "ffe0f0250349b4bde5c852f71a3477a9",
+        "date": "2001-01-02",
+        "kind": "other",
+        "quote": "Financial Group - Gas Team"
+      },
+      {
+        "doc_id": "69bab2a77143cdb01bb2ab2816e2a853",
+        "date": "2001-01-22",
+        "kind": "self",
+        "quote": "since I run the nat gas derivatives desk"
+      },
+      {
+        "doc_id": "9b2f3e1f200179080560becb0a8e29ad",
+        "date": "2001-02-05",
+        "kind": "signature",
+        "quote": "John Arnold Vice President, Gas Trading"
+      },
+      {
+        "doc_id": "88bafda343e4bb26a033504e5e4c0e17",
+        "date": "2002-01-11",
+        "kind": "other",
+        "quote": "with the exception of the financial desk (John Arnold and team)"
+      },
+      {
+        "doc_id": "26b49f89137f28ab67bd8af0c97a5315",
+        "date": "2000-08-21",
+        "kind": "other",
+        "quote": "Enron North America Corp. From: Airam Arteaga"
+      }
+    ],
+    "changes": [],
+    "notes": "Department and title well supported; business unit only inferred from the ENA letterhead/HOU/ECT addressing (weak). A June 2001 note from Andy Zipper (EnronOnline) calls Arnold 'my new boss in approx 25 days' (doc b63ad1a84d5fe0200a423e9bc5c8bbc0), suggesting an expanded remit in mid-2001, but no announcement confirms it - not established. The 'Vice President, Gas Trading' signature appears in a letter he forwarded (signed by him), Feb 2001."
+  },
+  "bass-e": {
+    "department": "trading",
+    "title": "Analyst, promoted to Associate (Sep 2000), in the Analyst/Associate program; gas trader on the Texas desk",
+    "unit_in_corpus": "Gas Trading - Texas Desk (\"Texas Gas Trading\"); earlier Risk Management for the HPLC/Texas Desk",
+    "business_unit": "Enron North America",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "37657f2ba86084a46e3b3cd1ba24a450",
+        "date": "1999-12-13",
+        "kind": "self",
+        "quote": "I am in Risk Management for the HPLC/Texas Desk"
+      },
+      {
+        "doc_id": "8e201814b369af758214a5953c6db970",
+        "date": "2000-03-03",
+        "kind": "self",
+        "quote": "i am trading now - wooohoooo!"
+      },
+      {
+        "doc_id": "390bd5f7225b016fd4f2138762a38f29",
+        "date": "2000-12-01",
+        "kind": "self",
+        "quote": "My current rotation is in Texas Gas Trading and my supervisor is Tom Martin."
+      },
+      {
+        "doc_id": "819a3827d376a50a8d63614c45decee0",
+        "date": "2000-12-05",
+        "kind": "self",
+        "quote": "I work for Tom Martin on the Texas Gas Trading Desk"
+      },
+      {
+        "doc_id": "688b2c5731bdb6203090d76d8f508dfe",
+        "date": "2001-02-02",
+        "kind": "self",
+        "quote": "Here is the information on the Texas Gas Desk Plan for 2001."
+      },
+      {
+        "doc_id": "bb91416150f62f054683dc6e7f372142",
+        "date": "2001-11-27",
+        "kind": "self",
+        "quote": "i am trading natural gas futures and other derivative instruments."
+      },
+      {
+        "doc_id": "7a65f734800a08799ad2edb9272ea46b",
+        "date": "2001-01-26",
+        "kind": "other",
+        "quote": "Enron North America Corp. From: Eric Bass"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2000-02",
+        "from": "Risk Management, HPLC/Texas Desk",
+        "to": "Texas Gas Trading (trading floor, under Tom Martin)",
+        "doc_id": "653b47e7d77e612e8fa1a780086b2b61",
+        "quote": "I went up to the trading floor this morning."
+      },
+      {
+        "date": "2000-09",
+        "from": "Analyst",
+        "to": "Associate",
+        "doc_id": "91ec7e5b902c10afc77463e28890542d",
+        "quote": "Bryan just told me you got promoted to Associate!"
+      }
+    ],
+    "notes": "Desk after mid-2001 not restated explicitly; Nov 2001 he still describes himself as trading natural gas futures/derivatives. Business unit is from the 'Enron North America Corp.' letterhead on his own forwarded notes, not from an announcement. A large share of his mail is personal (family, fantasy football)."
+  },
+  "beck-s": {
+    "department": "risk_operations_research",
+    "title": "Vice President, Energy Operations / Global Risk Management Operations; Managing Director from Jan 2001; COO of Enron Net Works from Sep 2001",
+    "unit_in_corpus": "Energy Operations / Global Risk Management Operations (mid and back office)",
+    "business_unit": "Enron North America (to 2000); Enron Net Works (EWS) from Jan 2001",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "e01712013c30dce8ed82bbe319e7ec64",
+        "date": "2000-01-17",
+        "kind": "announcement",
+        "quote": "a global risk management operations function has been created under the direction of Sally W. Beck, Vice President."
+      },
+      {
+        "doc_id": "081dcbb7840cbacebea89ccf15436ded",
+        "date": "2000-02-04",
+        "kind": "signature",
+        "quote": "Sally Beck Vice President of Energy Operations"
+      },
+      {
+        "doc_id": "b76b38e5f7e99243111270d07911c62a",
+        "date": "2000-11-08",
+        "kind": "announcement",
+        "quote": "Sally Beck will lead Mid and Back Office Operations across EWS. These services will become part of Enron Net Works"
+      },
+      {
+        "doc_id": "1d34de67295892f301f151fe7d4c86cd",
+        "date": "2001-01-12",
+        "kind": "announcement",
+        "quote": "Sally W. Beck, ENW (EWS) Energy Operations Management - Houston"
+      },
+      {
+        "doc_id": "fe150d1c785c4540588e9c1e3f412ef7",
+        "date": "2001-01-22",
+        "kind": "other",
+        "quote": "Everyone should be using Enron Net Works LLC in Sally's group from 1.1.2001."
+      },
+      {
+        "doc_id": "8a1eb9bad3256df97d0dc9adf17c4871",
+        "date": "2001-04-17",
+        "kind": "other",
+        "quote": "Sally Beck (MD-Energy Ops @ Net Works)"
+      },
+      {
+        "doc_id": "8f988706d2a23842a8e86faa15c78a8e",
+        "date": "2001-06-05",
+        "kind": "other",
+        "quote": "Sally Beck, Managing Director of Global Risk Management Operations"
+      },
+      {
+        "doc_id": "77cb8f49dafe7d0fd818c34109119719",
+        "date": "2001-09-07",
+        "kind": "announcement",
+        "quote": "We are pleased to announce that Sally Beck has been named Chief Operating Officer for Enron Net Works."
+      }
+    ],
+    "changes": [
+      {
+        "date": "2000-01",
+        "from": "VP, ENA Energy Operations",
+        "to": "VP, Energy Operations + head of new Global Risk Management Operations (reporting to Rick Causey)",
+        "doc_id": "e01712013c30dce8ed82bbe319e7ec64",
+        "quote": "a global risk management operations function has been created under the direction of Sally W. Beck, Vice President."
+      },
+      {
+        "date": "2000-11",
+        "from": "ENA Energy Operations",
+        "to": "Mid and Back Office Operations across EWS, moved into Enron Net Works",
+        "doc_id": "b76b38e5f7e99243111270d07911c62a",
+        "quote": "Sally Beck will lead Mid and Back Office Operations across EWS. These services will become part of Enron Net Works"
+      },
+      {
+        "date": "2001-01",
+        "from": "Vice President",
+        "to": "Managing Director, ENW (EWS) Energy Operations Management",
+        "doc_id": "1d34de67295892f301f151fe7d4c86cd",
+        "quote": "Sally W. Beck, ENW (EWS) Energy Operations Management - Houston"
+      },
+      {
+        "date": "2001-09",
+        "from": "Managing Director, Energy Operations",
+        "to": "Chief Operating Officer, Enron Net Works",
+        "doc_id": "77cb8f49dafe7d0fd818c34109119719",
+        "quote": "We are pleased to announce that Sally Beck has been named Chief Operating Officer for Enron Net Works."
+      }
+    ],
+    "notes": "Well documented role progression. Business unit moved from ENA to Enron Net Works (both inside EWS after Nov 2000)."
+  },
+  "cash-m": {
+    "department": "legal",
+    "title": "Assistant General Counsel (labor and employment attorney)",
+    "unit_in_corpus": "ENA Legal (employment law); labelled Enron Wholesale Services Legal Department in 2001",
+    "business_unit": "Enron North America / Enron Wholesale Services",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "0d3686106a07fb2dc862fdb925995fa8",
+        "date": "2000-06-17",
+        "kind": "other",
+        "quote": "Michelle Cash, an ENA labor lawyer"
+      },
+      {
+        "doc_id": "fba1efde32ae3f7b1ab9b29421904193",
+        "date": "2000-06-27",
+        "kind": "signature",
+        "quote": "Michelle Cash Enron North America Corp. 1400 Smith Street, EB 3823"
+      },
+      {
+        "doc_id": "56c8f73b621209a744436d6c96564a7e",
+        "date": "2000-07-18",
+        "kind": "other",
+        "quote": "Michelle Cash (ENA Employment Attorney)"
+      },
+      {
+        "doc_id": "1522540fad883c29cd254ed6291c6a6c",
+        "date": "2000-08-28",
+        "kind": "self",
+        "quote": "My name is Michelle Hoogendam Cash, Assistant General Counsel-Enron North America Corp."
+      },
+      {
+        "doc_id": "218c529c5949f6db9b5167a02f49da57",
+        "date": "2000-11-03",
+        "kind": "other",
+        "quote": "Michelle Cash, ENA's labor and employment attorney"
+      },
+      {
+        "doc_id": "71b67529e6f92a44a83bd4dd7ba88ae6",
+        "date": "2001-08-27",
+        "kind": "signature",
+        "quote": "Michelle Cash Assistant General Counsel Enron Wholesale Services Legal Department"
+      },
+      {
+        "doc_id": "79ab3de23c3ebde64ea65396057abd53",
+        "date": "2001-12-18",
+        "kind": "other",
+        "quote": "Michelle is our employment attorney in Houston"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2001-08",
+        "from": "Assistant General Counsel, Enron North America Corp. (ENA Legal)",
+        "to": "Assistant General Counsel, Enron Wholesale Services Legal Department",
+        "doc_id": "71b67529e6f92a44a83bd4dd7ba88ae6",
+        "quote": "Michelle Cash Assistant General Counsel Enron Wholesale Services Legal Department"
+      }
+    ],
+    "notes": "The ENA -> EWS change is most likely a relabel after the Nov 2000 creation of Enron Wholesale Services, not a move; exact date of the label change not established. Doc 0d4f8568280296797fc3f3901fdcc0d9 (Aug 2000) uses 'Legal Department Enron Corporation' and 1143b74e0bd9b5d0c9ffb593a9b98604 calls her 'General Counsel Enron Corp.' (immigration invoices) - both look like generic/loose labels."
+  },
+  "dasovich-j": {
+    "department": "government_affairs",
+    "title": "Senior Director (2001 signature); described as Director of Regulatory Affairs for Enron's California operations",
+    "unit_in_corpus": "Government Affairs (Regulatory Affairs) - San Francisco / California",
+    "business_unit": "Enron Corp (Government Affairs / 'Enron Corp Regulatory Affairs')",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "e33addd1c3ff65762f3ab04c5bdef908",
+        "date": "1999-10-07",
+        "kind": "other",
+        "quote": "Jeff Dasovich, Enron Corp Regulatory Affairs"
+      },
+      {
+        "doc_id": "492fac254da91ca435cd005493b8d170",
+        "date": "1999-11-17",
+        "kind": "other",
+        "quote": "Jeff Dasovich, Government Affairs, San Francisco, CA"
+      },
+      {
+        "doc_id": "ae1cb527f7e99f27e0e4b75ee9fe72a2",
+        "date": "2000-10-24",
+        "kind": "other",
+        "quote": "You can contact Susan Mara, Jeff Dasovich, or Mona Petrochko in Government Affairs"
+      },
+      {
+        "doc_id": "b7d8c4595a78cd3534e82f259f1c50e2",
+        "date": "2001-01-26",
+        "kind": "other",
+        "quote": "Jeff Dasovich, Director of Regulatory Affairs for Enron's California operations"
+      },
+      {
+        "doc_id": "6aa19e558ad754c60c460d53907c03e3",
+        "date": "2001-02-27",
+        "kind": "self",
+        "quote": "I work in Government Affairs in San Francisco."
+      },
+      {
+        "doc_id": "1be8632e0a6ae7e1d0a43f9db2337a7f",
+        "date": "2001-05-14",
+        "kind": "signature",
+        "quote": "Jeff Dasovich Senior Director"
+      },
+      {
+        "doc_id": "c1fa3b8148beea65a414157650729d7b",
+        "date": "2001-10-17",
+        "kind": "self",
+        "quote": "I work in government affairs in San Francisco."
+      }
+    ],
+    "changes": [],
+    "notes": "Department is consistent 1999-2001. Exact title varies by source (Senior Director in own 2001 signature; 'Director of Regulatory Affairs' per an external event notice). The signature's department line is cut off in the data, so the Senior Director title has no department attached. In 2000 his Lotus address was 'Jeff Dasovich/SFO/EES@EES' (an EES mail domain), later '/NA/Enron'. That is mail routing only, not a stated reporting line. Also writes about his Berkeley Haas evening MBA (personal, not work)."
+  },
+  "dorland-c": {
+    "department": "trading",
+    "title": "Trader (PJM cash power trader in Houston; natural gas trader in Calgary)",
+    "unit_in_corpus": "East Power Trading (Houston), Oct 2000 - Sep 2001; Enron Canada gas trading (Calgary) before and after",
+    "business_unit": "Enron North America / Enron Canada",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "bebac7ee6b97b4c160d54f5b1ed3d9f4",
+        "date": "2000-01-22",
+        "kind": "self",
+        "quote": "Cowan is trading Alberta cash and I'm trading the front of the curve."
+      },
+      {
+        "doc_id": "d1cd4fa3f71e5dedb87baf2d5682c5b8",
+        "date": "2000-08-24",
+        "kind": "self",
+        "quote": "Jon Mckay runs Canadian trading and is my immediate boss."
+      },
+      {
+        "doc_id": "36de2221d7f35dbf7c23a47f124560b9",
+        "date": "2000-09-06",
+        "kind": "other",
+        "quote": "Chris will be joining the East Power Trading group as the PJM cash trader."
+      },
+      {
+        "doc_id": "613abaef04e54162bf26b4c335f3bdcf",
+        "date": "2000-09-18",
+        "kind": "signature",
+        "quote": "Chris Dorland Enron Canada Corp. 3500 Canterra Tower"
+      },
+      {
+        "doc_id": "17680f010476fdf01d3c1e6ab9048fad",
+        "date": "2000-11-13",
+        "kind": "self",
+        "quote": "I am now in East Power Trading in Houston."
+      },
+      {
+        "doc_id": "ed61d60336af5fc9702822a07d5e9065",
+        "date": "2001-07-05",
+        "kind": "self",
+        "quote": "I am in Houston trading electricity now."
+      },
+      {
+        "doc_id": "c6ac8f1d217d266b5567638ea7556c89",
+        "date": "2001-07-28",
+        "kind": "self",
+        "quote": "I am going to be moving back to Calgary from Houston in mid september"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2000-10",
+        "from": "Enron Canada natural gas trading, Calgary",
+        "to": "East Power Trading group (PJM cash), Houston",
+        "doc_id": "36de2221d7f35dbf7c23a47f124560b9",
+        "quote": "Chris will be joining the East Power Trading group as the PJM cash trader."
+      },
+      {
+        "date": "2001-09",
+        "from": "East Power Trading, Houston",
+        "to": "Calgary trading operation (Enron Canada)",
+        "doc_id": "52fea1fecd6e73af1baf66edfe59f703",
+        "quote": "that left a hole in our Calgary trading operation so they asked me to come back"
+      },
+      {
+        "date": "2002-01",
+        "from": "Enron Canada trading",
+        "to": "UBS (NETCO) - pending",
+        "doc_id": "ba73a6b6422fbdc9d46151a5361efd46",
+        "quote": "Just waiting around for my UBS business cards."
+      }
+    ],
+    "notes": "Much of the mailbox is personal mail. After the return to Calgary (Sep 2001) his topics are Sumas/PNW gas and storage; the exact Calgary desk name is not established."
+  },
+  "fossum-d": {
+    "department": "pipelines",
+    "title": "Vice President and General Counsel",
+    "unit_in_corpus": "Legal - Northern Natural Gas and Transwestern (ET&S, Omaha); ETS General Counsel (Houston) from Apr 2001",
+    "business_unit": "Enron Transportation Services (ET&S / GPG)",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "382ee86c7d81a08c472ee38efc230048",
+        "date": "2000-04-20",
+        "kind": "other",
+        "quote": "Drew Fossum (General Counsel of NNG)"
+      },
+      {
+        "doc_id": "1192d081e3f6dfd1f807ee47fa88d2c1",
+        "date": "2000-08-08",
+        "kind": "signature",
+        "quote": "Drew Fossum VP & General Counsel Enron ET&S 1111 So. 103 Street Omaha"
+      },
+      {
+        "doc_id": "bec94f03d679bf18a438747900b77b40",
+        "date": "2000-12-05",
+        "kind": "other",
+        "quote": "Drew Fossum, NNG Legal Counsel"
+      },
+      {
+        "doc_id": "8726583b71095e489545872875b1f63c",
+        "date": "2001-03-08",
+        "kind": "announcement",
+        "quote": "Drew Fossum, currently Vice President and General Counsel for Northern Natural Gas and Transwestern"
+      },
+      {
+        "doc_id": "5e3680f80bca7ab22310aeb1bde6fc7f",
+        "date": "2001-03-08",
+        "kind": "announcement",
+        "quote": "Drew will relocate to Houston and report to me in his new role."
+      }
+    ],
+    "changes": [
+      {
+        "date": "2001-04",
+        "from": "VP & General Counsel, Northern Natural Gas and Transwestern (Omaha)",
+        "to": "VP & General Counsel, ETS (Houston)",
+        "doc_id": "8726583b71095e489545872875b1f63c",
+        "quote": "has accepted my offer to become Vice President and General Counsel of ETS effective April 1, 2001"
+      }
+    ],
+    "notes": "Announcement by Stan Horton, Chairman & CEO of ETS (sent to Enron Transportation Services Operations). Signs his own mail 'DF', so no own-signature title; the signature quote is a correction of his signature block sent by Martha Benner."
+  },
+  "germany-c": {
+    "department": "trading",
+    "title": "Trader (capacity/transport trader; ICE rights: Trader-Financial Gas, Trader-Physical Gas)",
+    "unit_in_corpus": "Gas Trading - East Desk ('East Trading Desk')",
+    "business_unit": "Enron North America",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "d88fe59cd0cb461ac94fb30228f4328b",
+        "date": "1999-12-16",
+        "kind": "other",
+        "quote": "Chris Germany, Capacity Trader at the East Desk"
+      },
+      {
+        "doc_id": "5aa756f1f878fcb2b157c9f38939e7ac",
+        "date": "2001-05-11",
+        "kind": "other",
+        "quote": "Chris Germany-713-853-4743 (Trader-Financial Gas, Trader-Physical Gas)"
+      },
+      {
+        "doc_id": "b9f20f7b691a691611783eaae6484ac0",
+        "date": "2001-11-16",
+        "kind": "other",
+        "quote": "the Trader, Chris Germany"
+      },
+      {
+        "doc_id": "882656a6dd9e28c5eeca901d16e7480f",
+        "date": "2001-12-19",
+        "kind": "self",
+        "quote": "My name is Chris Germany and I work on the East Trading Desk for Enron North America."
+      },
+      {
+        "doc_id": "bdb5f3b4e6fd23fec259b48f02732410",
+        "date": "2001-12-19",
+        "kind": "self",
+        "quote": "I work on the East Desk at ENA"
+      },
+      {
+        "doc_id": "166d926320cc49b15f0b91bdf3bd080e",
+        "date": "2002-01-15",
+        "kind": "other",
+        "quote": "Tom Martin is talking with Chris Germany about taking the logistics role for the Texas region"
+      }
+    ],
+    "changes": [],
+    "notes": "Possible 2002 move to a Texas-region logistics role. It is only 'being talked about' (Sally Beck, 2002-01-15). In May 2002 he is still listed as 'Trader' in Lone Star (Texas pipeline) contact lists (doc d39c35b1c61f9ffe51965b3a42591f03). The move is not established. Caution: the mailbox has many 'Mary Germany, Manager' signatures from a relative at CH2M (non-Enron), and 'Germany' also matches the country. Do not use name-only matches."
+  },
+  "giron-d": {
+    "department": "risk_operations_research",
+    "title": "Manager (late 2001); earlier West Controller / West Risk Region lead in gas risk management",
+    "unit_in_corpus": "Gas Risk Management - West desk (Houston) through mid-2001; Central Gas Desk mid-market and origination from about Jul-Oct 2001",
+    "business_unit": "Enron North America (risk staff promotions announced within Enron Net Works, Feb 2001)",
+    "confidence": "medium",
+    "evidence": [
+      {
+        "doc_id": "05ca98faa9f6c177ecd0f1f2dae1f743",
+        "date": "2000-07-11",
+        "kind": "announcement",
+        "quote": "Darron Giron-EMW Risk Management Lead"
+      },
+      {
+        "doc_id": "b28b74e9ee224a2f580c15b3e9863bd5",
+        "date": "2000-10-04",
+        "kind": "announcement",
+        "quote": "Effective today, Darron Giron will assume the responsibility of West Controller."
+      },
+      {
+        "doc_id": "85ca07657ca2e303ad8f8bb1d8dff971",
+        "date": "2000-10-17",
+        "kind": "other",
+        "quote": "Darron has taken my position as west controller. Please send him all future requests for the west desk."
+      },
+      {
+        "doc_id": "e0adbb7090453b8f51db08c7848f4946",
+        "date": "2001-03-02",
+        "kind": "other",
+        "quote": "Darron Giron / West Risk Region"
+      },
+      {
+        "doc_id": "8c010f089f90aa109d15f5afe57e9a2a",
+        "date": "2001-08-22",
+        "kind": "self",
+        "quote": "Attached is ENA's proposal for the Nov-Mar Ventura gas package as requested."
+      },
+      {
+        "doc_id": "cbfc141084c8dfc017785362c7514f9c",
+        "date": "2001-10-09",
+        "kind": "other",
+        "quote": "Darron Giron who works Mid-Market and Origination on the Central Gas Desk"
+      },
+      {
+        "doc_id": "ae3e49271375921b95c4f378cae76819",
+        "date": "2001-10-23",
+        "kind": "signature",
+        "quote": "Darron Giron Manager"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2000-07",
+        "from": "Central Risk Management team",
+        "to": "Enron MidWest (EMW) Risk Management Lead",
+        "doc_id": "05ca98faa9f6c177ecd0f1f2dae1f743",
+        "quote": "I am pleased to announce that Darron Giron accepted a position as the Enron MidWest Risk Management Lead."
+      },
+      {
+        "date": "2000-10",
+        "from": "EMW Risk Management Lead",
+        "to": "West Controller (gas West desk)",
+        "doc_id": "b28b74e9ee224a2f580c15b3e9863bd5",
+        "quote": "Effective today, Darron Giron will assume the responsibility of West Controller."
+      },
+      {
+        "date": "2001-02",
+        "from": "(level not established)",
+        "to": "promotion within Enron Net Works effective Feb 1, 2001; new level ambiguous in flattened table",
+        "doc_id": "2512d8fc783ca4b98fe1f9d24a9265dc",
+        "quote": "We are pleased to announce the following promotions within Enron Net Works."
+      },
+      {
+        "date": "2001-10",
+        "from": "West Risk Region lead",
+        "to": "Mid-Market and Origination, Central Gas Desk",
+        "doc_id": "cbfc141084c8dfc017785362c7514f9c",
+        "quote": "Darron Giron who works Mid-Market and Origination on the Central Gas Desk"
+      }
+    ],
+    "notes": "Risk-side roles (2000 - mid 2001) are well documented. The move to Central gas mid-market/origination rests on one colleague statement plus his own RFP/quote mail from Jul 2001 (CIPCO RFQ) onward; exact date not established. In Jan 2002 he is still on bankruptcy-book move lists with the gas risk group. Feb 2001 promotion level is ambiguous because the two-column announcement table was flattened. Signature block uses 'Enron North America Corp.'."
+  },
+  "haedicke-m": {
+    "department": "legal",
+    "title": "Managing Director and General Counsel",
+    "unit_in_corpus": "ENA Legal (General Counsel of ENA / ECT); General Counsel of Enron Wholesale Services from Nov 2000",
+    "business_unit": "Enron North America / Enron Wholesale Services",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "437fd3766e2a0de3558db360952e7e9c",
+        "date": "1999-11-15",
+        "kind": "other",
+        "quote": "he is General Counsel and Managing Director, and so he can sign as such"
+      },
+      {
+        "doc_id": "343384f92f6d537e5e846b88993b00a9",
+        "date": "2000-08-02",
+        "kind": "other",
+        "quote": "Mark E. Haedicke, Managing Director and General Counsel of each of Enron North America Corp."
+      },
+      {
+        "doc_id": "2b9d1dfefc9283bb316f7598259ce949",
+        "date": "2000-11-30",
+        "kind": "other",
+        "quote": "our general counsel, Mark Haedicke"
+      },
+      {
+        "doc_id": "b76b38e5f7e99243111270d07911c62a",
+        "date": "2000-11-08",
+        "kind": "announcement",
+        "quote": "Mark Haedicke will serve in the role of General Counsel for EWS."
+      },
+      {
+        "doc_id": "9c037808a9c28051d276dfa2969eb759",
+        "date": "2001-07-31",
+        "kind": "other",
+        "quote": "Mark Haedicke (EWS Mangaing Director & General Counsel)"
+      },
+      {
+        "doc_id": "12a1114d3674403801d571c8707766dd",
+        "date": "2001-08-21",
+        "kind": "announcement",
+        "quote": "Mark Haedicke - Managing Director & General Counsel, Enron Wholesale Services"
+      },
+      {
+        "doc_id": "eb48e0ccc1d9380a8b1be4daef052e2c",
+        "date": "2001-10-17",
+        "kind": "other",
+        "quote": "Mark E. Haedicke Managing Director and General Counsel Enron North America"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2000-11",
+        "from": "General Counsel, Enron North America (ECT)",
+        "to": "General Counsel, Enron Wholesale Services (also remains ENA General Counsel)",
+        "doc_id": "b76b38e5f7e99243111270d07911c62a",
+        "quote": "Mark Haedicke will serve in the role of General Counsel for EWS."
+      }
+    ],
+    "notes": "No title in his own signatures (he signs 'Mark'). ISDA mail (61127f786ce23b1231d8cb68584c747e) still calls him General Counsel of Enron Capital and Trade Resources Corp. in 2001 - outdated external label (ENA was formerly ECT)."
+  },
+  "jones-t": {
+    "department": "legal",
+    "title": "Senior Legal Specialist (paralegal)",
+    "unit_in_corpus": "ENA Legal Department - Financial Trading Group",
+    "business_unit": "Enron North America (ECT before 2000); EWS relabel for 2001 not established for her personally",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "ef9ba96a870cb4d588ed4112b4080e5c",
+        "date": "2000-03-28",
+        "kind": "signature",
+        "quote": "Tana Jones Sr. Legal Specialist"
+      },
+      {
+        "doc_id": "d3a3240b78540750c1e348755dc1ade5",
+        "date": "2000-04-14",
+        "kind": "other",
+        "quote": "send a copy of the contract to Tana Jones in ENA Legal."
+      },
+      {
+        "doc_id": "6154a845117ff11c1df23a916bde01f5",
+        "date": "2000-06-21",
+        "kind": "other",
+        "quote": "Please direct any responses to my paralegal, Tana Jones"
+      },
+      {
+        "doc_id": "40bd617be7638763994b0528519d7956",
+        "date": "2000-07-05",
+        "kind": "self",
+        "quote": "I am a Senior Legal Specialist in the ENA Legal Department, Financial Trading Group."
+      },
+      {
+        "doc_id": "b0b15015a0bae9b9248acb54eb018efc",
+        "date": "2001-02-12",
+        "kind": "self",
+        "quote": "I checked with my boss Mark Taylor, VP and General Counsel"
+      }
+    ],
+    "changes": [],
+    "notes": "Reports to Mark Taylor (taylor-m). Uses 'Paralegal' and 'Sr. Legal Specialist' interchangeably in signatures (2000)."
+  },
+  "kaminski-v": {
+    "department": "risk_operations_research",
+    "title": "Managing Director, Research (Vice President, Research until the promotion announced Jan 2000)",
+    "unit_in_corpus": "Research Group (Enron Corp. Research; quantitative research/modeling)",
+    "business_unit": "Enron Corp (Research); he described himself as 'located in Enron N.A.' (Sep 2000); registered as Enron Wholesale Services (Apr 2001)",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "f56d5d1d7b7688b008f83aa91383b3f9",
+        "date": "1999-12-16",
+        "kind": "self",
+        "quote": "I am a VP, Research at Enron Corp."
+      },
+      {
+        "doc_id": "979d4e44ef6388d156cebe9f996ef103",
+        "date": "2000-02-08",
+        "kind": "other",
+        "quote": "Approver: Vince Kaminski, Managing Director, Research"
+      },
+      {
+        "doc_id": "8d6eb7c65f4a2c65d2c717eb22e6572c",
+        "date": "2000-03-08",
+        "kind": "other",
+        "quote": "Vince Kaminski (MD and Head of Enron Research)"
+      },
+      {
+        "doc_id": "6868f54a14abba9eb7050d1b30564d24",
+        "date": "2000-09-20",
+        "kind": "self",
+        "quote": "I am currently located in Enron N.A."
+      },
+      {
+        "doc_id": "65b038ba75ad44f9d32e10ff4e034da5",
+        "date": "2000-10-30",
+        "kind": "self",
+        "quote": "I am a Managing Director, Research."
+      },
+      {
+        "doc_id": "591e5b53646c3654e19e73ef8a79890c",
+        "date": "2001-01-16",
+        "kind": "announcement",
+        "quote": "Interview with the Enron Corp. Research Group"
+      },
+      {
+        "doc_id": "03f748d9869f076470407f01643a8795",
+        "date": "2001-04-26",
+        "kind": "other",
+        "quote": "Wincenty J. (Vince) Kaminski, Managing Director, Research Enron Wholesale Services"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2000-01",
+        "from": "Vice President, Research",
+        "to": "Managing Director, Research",
+        "doc_id": "f2a104f1060f241457749fa2121b88d1",
+        "quote": "Congratulations on your promotion to Managing Director!"
+      }
+    ],
+    "notes": "Clear head of the Research Group. External sources label him differently ('Head of Quantitative Research, Enron Capital & Trade Resources', 'Director of Research'). He himself wrote 'In Enron the orgchart changes every 3 months', so the umbrella business unit is unstable (Enron Corp / ENA / EWS). The department (Research) is stable."
+  },
+  "kean-s": {
+    "department": "executive",
+    "title": "Executive Vice President and Chief of Staff, Enron Corp.",
+    "unit_in_corpus": "Office of the Chief of Staff (corporate staff groups: Government Affairs, Public Relations/Communications, Human Resources, Administration)",
+    "business_unit": "Enron Corp. (corporate)",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "e711001368effa8265a891cb04222abd",
+        "date": "1999-07-01",
+        "kind": "announcement",
+        "quote": "Other Staff Groups: Steve Kean, EVP and Chief of Staff"
+      },
+      {
+        "doc_id": "7b4c54909ec4e81a8531671c2196a353",
+        "date": "2000-11-09",
+        "kind": "announcement",
+        "quote": "will continue to report to Steve Kean, Executive Vice President and Chief of Staff."
+      },
+      {
+        "doc_id": "bd0e95b903cb21f3d22f5e3163805ada",
+        "date": "2001-08-18",
+        "kind": "signature",
+        "quote": "Steven J. Kean Executive Vice President and Chief of Staff Enron Corp."
+      },
+      {
+        "doc_id": "12a1114d3674403801d571c8707766dd",
+        "date": "2001-08-21",
+        "kind": "announcement",
+        "quote": "Steve Kean - Exec. VP & Chief of Staff, Enron Corp."
+      },
+      {
+        "doc_id": "eb34132478b6ef3b84ecd258372f8845",
+        "date": "2001-07-09",
+        "kind": "announcement",
+        "quote": "I will continue to report to Steve Kean."
+      },
+      {
+        "doc_id": "e733c5462f5d55266909d990a9eb316e",
+        "date": "2001-05-14",
+        "kind": "other",
+        "quote": "Steven J Kean EVP and Chief of Staff Enron Corp"
+      },
+      {
+        "doc_id": "6108b2b5e489bc1eebfe31cb6803b602",
+        "date": "2001-11-20",
+        "kind": "announcement",
+        "quote": "Steve Kean, Enron executive vice president and chief of staff, will lead this transition effort for Enron."
+      }
+    ],
+    "changes": [
+      {
+        "date": "2000-11",
+        "from": "EVP and Chief of Staff (Other Staff Groups)",
+        "to": "EVP and Chief of Staff, with HR (Cindy Olson) added to his reporting line alongside Government Affairs",
+        "doc_id": "7b4c54909ec4e81a8531671c2196a353",
+        "quote": "Cindy Olson, Executive Vice President of Human Resources and Community Relations, will report to Steve Kean"
+      }
+    ],
+    "notes": "Title constant from Jul 1999 to Nov 2001. Corpus never names a single 'department' for him; the label lists the functions the announcements place under him (Regulatory and Government Affairs heads Shapiro/Schroeder and HR head Olson report to him). Many of his 'sent' items are Outlook 'Synchronization Log' messages and assistant-sent items (Maureen McVicker)."
+  },
+  "kitchen-l": {
+    "department": "executive",
+    "title": "Chief Operating Officer, Enron Americas (from Feb 2001); earlier head of EnronOnline and President of Enron Net Works",
+    "unit_in_corpus": "Enron Americas - Office of the Chair",
+    "business_unit": "Enron Americas (Enron Wholesale Services)",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "50b3a2d4fe7619877fcdea99da6656d3",
+        "date": "2000-01-18",
+        "kind": "other",
+        "quote": "I sent a message to Louise Kitchen who runs the EnronOnline effort."
+      },
+      {
+        "doc_id": "5788c6f0b49bcafb5af01b61b66df068",
+        "date": "2000-07-27",
+        "kind": "other",
+        "quote": "Louise Kitchen is President and COO of EnronOnline and has managed the business since the initiation of the project in November 1999."
+      },
+      {
+        "doc_id": "1a153d8bdd51cdfa520a34dd84d66df0",
+        "date": "2001-02-08",
+        "kind": "announcement",
+        "quote": "will take over as Chief Operating Officer of Enron"
+      },
+      {
+        "doc_id": "aacd619701b2aec3bcfed1ec14bb1ed8",
+        "date": "2001-07-11",
+        "kind": "other",
+        "quote": "Tammie Schoppe Enron Americas-Office of the Chair Assistant to Louise Kitchen"
+      },
+      {
+        "doc_id": "2d91ca05b03ccb811ad5142ecec37a0c",
+        "date": "2001-07-20",
+        "kind": "signature",
+        "quote": "Louise Kitchen Chief Operating Officer Enron Americas Tel: 713 853 3488"
+      },
+      {
+        "doc_id": "12a1114d3674403801d571c8707766dd",
+        "date": "2001-08-21",
+        "kind": "announcement",
+        "quote": "Louise Kitchen - COO, Enron Americas"
+      },
+      {
+        "doc_id": "5a86e075451a60bcb2a8f12a27efd4d3",
+        "date": "2002-01-03",
+        "kind": "signature",
+        "quote": "Top 50 counterparties - can you send me the list? Louise Kitchen Chief Operating Officer Enron Americas"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2000-04",
+        "from": "EnronOnline (head)",
+        "to": "EnronOnline as part of Enron Net Works",
+        "doc_id": "1320405ae38ee5692f676253b9a1281d",
+        "quote": "EnronOnLine, headed by Louise Kitchen, will also remain intact and will now be a part of Enron Net Works."
+      },
+      {
+        "date": "2000-08",
+        "from": "EnronOnline / Enron Net Works",
+        "to": "President and COO, Enron Net Works",
+        "doc_id": "73b905cc09bb477dca382d538dabaaee",
+        "quote": "Louise Kitchen will assume the role of President and Chief Operating Officer."
+      },
+      {
+        "date": "2000-11",
+        "from": "President and COO, Enron Net Works",
+        "to": "President and CEO, Enron Net Works",
+        "doc_id": "b76b38e5f7e99243111270d07911c62a",
+        "quote": "previous responsibilities as President and CEO of Enron Net Works, reporting into Mark and Greg."
+      },
+      {
+        "date": "2001-02",
+        "from": "President and CEO, Enron Net Works",
+        "to": "Chief Operating Officer, Enron Americas",
+        "doc_id": "1a153d8bdd51cdfa520a34dd84d66df0",
+        "quote": "Joining John is Louise Kitchen, currently President and CEO of Enron NetWorks."
+      }
+    ],
+    "notes": "London-based (LON/ECT) for EnronOnline launch in 1999, Houston from 2000. Aug 2000 memo f13a558c90c341aacad5ec32f352ef14 first named her Chief Commercial Officer of Enron Net Works, superseded weeks later by President & COO. Dec 2001 - Feb 2002 she leads NETCO (UBS Warburg Energy) staffing lists but still signs as COO Enron Americas."
+  },
+  "lavorato-j": {
+    "department": "executive",
+    "title": "President and CEO, Enron Americas (from Feb 2001); earlier COO of ENA / Enron Americas and head of North American trading",
+    "unit_in_corpus": "Office of the Chairman, Enron Americas (wholesale gas and power trading/origination); earlier ENA Office of the Chairman",
+    "business_unit": "Enron North America -> Enron Americas (Enron Wholesale Services); Enron Canada before 2000",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "ab95f1960c1ce554d2609ed41277a4a2",
+        "date": "1999-11-10",
+        "kind": "other",
+        "quote": "I will discuss the access for each US book with Jeff Shankman and Canada with Lavorato."
+      },
+      {
+        "doc_id": "bee190a07248d45b4e27ee91555988fb",
+        "date": "2000-06-26",
+        "kind": "self",
+        "quote": "trading heads of North America (Lavorato) and Europe (Sherriff)"
+      },
+      {
+        "doc_id": "f13a558c90c341aacad5ec32f352ef14",
+        "date": "2000-08-02",
+        "kind": "announcement",
+        "quote": "John Lavorato will join the ENA Office of the Chairman as Chief Operating Officer."
+      },
+      {
+        "doc_id": "b76b38e5f7e99243111270d07911c62a",
+        "date": "2000-11-08",
+        "kind": "announcement",
+        "quote": "Dave Delainey, President and CEO, and John Lavorato, Chief Operating Officer will comprise the Office of the Chairman for Enron Americas."
+      },
+      {
+        "doc_id": "1a153d8bdd51cdfa520a34dd84d66df0",
+        "date": "2001-02-08",
+        "kind": "announcement",
+        "quote": "John Lavorato will succeed Dave as President and CEO of Enron Americas."
+      },
+      {
+        "doc_id": "12a1114d3674403801d571c8707766dd",
+        "date": "2001-08-21",
+        "kind": "announcement",
+        "quote": "John Lavorato - President & CEO, Enron Americas"
+      },
+      {
+        "doc_id": "b6d927ef3c37f82b3c205d2a4c950306",
+        "date": "2001-09-13",
+        "kind": "other",
+        "quote": "John Lavorato, President and CEO (713) 853-7991"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2000-06",
+        "from": "Enron Canada (Calgary) trading",
+        "to": "trading head of North America",
+        "doc_id": "bee190a07248d45b4e27ee91555988fb",
+        "quote": "trading heads of North America (Lavorato) and Europe (Sherriff)"
+      },
+      {
+        "date": "2000-08",
+        "from": "trading head of North America",
+        "to": "Chief Operating Officer, ENA Office of the Chairman",
+        "doc_id": "f13a558c90c341aacad5ec32f352ef14",
+        "quote": "John Lavorato will join the ENA Office of the Chairman as Chief Operating Officer."
+      },
+      {
+        "date": "2000-11",
+        "from": "COO, Enron North America",
+        "to": "COO, Enron Americas",
+        "doc_id": "b76b38e5f7e99243111270d07911c62a",
+        "quote": "Dave Delainey, President and CEO, and John Lavorato, Chief Operating Officer will comprise the Office of the Chairman for Enron Americas."
+      },
+      {
+        "date": "2001-02",
+        "from": "COO, Enron Americas",
+        "to": "President and CEO, Enron Americas",
+        "doc_id": "1a153d8bdd51cdfa520a34dd84d66df0",
+        "quote": "John Lavorato will succeed Dave as President and CEO of Enron Americas."
+      }
+    ],
+    "notes": "1999 role in Enron Canada is only indirect (Calgary 'CAL/ECT' address, 'Canada with Lavorato'); exact 1999 title not established."
+  },
+  "lenhart-m": {
+    "department": "trading",
+    "title": "Trader (listed among West desk traders and assigned a West physical book); formal title not established",
+    "unit_in_corpus": "West Gas Trading (the 'west desk' / Western Region trading group)",
+    "business_unit": "Enron North America",
+    "confidence": "medium",
+    "evidence": [
+      {
+        "doc_id": "8f28a17f1985aeecc801c8642b181e62",
+        "date": "2000-07-21",
+        "kind": "self",
+        "quote": "Supervisor: Phillip Allen"
+      },
+      {
+        "doc_id": "29593e2969935fb23a36b629ff245ba4",
+        "date": "2001-04-24",
+        "kind": "other",
+        "quote": "in his absence on Friday, the product was managed by Matt Lenhart."
+      },
+      {
+        "doc_id": "824559e4eabfc4215a0affdc5448123e",
+        "date": "2001-06-06",
+        "kind": "other",
+        "quote": "Matt Lenhart ENA-IM West PGE FT-West PGE"
+      },
+      {
+        "doc_id": "1e723b3ea37501b2956ca2179b0aba23",
+        "date": "2001-07-17",
+        "kind": "announcement",
+        "quote": "I would like to thank Phillip Allen for his leadership of the west desk for 2000 and 2001."
+      },
+      {
+        "doc_id": "1e723b3ea37501b2956ca2179b0aba23",
+        "date": "2001-07-17",
+        "kind": "announcement",
+        "quote": "Lenhart, Matthew; South, Steven P."
+      },
+      {
+        "doc_id": "062f421dd5beb0e36de25421e70fa665",
+        "date": "2000-07-21",
+        "kind": "self",
+        "quote": "I just wanted to rsvp for the ENA function on Aug. 2."
+      }
+    ],
+    "changes": [],
+    "notes": "Department is inferred from several independent facts: his supervisor Phillip Allen led the west desk in 2000-2001; he received Grigsby's 'Dear Western Region' reorganization memo (signed 'West Gas Trading'); he was assigned the 'ENA-IM West PGE' book; and he covered EOL products normally run by a West trader. No signature or self-description gives a title. Most of his sent mail is personal, so topic-based classification is unreliable."
+  },
+  "love-p": {
+    "department": "risk_operations_research",
+    "title": "Risk management analyst / Central Risk Region lead (gas risk management)",
+    "unit_in_corpus": "Gas Risk Management (Energy Operations): Operational Analysis on the Texas Desk -> risk for the Ontario desk -> Central desk risk lead -> East/VNG regions",
+    "business_unit": "Enron North America - Energy Operations (2000); later Netco/UBS (2002). Enron Net Works affiliation for him personally not established",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "644ea791df55a184c4be61ca2073f973",
+        "date": "2000-02-08",
+        "kind": "announcement",
+        "quote": "Phillip Love ) Risk Controls Operational Analysis"
+      },
+      {
+        "doc_id": "bb68aeeffc158880b42f48340acca467",
+        "date": "2000-06-07",
+        "kind": "self",
+        "quote": "Delma will be replacing me on Texas effective immediately."
+      },
+      {
+        "doc_id": "bceed90d10f64bd205e1cf87efdf2048",
+        "date": "2000-10-03",
+        "kind": "self",
+        "quote": "I am in the Risk Management Group for Natural Gas Trading."
+      },
+      {
+        "doc_id": "fb6c8e6b78ce781ec8ce0201557a718b",
+        "date": "2001-01-19",
+        "kind": "self",
+        "quote": "I am replacing Kam on the Central desk, she is moving to the east desk."
+      },
+      {
+        "doc_id": "e0adbb7090453b8f51db08c7848f4946",
+        "date": "2001-03-02",
+        "kind": "announcement",
+        "quote": "Phillip Love / Central Risk Region"
+      },
+      {
+        "doc_id": "6859d727cafca6ecbaae0f6ae3a32c73",
+        "date": "2001-06-07",
+        "kind": "other",
+        "quote": "Phillip Love who is the Central Risk lead"
+      },
+      {
+        "doc_id": "6a2fcd1a7ad206bcdb154a9806500070",
+        "date": "2001-11-19",
+        "kind": "announcement",
+        "quote": "Phillip Love should now be the approver for all TDS and sitara requests related to the EAST and VNG regions."
+      },
+      {
+        "doc_id": "ba8c39549dfb51f571133896edbb2b28",
+        "date": "2002-03-01",
+        "kind": "other",
+        "quote": "Phillip Love (now with UBS)"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2000-02",
+        "from": "(not established)",
+        "to": "Risk Controls Operational Analysis, ENA Energy Operations (promotion)",
+        "doc_id": "644ea791df55a184c4be61ca2073f973",
+        "quote": "Phillip Love ) Risk Controls Operational Analysis"
+      },
+      {
+        "date": "2000-06",
+        "from": "Operational Analysis, Texas Desk",
+        "to": "risk for the Ontario desk",
+        "doc_id": "97ed8715c91ae1d72c825e2e8361dcc6",
+        "quote": "I am no longer in the OA group. Please add me to the Ontario email - I am doing risk for that desk."
+      },
+      {
+        "date": "2001-01",
+        "from": "Ontario desk risk",
+        "to": "Central desk risk (replacing Kam Keiser)",
+        "doc_id": "fb6c8e6b78ce781ec8ce0201557a718b",
+        "quote": "I am replacing Kam on the Central desk, she is moving to the east desk."
+      },
+      {
+        "date": "2001-11",
+        "from": "Central Risk Region",
+        "to": "approver for EAST and VNG regions",
+        "doc_id": "6a2fcd1a7ad206bcdb154a9806500070",
+        "quote": "Phillip Love should now be the approver for all TDS and sitara requests related to the EAST and VNG regions."
+      },
+      {
+        "date": "2002-01",
+        "from": "Enron gas risk",
+        "to": "UBS (Netco)",
+        "doc_id": "ba8c39549dfb51f571133896edbb2b28",
+        "quote": "Phillip Love (now with UBS)"
+      }
+    ],
+    "notes": "Department is gas risk management throughout; desk assignment changes several times (dates above). Feb 2000 promotion memo is titled 'ENA Energy Operations' (Sally Beck's org). The mailbox also holds personal eBay mail from 1997."
+  },
+  "mann-k": {
+    "department": "legal",
+    "title": "Senior Counsel",
+    "unit_in_corpus": "ENA Legal / Enron Wholesale Services legal group (power-related transactions, e.g. turbine/plant purchase contracts)",
+    "business_unit": "Enron North America (signature 2000); Enron Wholesale Services (own bio 2001)",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "699414570481b472e4d50b842990ed84",
+        "date": "2000-10-11",
+        "kind": "other",
+        "quote": "ENA legal (Kay Mann)"
+      },
+      {
+        "doc_id": "81f0686b9fa00ec15f9f1fe4c596c738",
+        "date": "2000-10-24",
+        "kind": "signature",
+        "quote": "C. Kay Mann Sr. Counsel Enron North America"
+      },
+      {
+        "doc_id": "5370952c51a3e8cbf4518f51f281fd78",
+        "date": "2000-12-01",
+        "kind": "signature",
+        "quote": "Kay Mann Senior Counsel"
+      },
+      {
+        "doc_id": "a00de052b23777387b89e3a076b4d3a6",
+        "date": "2001-03-14",
+        "kind": "self",
+        "quote": "Ms. Mann joined Enron in 1999 as senior counsel for Enron Engineering & Construction Company (EECC)."
+      },
+      {
+        "doc_id": "4e8e7fcf6f6e278e4ae2e74485aa80d3",
+        "date": "2001-04-27",
+        "kind": "other",
+        "quote": "the extraordinary efforts of our legal group, specifically Kay Mann"
+      },
+      {
+        "doc_id": "e45bfc76c4a194d4d1898ef55a2c2c7e",
+        "date": "2001-09-05",
+        "kind": "other",
+        "quote": "Kay Mann, who also supports EA, has been assigned the EBS responsibilities."
+      }
+    ],
+    "changes": [
+      {
+        "date": "2000-01",
+        "from": "Senior counsel, Enron Engineering & Construction Company (EECC) (joined 1999)",
+        "to": "Enron Wholesale Services legal group",
+        "doc_id": "a00de052b23777387b89e3a076b4d3a6",
+        "quote": "Since early 2000, Ms. Mann has practiced in the Enron Wholesale Services legal group"
+      },
+      {
+        "date": "2001-09",
+        "from": "legal support for EA (Enron Americas)",
+        "to": "also assigned EBS (Enron Broadband Services) responsibilities",
+        "doc_id": "e45bfc76c4a194d4d1898ef55a2c2c7e",
+        "quote": "Kay Mann, who also supports EA, has been assigned the EBS responsibilities."
+      }
+    ],
+    "notes": "The 2001-03-14 bio is a draft she wrote herself (subject 'I'm not done with this yet'). The 'early 2000' move date comes from that bio, so it is approximate. The mailbox contains a lot of personal mail."
+  },
+  "nemec-g": {
+    "department": "legal",
+    "title": "Attorney / Senior Counsel",
+    "unit_in_corpus": "ENA Legal (gas/pipeline, compression and project contracts; reports to Barbara Gray); 'Enron Wholesale Services Legal Department' by mid-2001",
+    "business_unit": "Enron North America; Enron Wholesale Services (2001)",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "4b0356bf59ea71f7957c7cd75b727ce9",
+        "date": "2000-06-06",
+        "kind": "signature",
+        "quote": "Gerald Nemec ENA-Legal"
+      },
+      {
+        "doc_id": "b8aa6aaf6b3606c99ad7b91eef4dae16",
+        "date": "2000-07-25",
+        "kind": "other",
+        "quote": "Meet with Gerald Nemec - Pipeline Attorney"
+      },
+      {
+        "doc_id": "b6d87dfaca58700b0196bb3a173c6b6e",
+        "date": "2001-02-14",
+        "kind": "other",
+        "quote": "Gerald Nemec of the ENA legal department"
+      },
+      {
+        "doc_id": "a2c3682feea3a16e6da7f4df5de301ce",
+        "date": "2001-03-15",
+        "kind": "other",
+        "quote": "Gerald Nemec, attorney reporting to Barbara Gray"
+      },
+      {
+        "doc_id": "fb3d380865fb034a2bd073235af610a0",
+        "date": "2001-04-18",
+        "kind": "other",
+        "quote": "1) Gerald Nemec 2) Attorney 3) Enron North America 4) Legal Department"
+      },
+      {
+        "doc_id": "335f25e7074e4f0cff1a7147423c9101",
+        "date": "2001-05-30",
+        "kind": "signature",
+        "quote": "Gerald Nemec Attorney ENA Legal"
+      },
+      {
+        "doc_id": "b10778ba9792b8c258244c8fddea08ec",
+        "date": "2001-07-12",
+        "kind": "other",
+        "quote": "Gerald Nemec, Senior Counsel, ENA"
+      },
+      {
+        "doc_id": "8c558fd9d6a2b710ae652a100e7edd43",
+        "date": "2001-07-30",
+        "kind": "other",
+        "quote": "Gerald Nemec, a colleague in the Enron Wholesale Services Legal Department"
+      }
+    ],
+    "changes": [],
+    "notes": "ENA Legal and EWS Legal are the same group under two labels (the EWS label appears in 2001). In Aug 2001 he was 'handling all Compression Services work and some storage matters' (e295517fadd72c29646facfa85aea4c1)."
+  },
+  "perlingiere-d": {
+    "department": "legal",
+    "title": "Legal Specialist (paralegal)",
+    "unit_in_corpus": "ENA Legal Department (gas master purchase/sale agreements)",
+    "business_unit": "Enron North America",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "e3b9d4b13840bed223591ccb76cc50c0",
+        "date": "1999-07-28",
+        "kind": "other",
+        "quote": "Perlingiere is the paralegal that does the Master Firm Purchase/Sale Agreements."
+      },
+      {
+        "doc_id": "74a2f19049f16010912b92c4d33f985e",
+        "date": "2000-04-12",
+        "kind": "signature",
+        "quote": "Debra Perlingiere Legal Specialist"
+      },
+      {
+        "doc_id": "4a6b638b760b2750ddf5d75e7965d51f",
+        "date": "2000-08-15",
+        "kind": "signature",
+        "quote": "Debra Perlingiere Enron North America Corp. Legal Department"
+      },
+      {
+        "doc_id": "9fedd4b5ae44f5a93a0839ec05a609fa",
+        "date": "2001-02-27",
+        "kind": "other",
+        "quote": "Debra Perlingiere in ENA Legal"
+      },
+      {
+        "doc_id": "73dd9a00d06f362a84db9b4786eb350b",
+        "date": "2001-06-19",
+        "kind": "signature",
+        "quote": "Debra Perlingiere Enron North America Legal"
+      }
+    ],
+    "changes": [],
+    "notes": "Her signature changes from 'Enron North America Corp. / Legal Department' to 'Enron North America Legal' around 2001-06. Same unit. Unlike Shackleton and Taylor, she never uses an EWS label."
+  },
+  "sager-e": {
+    "department": "legal",
+    "title": "Assistant General Counsel - Power Trading; Vice President from Jan 2001",
+    "unit_in_corpus": "ENA Legal - Power Trading (physical power trading documentation)",
+    "business_unit": "Enron North America / Enron Power Marketing, Inc. (EPMI); within Enron Wholesale Services from 2001",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "28215297273086eca89563769db8a0e6",
+        "date": "1999-06-24",
+        "kind": "other",
+        "quote": "Elizabeth Sager, who is responsible for power trading documentation in North America"
+      },
+      {
+        "doc_id": "ac6bb827c24a6dcd4f69d3caef4cbdcf",
+        "date": "2000-06-14",
+        "kind": "signature",
+        "quote": "Elizabeth Sager Enron Power Marketing, Inc. Assistant General Counsel - Power Trading"
+      },
+      {
+        "doc_id": "35169b7aa326be1244969f8f5101f7a4",
+        "date": "2000-10-05",
+        "kind": "announcement",
+        "quote": "The new cost centers for ENA Legal for 2001 are: Power Trading (Sager)"
+      },
+      {
+        "doc_id": "1d34de67295892f301f151fe7d4c86cd",
+        "date": "2001-01-12",
+        "kind": "announcement",
+        "quote": "Elizabeth A. Sager, ENA (EWS) Physical Trading ) Houston"
+      },
+      {
+        "doc_id": "f45fce529a5a96792814ede0d30fda58",
+        "date": "2001-02-27",
+        "kind": "other",
+        "quote": "Elizabeth Sager: Physical Power Trading"
+      },
+      {
+        "doc_id": "63ade4f45118fb85c9312519dac885c8",
+        "date": "2001-05-07",
+        "kind": "other",
+        "quote": "I have been asked to join Elizabeth Sager's power trading group"
+      },
+      {
+        "doc_id": "153b717fed02880cfd10c5cab2e87411",
+        "date": "2001-05-15",
+        "kind": "other",
+        "quote": "Elizabeth Sager - ENA legal"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2001-01",
+        "from": "Assistant General Counsel - Power Trading",
+        "to": "Vice President, ENA (EWS) Physical Trading",
+        "doc_id": "1d34de67295892f301f151fe7d4c86cd",
+        "quote": "Elizabeth A. Sager, ENA (EWS) Physical Trading ) Houston"
+      }
+    ],
+    "notes": "Consistent 1999-2001. Leads a small power-trading legal group (e.g. Carol St. Clair joins it May 2001)."
+  },
+  "sanders-r": {
+    "department": "legal",
+    "title": "Vice President and Assistant General Counsel (litigation manager); Assistant General Counsel before Jan 2001",
+    "unit_in_corpus": "ENA Legal - Litigation",
+    "business_unit": "Enron North America (ECT / ENA), within Enron Wholesale Services from 2001",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "77a35967525c4f92aede111901a70b81",
+        "date": "1999-05-27",
+        "kind": "signature",
+        "quote": "Richard Sanders ECT Asst. Gen. Counsel"
+      },
+      {
+        "doc_id": "8289b9e22d7ba8ac12a3e05d545f1518",
+        "date": "1999-12-20",
+        "kind": "other",
+        "quote": "Richard Sanders, the litigation manager for ENA legal, would like to upgrade his laptop computer."
+      },
+      {
+        "doc_id": "e9c689d7fb9e0c44e06096dc25e6c7dc",
+        "date": "2000-05-23",
+        "kind": "other",
+        "quote": "Richard Sanders (713-853-5587), the Enron North America attorney who manages litigation matters"
+      },
+      {
+        "doc_id": "1d34de67295892f301f151fe7d4c86cd",
+        "date": "2001-01-12",
+        "kind": "announcement",
+        "quote": "Richard B. Sanders, ENA (EWS) Litigation ) Houston"
+      },
+      {
+        "doc_id": "0b9c89b05ff9060ded658f76757780f8",
+        "date": "2001-01-25",
+        "kind": "self",
+        "quote": "All future correspondence should be addressed to \"your vice-presidentship\""
+      },
+      {
+        "doc_id": "25f8cf2c5a227a8e5fc44465c44be34f",
+        "date": "2001-04-10",
+        "kind": "other",
+        "quote": "Richard Sanders is the EWS litagation manager"
+      },
+      {
+        "doc_id": "2a89da48ce65944d9497d6af031da0c2",
+        "date": "2001-04-12",
+        "kind": "announcement",
+        "quote": "Richard Sanders and Robin Gibbs will have overall responsibility for coordination of the litigation."
+      },
+      {
+        "doc_id": "3bd84b7f19d39c12e611ffb4d795c9a3",
+        "date": "2001-11-19",
+        "kind": "other",
+        "quote": "Richard B. Sanders, VP and Assistant General Counsel"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2001-01",
+        "from": "Assistant General Counsel, ECT/ENA Legal (litigation)",
+        "to": "Vice President, ENA (EWS) Litigation",
+        "doc_id": "1d34de67295892f301f151fe7d4c86cd",
+        "quote": "Richard B. Sanders, ENA (EWS) Litigation ) Houston"
+      }
+    ],
+    "notes": "Consistent across 1999-2001. No signature block with full title in his own mail; title comes from the Jan 2001 MD/VP election memo (category 'Vice President - Specialized Technical') and third-party mentions. Dept label 'ENA Legal' is the corpus's own wording (Linda Guinn, 1999)."
+  },
+  "scott-s": {
+    "department": "trading",
+    "title": "Analyst (Analyst/Associate program); from spring 2001 working on a natural gas trading desk (Rockies book)",
+    "unit_in_corpus": "Gas Trading (\"Nat Gas trading\"), Rockies book; earlier ENA Risk Management - Gas Trading, Financial Books",
+    "business_unit": "Enron North America",
+    "confidence": "medium",
+    "evidence": [
+      {
+        "doc_id": "a9b988e8e6b5263bac2aee98d6e03721",
+        "date": "2000-05-12",
+        "kind": "self",
+        "quote": "Bus. Unit ENA - Risk Management, Financial Books"
+      },
+      {
+        "doc_id": "7a2e45bbb31309007595eb29f215802f",
+        "date": "2000-05-16",
+        "kind": "self",
+        "quote": "Business Unit : Risk Management, Gas Trading, Financial Books"
+      },
+      {
+        "doc_id": "d727b02b4b08fa818789c2af5f54111b",
+        "date": "2000-09-07",
+        "kind": "self",
+        "quote": "I am currently half-way through my second rotation with the Analyst program"
+      },
+      {
+        "doc_id": "2ee96f80179f182aee19385884ac5719",
+        "date": "2001-04-09",
+        "kind": "self",
+        "quote": "I was offered a job here in Houston trading and just couldn't pass it up."
+      },
+      {
+        "doc_id": "4de1075e9bfe5f093079bb4c4dbcc1a2",
+        "date": "2001-04-19",
+        "kind": "self",
+        "quote": "I believe this was intended for the other Susan Scott (sscott3@enron.com)...I'm with nat gas trading."
+      },
+      {
+        "doc_id": "09e3bc53e5719bf671b457925c9b29ea",
+        "date": "2001-07-17",
+        "kind": "self",
+        "quote": "You added sscott5, not sscott3, to the list...I'm with natural gas trading."
+      },
+      {
+        "doc_id": "ec6d31d5299465cda27fb03ba3e87ad6",
+        "date": "2001-05-22",
+        "kind": "self",
+        "quote": "Jay was out Friday, yesterday and is still out today so the eastern rockies are all under my command."
+      },
+      {
+        "doc_id": "1389a1e297bd38c6521ff52e8004d143",
+        "date": "2001-04-02",
+        "kind": "self",
+        "quote": "transportation contracts for the Denver desk"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2000-03",
+        "from": "previous analyst rotation (not established)",
+        "to": "ENA - Risk Management, Financial Books",
+        "doc_id": "a9b988e8e6b5263bac2aee98d6e03721",
+        "quote": "Bus. Unit ENA - Risk Management, Financial Books"
+      },
+      {
+        "date": "2001-03",
+        "from": "ENA Risk Management (analyst rotation)",
+        "to": "Nat Gas trading (new rotation)",
+        "doc_id": "f48198009996177313a25b525f542194",
+        "quote": "I'm in a new rotation"
+      },
+      {
+        "date": "2002-02",
+        "from": "Enron gas trading",
+        "to": "declined UBS offer; job search (left the trading group)",
+        "doc_id": "32ff8368cd1b2f9fef5151866d2bf6a3",
+        "quote": "I too ultimately chose to decline joining UBS"
+      }
+    ],
+    "notes": "DATA PROBLEM: this mailbox mixes TWO people who shared the address susan.scott@enron.com. (a) Susan M. Scott (sscott5, Notes 'Susan M Scott/HOU/ECT', Outlook 'Scott, Susan M.'): ENA analyst, the only identity in 2001-2002 folders (inbox, deleted_items, sent_items); this is the record above. (b) Susan Scott (sscott3, 'Susan Scott/ET&S/Enron'): ETS/GPG Legal, counsel for Transwestern Pipeline, reporting to Drew Fossum; about 390 of her 1999-2000 messages sit in this mailbox's Notes folders (_sent_mail, all_documents, discussion_threads), including privileged attorney-client mail. Evidence for (b): doc dad3ef0fb83438e71bead6b6d0b83481 'Susan Scott Counsel for Transwestern Pipeline Company'; doc 07cb66063bb60d36d1cbba03e6c19c9d 'Susan Scott GPG Legal'. Susan M. Scott herself repeatedly redirects mail meant for 'the Susan Scott with ETS'. For access control, split the mailbox by persona before assigning a department. Desk: she says 'Nat Gas trading', handles the 'eastern rockies' and 'Denver desk' contracts, and is addressed together with West-gas traders (Reitmeyer, Holst, Grigsby); the desk name 'West' is NOT stated for her explicitly."
+  },
+  "shackleton-s": {
+    "department": "legal",
+    "title": "Senior Counsel / attorney",
+    "unit_in_corpus": "ENA Legal - Financial Trading Group (ECT Legal in 1999)",
+    "business_unit": "Enron Capital & Trade Resources (1999) -> Enron North America (2000 - mid-2001) -> Enron Wholesale Services (signature from Aug 2001)",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "def8204d8a43dc654dd23e7f6d564f4b",
+        "date": "1999-08-30",
+        "kind": "other",
+        "quote": "Sara Shackleton (x35620), another ECT Legal Atty."
+      },
+      {
+        "doc_id": "9369a6ec00b7842535680d8f8c01d8e6",
+        "date": "2000-05-26",
+        "kind": "other",
+        "quote": "Shackleton (attorney) at (713) 853-5620"
+      },
+      {
+        "doc_id": "1e6b0fdd0bcfe19c2065bc945dd06647",
+        "date": "2000-07-28",
+        "kind": "other",
+        "quote": "Sara Shackleton (sara.shackleton@enron.com) from the ENA legal dept. financial trading group."
+      },
+      {
+        "doc_id": "0af694bf8da1618c9fbfdf2a1117d76d",
+        "date": "2000-09-19",
+        "kind": "other",
+        "quote": "Our SR. counsel, Sara Shackleton"
+      },
+      {
+        "doc_id": "fbdb4e9d3ad7a3a17c6adae25eeaf000",
+        "date": "2001-01-03",
+        "kind": "signature",
+        "quote": "Enron North America Corp. 1400 Smith Street, EB 3801a"
+      },
+      {
+        "doc_id": "d73c3fad500c27492db5a403fd485916",
+        "date": "2001-08-10",
+        "kind": "signature",
+        "quote": "Enron Wholesale Services 1400 Smith Street, EB3801a"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2001-08",
+        "from": "Enron North America Corp. (signature)",
+        "to": "Enron Wholesale Services (signature)",
+        "doc_id": "d73c3fad500c27492db5a403fd485916",
+        "quote": "Enron Wholesale Services 1400 Smith Street, EB3801a"
+      }
+    ],
+    "notes": "Her signature has no title line. 'Sr. counsel' comes from a colleague. The signature switches from 'Enron North America Corp.' (last seen 2001-06-06) to 'Enron Wholesale Services' (first seen 2001-08-10). That is a business-unit relabel, not a department move."
+  },
+  "shankman-j": {
+    "department": "executive",
+    "title": "Chief Operating Officer, Enron Global Markets (from Aug 2000); earlier Managing Director, ENA Gas Trading",
+    "unit_in_corpus": "Enron Global Markets - Office of the Chairman",
+    "business_unit": "Enron Global Markets (Enron Wholesale Services)",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "92ba95c941f5be488e730f54842dcb4a",
+        "date": "2000-06-07",
+        "kind": "other",
+        "quote": "Jeff Shankman, Managing Director with ENA Gas Trading"
+      },
+      {
+        "doc_id": "f13a558c90c341aacad5ec32f352ef14",
+        "date": "2000-08-02",
+        "kind": "announcement",
+        "quote": "Enron Global Markets will be headed by Mike McConnell, President and Chief Executive Officer, and Jeff Shankman, Chief Operating Officer."
+      },
+      {
+        "doc_id": "4b7ce2b77b7afa8426f0ae03262c7300",
+        "date": "2000-09-26",
+        "kind": "other",
+        "quote": "I have assumed Jeff's old responsibilities as head of the natural gas derivatives trading group."
+      },
+      {
+        "doc_id": "6c836f9b006909874c17474ae964f4d5",
+        "date": "2000-10-05",
+        "kind": "other",
+        "quote": "Mr. Jeffrey Shankman COO Enron Global Markets Houston"
+      },
+      {
+        "doc_id": "7fe691e8960be80a8698c7a323e7abc4",
+        "date": "2000-10-10",
+        "kind": "self",
+        "quote": "Draft: We are please to announce the following within Enron Global Markets:"
+      },
+      {
+        "doc_id": "55a356b8508ca729072fdd939467745a",
+        "date": "2001-06-13",
+        "kind": "other",
+        "quote": "Jeff Shankman (COO of EGM)"
+      },
+      {
+        "doc_id": "12a1114d3674403801d571c8707766dd",
+        "date": "2001-08-21",
+        "kind": "announcement",
+        "quote": "Jeff Shankman - COO, Enron Global Markets"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2000-08",
+        "from": "Managing Director, ENA Gas Trading (head of natural gas derivatives trading)",
+        "to": "COO, Enron Global Markets",
+        "doc_id": "f13a558c90c341aacad5ec32f352ef14",
+        "quote": "Enron Global Markets will be headed by Mike McConnell, President and Chief Executive Officer, and Jeff Shankman, Chief Operating Officer."
+      }
+    ],
+    "notes": "One Dec 2000 meeting list (c3f5ccd89be93262c145ee1d74abaaa6) says 'President and COO, Enron Global Markets' and one Oct 2000 forward says 'COO - Enron Global Fuels'; announcements consistently say COO. A May 2001 note says he 'took over Global Markets' but Aug 2001 list still has him as COO under McConnell. Mailbox ends Dec 2001; no post-bankruptcy role found."
+  },
+  "stclair-c": {
+    "department": "legal",
+    "title": "Assistant General Counsel (attorney)",
+    "unit_in_corpus": "ENA Legal - swap / financial trading agreements group (under Mark Taylor)",
+    "business_unit": "Enron North America",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "1322d0245e1fc16c4d3902b240913dc5",
+        "date": "2000-05-02",
+        "kind": "other",
+        "quote": "Carol St. Clair, Assistant General Counsel (713) 853-3989"
+      },
+      {
+        "doc_id": "1b59ec00fa9e8bc913fa4cc8cc4c4845",
+        "date": "2000-06-30",
+        "kind": "other",
+        "quote": "Please call Carol St. Clair, Assistant General Counsel, at (713) 853-3989"
+      },
+      {
+        "doc_id": "6b83db286d8960c03d18098fab7e7ce8",
+        "date": "2000-03-20",
+        "kind": "other",
+        "quote": "I took a guess at your E-mail address based upon all of the others I have for your ENA Legal compatriots"
+      },
+      {
+        "doc_id": "ffefab40c84ca70c9c1bb1e19b636e0c",
+        "date": "2000-06-30",
+        "kind": "other",
+        "quote": "our group works on the financial trading agreements. Carol St. Clair is the lawyer working on this master"
+      },
+      {
+        "doc_id": "03928402d222e71add255b2f69ada351",
+        "date": "2000-01-27",
+        "kind": "other",
+        "quote": "you should refer them to the legal department. They can contact either Carol St. Clair (x33989) or me"
+      },
+      {
+        "doc_id": "2b9d1dfefc9283bb316f7598259ce949",
+        "date": "2000-11-30",
+        "kind": "self",
+        "quote": "Both my immediate boss, Mark Taylor and our general counsel, Mark Haedicke are aware"
+      }
+    ],
+    "changes": [],
+    "notes": "Mailbox sender address is carol.clair@enron.com (owner missing from owner_addresses.json). Own signature has no title (\"Carol St. Clair EB 3892 713-853-3989 (Phone)\"); title comes from colleague Tana Jones. On maternity leave Jul 2000 - Jan 2001 (doc 5df40094fb1305126b20a3ce161c3b83). Still Notes address HOU/ECT and working with ENA/EES legal on forward-contract issues in May-Jun 2001; mailbox ends Jun 2001. No department change found."
+  },
+  "steffes-j": {
+    "department": "government_affairs",
+    "title": "Vice President, Government Affairs",
+    "unit_in_corpus": "Government Affairs (Regulatory/Government Affairs) - lead for Enron North America and Enron Industrial Markets; from Nov 2001 leads the U.S. Energy group",
+    "business_unit": "Enron Corp. (corporate Government Affairs, under Rick Shapiro / Steve Kean), supporting ENA/EIM and EES",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "2a4f1d4baa910ce4318c72665ff3f33a",
+        "date": "1999-11-12",
+        "kind": "other",
+        "quote": "Direct Reports US/Canada Government Affairs, James D Steffes/HOU/EES@EES"
+      },
+      {
+        "doc_id": "3132043adfb302dd1c16fa325e5288b7",
+        "date": "2000-10-10",
+        "kind": "announcement",
+        "quote": "1. Enron North America and Enron Industrial Markets: Jim Steffes"
+      },
+      {
+        "doc_id": "3132043adfb302dd1c16fa325e5288b7",
+        "date": "2000-10-10",
+        "kind": "announcement",
+        "quote": "Jim Steffes in his capacity of directing our activities for ENA"
+      },
+      {
+        "doc_id": "13a0de9c764cf12c24a38c18605ab5b0",
+        "date": "2001-06-07",
+        "kind": "other",
+        "quote": "Jim Steffes (Vice President, Government Affairs)"
+      },
+      {
+        "doc_id": "d6dcc221b070079fafd1b104e6515147",
+        "date": "2001-06-07",
+        "kind": "other",
+        "quote": "It may be that Jim Steffes (VP) for Corp. or Kevin Presto should execute for EPMI."
+      },
+      {
+        "doc_id": "27fc8d48cd2c68b3976feca5d7c7b388",
+        "date": "2001-11-16",
+        "kind": "announcement",
+        "quote": "Jim Steffes will lead the U.S. Energy group along with Sue Nord"
+      },
+      {
+        "doc_id": "20e80ea1222df9ccba926574302a9421",
+        "date": "2001-12-05",
+        "kind": "signature",
+        "quote": "James D. Steffes Vice President, Government Affairs"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2000-10",
+        "from": "Government Affairs (US/Canada direct report)",
+        "to": "Government Affairs lead for Enron North America and Enron Industrial Markets",
+        "doc_id": "3132043adfb302dd1c16fa325e5288b7",
+        "quote": "1. Enron North America and Enron Industrial Markets: Jim Steffes"
+      },
+      {
+        "date": "2001-11",
+        "from": "Government Affairs lead for ENA/EIM",
+        "to": "leads the U.S. Energy group of Government Affairs (with Sue Nord)",
+        "doc_id": "27fc8d48cd2c68b3976feca5d7c7b388",
+        "quote": "Jim Steffes will lead the U.S. Energy group along with Sue Nord"
+      }
+    ],
+    "notes": "In 1999-2000 his Notes address is HOU/EES, but the evidence ties him to Government Affairs, not to EES as a business unit. An outside letter (doc 53a7a374271a14adc7de6cfcb4251bf6) calls him 'Vice PresidentPublic Affairs'; internal sources and his own signature say 'Vice President, Government Affairs'. Late 2001 he also handles NEWCO/UBS regulatory staffing."
+  },
+  "symes-k": {
+    "department": "trading",
+    "title": "Deal Control / Trading Support (trader's assistant); earlier West Origination Clerk",
+    "unit_in_corpus": "West Power Trading - Deal Control desk, Portland office",
+    "business_unit": "Enron North America",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "08af395b6e255cb9a2a7ac0efe4291cb",
+        "date": "2000-10-11",
+        "kind": "signature",
+        "quote": "Kate Symes West Origination Clerk Enron NA"
+      },
+      {
+        "doc_id": "38c70819400c1b9ce7eea3ee1ee84a73",
+        "date": "2000-11-03",
+        "kind": "announcement",
+        "quote": "Please join me in congratulating Kate on her new position at the Deal Control desk."
+      },
+      {
+        "doc_id": "cb24ced330e95dce4d04e66201decea8",
+        "date": "2000-11-29",
+        "kind": "self",
+        "quote": "my new position at the Deal Control desk here in Portland"
+      },
+      {
+        "doc_id": "6d5fa536a5e0933c7c43a6c78473b233",
+        "date": "2001-02-16",
+        "kind": "signature",
+        "quote": "West Power Trading 503-464-7486"
+      },
+      {
+        "doc_id": "56f9c17384f9b02adf95d72437f5c2f9",
+        "date": "2001-02-16",
+        "kind": "self",
+        "quote": "I'm a trader's assistant who once worked for Mollie"
+      },
+      {
+        "doc_id": "394170a5d4eeee6bd398fc195248525a",
+        "date": "2001-03-14",
+        "kind": "signature",
+        "quote": "Kate Symes Trading Support"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2000-11",
+        "from": "West Origination (clerk), Portland",
+        "to": "Deal Control desk, West Power Trading, Portland",
+        "doc_id": "38c70819400c1b9ce7eea3ee1ee84a73",
+        "quote": "She will make the change from Origination to Trading effective Wednesday, Nov. 8."
+      }
+    ],
+    "notes": "Portland (PDX/ECT) office. Mailbox spans Aug 2000 - May 2001."
+  },
+  "taylor-m": {
+    "department": "legal",
+    "title": "Vice President and General Counsel (earlier: Vice President and Assistant General Counsel, head of the Financial Trading Group)",
+    "unit_in_corpus": "ENA Legal (ECT Legal in 1999) - Financial Trading Group; EWS Legal by mid-2001",
+    "business_unit": "Enron Capital & Trade Resources (1999) -> Enron North America (2000-2001) -> Enron Wholesale Services (signature from Jul 2001)",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "8a978c6f185ac7381af0e95299bebe81",
+        "date": "1999-02-16",
+        "kind": "self",
+        "quote": "Mark Taylor is Vice President and Assistant General Counsel of Enron Capital & Trade Resources Corp., heading the Financial Trading Group"
+      },
+      {
+        "doc_id": "1500dc7ebb2ec98a26fb48ac39da3540",
+        "date": "1999-05-14",
+        "kind": "announcement",
+        "quote": "Mark Taylor, Vice President and Assistant General Counsel, ECT Legal"
+      },
+      {
+        "doc_id": "becf58cbd2a4e1bc905ec1d228917fd7",
+        "date": "2000-07-07",
+        "kind": "other",
+        "quote": "Mark Taylor, VP and Assistant General Counsel of Trading."
+      },
+      {
+        "doc_id": "04a230f315befa25f5628356a52f6eb2",
+        "date": "2001-02-21",
+        "kind": "other",
+        "quote": "my boss, Mark Taylor, General Counsel of ENA"
+      },
+      {
+        "doc_id": "fb4487c967f0cbfcda2d43b3b5d67880",
+        "date": "2001-04-19",
+        "kind": "other",
+        "quote": "Mark E. Taylor, V.P. and General Counsel (Enron North America)"
+      },
+      {
+        "doc_id": "c697ed85c957fb4fccaa12ca003af9ec",
+        "date": "2001-07-20",
+        "kind": "signature",
+        "quote": "Mark Taylor Vice President and General Counsel Enron Wholesale Services"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2001-02",
+        "from": "VP and Assistant General Counsel (of Trading)",
+        "to": "VP and General Counsel (of ENA)",
+        "doc_id": "04a230f315befa25f5628356a52f6eb2",
+        "quote": "Mark Taylor, General Counsel of ENA"
+      },
+      {
+        "date": "2001-07",
+        "from": "Enron North America",
+        "to": "Enron Wholesale Services (signature)",
+        "doc_id": "c697ed85c957fb4fccaa12ca003af9ec",
+        "quote": "Vice President and General Counsel Enron Wholesale Services"
+      }
+    ],
+    "notes": "The exact date of the Assistant GC -> GC change is not established. 'Assistant General Counsel' is last seen 2000-07-07; 'VP and General Counsel' first appears 2001-02-12 (b0b15015a0bae9b9248acb54eb018efc). No announcement was found. In 2001 he also attended Enron Net Works (ENW) staff meetings. Mailbox aliases '.taylor@enron.com' and 'e.taylor@enron.com' look like parsing artifacts. Check them for collisions with other Taylors."
+  },
+  "watson-k": {
+    "department": "pipelines",
+    "title": "Director, Transwestern Commercial (from about Aug 2001); earlier Account Executive",
+    "unit_in_corpus": "Transwestern Commercial (TW marketing group); earlier ET&S Marketing - Revenue Management project",
+    "business_unit": "Enron Transportation Services (ET&S) - Transwestern Pipeline Company",
+    "confidence": "high",
+    "evidence": [
+      {
+        "doc_id": "780ff52e31c8cc31bd47dabc1ea76314",
+        "date": "2000-05-12",
+        "kind": "other",
+        "quote": "the Revenue Management initiative for Transwestern. Kim Watson and I spoke"
+      },
+      {
+        "doc_id": "3c0fbbee8b851dc02104ef6d2ffb9a88",
+        "date": "2000-10-24",
+        "kind": "self",
+        "quote": "Name: Kim Watson Title: Account Executive"
+      },
+      {
+        "doc_id": "72ed536f0ceeb6a9b70c404cf082da84",
+        "date": "2001-08-07",
+        "kind": "other",
+        "quote": "Kim Watson is now in my group and I need to make sure that her phone is supported."
+      },
+      {
+        "doc_id": "136651cf7c37851b5e386c500e6d5da0",
+        "date": "2001-08-10",
+        "kind": "other",
+        "quote": "she is the new director for the TW marketing group"
+      },
+      {
+        "doc_id": "6bdc7fc89334ecd3513726c356905a85",
+        "date": "2001-09-12",
+        "kind": "self",
+        "quote": "Kim Watson, Director Transwestern Commercial (713) 853-3098"
+      },
+      {
+        "doc_id": "c5976c6a3e15769093c3b12554b0d3d2",
+        "date": "2001-10-25",
+        "kind": "other",
+        "quote": "8. Kim Watson - Marketing"
+      }
+    ],
+    "changes": [
+      {
+        "date": "2001-08",
+        "from": "Account Executive, ET&S (Revenue Management project)",
+        "to": "Director, Transwestern Commercial (TW marketing group)",
+        "doc_id": "136651cf7c37851b5e386c500e6d5da0",
+        "quote": "she is the new director for the TW marketing group"
+      }
+    ],
+    "notes": "Very little own mail before Jul 2001 (mailbox is mostly Jul 2001 - Mar 2002). Pre-2001 department label inferred from ET&S Notes address and the Revenue Management (Transwestern) project; 'ET&S Marketing' as her own unit is not stated verbatim. Steven Harris is VP Transwestern Commercial (her superior per the Sep 2001 list)."
+  }
+}
