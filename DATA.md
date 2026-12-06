@@ -221,13 +221,112 @@ Limits:
 - The mix is uneven: legal is 44% of the corpus, pipelines 4%. Questions are written in equal numbers
   per department so that the scores do not mostly measure legal mail.
 
+## Enron: threads and groups
+
+`make threads` (`orgmemory.ingest.threads`) reads `clean.parquet` and writes
+`data/interim/threads.parquet` (`parent_id`, `link_rule`, `thread_id`, `group_id` per message);
+counts in `results/enron_stats/thread_counts.json`. Rules: docs/ARCHITECTURE.md §3.2.
+
+| | Count |
+|---|---:|
+| Reply links by quote match | 18,882 |
+| … of them to a short parent ("Thanks, will do"; author named in the quote header) | 1,763 |
+| Reply links by the subject rule (replies that quote nothing) | 2,005 |
+| Quote whose parent is not in the corpus (outside the 30 mailboxes, or dropped) | 31,287 |
+| … of them: the same text exists, but under another subject (a daily "Please see attached") | 105 |
+| … replies to one such message, put in one thread (721 sets) | 1,549 |
+| Quote matching several authors, header names none: no link | 21 |
+| Threads / with more than one message | 89,824 / 12,998 |
+| Groups / with more than one message | 68,578 / 19,075 |
+| Largest thread / group | 22 / 112 messages |
+
+**Hand checks.** Random links; each round checks links the earlier rounds never saw, so a rule is
+never scored on the sample that shaped it. Rounds 1–2 were labelled by the team and reviewed with an
+AI assistant; rounds 3–5 were labelled by the AI assistant alone (each pair read in full, with a
+one-line reason), so a team spot-check of them is still open. The labels are in `data/interim/`
+(`handcheck_round*`). Results in issue #2.
+
+| Round | Rule version | Links | Right | Wrong | Can't tell | Right, of decidable (95% CI) |
+|---|---|---:|---:|---:|---:|---:|
+| 1 (seed 42) | quote | 159 | 159 | 0 | 0 | 100% (97.6–100%) |
+| 1 | subject, one direction (5,424 links) | 41 | 23 | 14 | 4 | 62% |
+| 2 (seed 7) | subject, both directions (4,401 links) | 40 | 30 | 9 | 1 | 77% (62–87%) |
+| 2 | replies joined through an absent parent | 20 | 20 | 0 | 0 | 100% (84–100%) |
+| 3 (seed 11) | subject, replies that quote nothing | 30 | 28 | 1 | 1 | 97% (83–99%) |
+| 3, after the quote fixes | … the 26 of them still subject links | 26 | 24 | 1 | 1 | 96% (81–99%) |
+| 4 (seed 13) | quote links new with the quote fixes | 30 | 30 | 0 | 0 | 100% (89–100%) |
+| 5 (seed 23) | quote, final rule, all links | 30 | 30 | 0 | 0 | 100% (89–100%) |
+| 5 (seed 41) | subject, final rule | 20 | 18 | 0 | 2 | 100% (82–100%) |
+| 5 (seed 41) | replies joined through an absent parent, final | 15 | 15 | 0 | 0 | 100% (80–100%) |
+
+What changed between rounds, and why:
+
+- Round 1: right subject links went back to the parent's sender far more often (19 of 23) than wrong
+  ones (5 of 14), so the rule now requires both directions.
+- Round 2: most remaining errors (7 of 9) were replies that quote a message, just not one in the
+  corpus; the subject rule then picked the latest message it could find. In both rounds such replies
+  were wrong far more often (12 of 23 and 7 of 20) than replies that quote nothing (2 of 14 and 2 of
+  19 decidable). A reply whose quote names an absent parent is no longer given a subject parent; it
+  joins the replies to that same absent message instead.
+- Round 3 found quotes that cleaning missed: "---------- Original Text ----------" (12 messages), a
+  Lotus Notes header flattened to one line (167) and "X wrote:" / "At 01:29 PM ..., you wrote:"
+  attributions (313). Their quoted text stayed in the reply's own text, and the link parser skipped
+  them and took a deeper Subject line: 130 quote links pointed past the quoted message to an older
+  one (71 now find the right parent; for 59 it is not in the corpus). Cleaning now cuts
+  them (after a "wrote:" line followed by `>` lines only that line goes: the author may answer
+  between the quoted lines). 115 replies turned out to be copies of another message (the quote had
+  hidden that) and were merged; 8 were forwards with no text of their own.
+- The same work fixed four gaps in quote matching, each found in the output: a parent with 40–59
+  characters of text was never found (its key was shorter than the 60-character lookup); attachment
+  markers ("<< File: a.doc >>", "(See attached file: ...)") in a quote broke the match; "you wrote:"
+  named nobody, so short parents could not be linked; and a quote's own Subject line was ignored, so
+  a daily template linked to an older day's copy. The quote header's subject must now equal the
+  parent's (or be its first 15+ characters, when wrapping cut it short). Samples drawn while tuning
+  these (45 + 15 links) are not reported as results; round 5 is a fresh sample of the final rules.
+- A last pass over the own text found other firms' legal footers ("This e-mail is sent by a law
+  firm ... intended recipient", 635 messages) and "Original Message:" markers without dashes (30).
+  Both are cut now; 20 random changed messages were read to check that nothing of the author's own
+  was cut.
+
+Use of the links:
+
+- **Exact parent** (L1 question→answer pairs, `reply_to` graph edges): quote links only.
+- **Thread and group membership**: all rules. A wrong parent inside the same conversation leaves
+  the thread right; where it joins two conversations, they share a subject and a participant and so
+  sit in one group anyway, so the split is unaffected.
+
+**Groups do not hold the versions of a decision.** For the 30 changed decisions verified during
+exploration, all versions share a group in 4 and a thread in 1: an update usually arrives under a
+new subject. Linking groups by content similarity chains 40–77% of the corpus into one group, which
+cannot be split. So the split keeps these groups, and a separate leakage guard (Splits, below)
+removes every message a dev or test question cites, with its content neighbours, from training.
+Change candidates and supersedes edges come from content neighbours, not groups: an earlier version
+is among the later one's 10 TF-IDF neighbours in 20 of the 30. These 30 decisions guided the design,
+so they are not used to evaluate it.
+
+Known limits:
+
+- A person who takes part in many matters with one subject joins them: one group of 52
+  "confidentiality agreement" messages spans 1999–2001 through the same legal specialist. Groups
+  are larger than necessary, never too small for the split; the cost is a coarser split.
+- Forwards count as links (the quoted text is the original), so a thread can hold a forward and the
+  discussion that followed it.
+- Quotes that are only `>` lines with no header above them are read past (15 links, mostly forwarded
+  jokes), and a two-line attribution ("On Wed, 25 Apr 2001, "McGovern, William"" / "<...> wrote:")
+  leaves its first line in the own text (16 messages).
+- A message whose whole text is a legal footer keeps it: a footer is cut only after the author's own
+  text, since a real message can open the same way ("This message is to inform you that your eTicket
+  ..."). One of the 20 subject links in round 5 is such a reply.
+
 ## Splits
 
 Frozen at the *Data foundation* milestone.
 
-- Enron: by reconstructed **group** (threads that share a non-generic normalised subject), seed 42.
-  A decision and its later revision often sit in different threads with the same subject; splitting
-  by thread could put one version in train and the other in test.
+- Enron: by reconstructed **group** (threads joined by a non-generic subject and a shared
+  participant), seed 42. Splitting by thread would separate replies that continue under a new thread.
+- **Leakage guard.** Groups do not hold every version of a decision (above), so once the dev and test
+  questions are frozen, every message they cite, the threads and groups of those messages, and their
+  content neighbours are removed from all training labels. The number removed is recorded here.
 - Stratified by the change-candidate flag (issue #9), computed before the split from unlabelled
   text: candidate groups 50 / 10 / 40, all other groups 80 / 10 / 10 (train / val / test). This gives
   the test set enough "changed" cases without leakage; the paper reports the smaller share of
