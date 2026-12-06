@@ -1,0 +1,246 @@
+{
+  "arnold-j": {
+    "address": "john.arnold@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "john.arnold@enron.com": 2352
+    }
+  },
+  "bass-e": {
+    "address": "eric.bass@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "eric.bass@enron.com": 3030
+    }
+  },
+  "beck-s": {
+    "address": "sally.beck@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "sally.beck@enron.com": 2518
+    }
+  },
+  "cash-m": {
+    "address": "michelle.cash@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "michelle.cash@enron.com": 1100
+    }
+  },
+  "dasovich-j": {
+    "address": "jeff.dasovich@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "jeff.dasovich@enron.com": 5362
+    }
+  },
+  "dorland-c": {
+    "address": "chris.dorland@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "chris.dorland@enron.com": 1128
+    }
+  },
+  "fossum-d": {
+    "address": "drew.fossum@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "drew.fossum@enron.com": 2063
+    }
+  },
+  "germany-c": {
+    "address": "chris.germany@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "chris.germany@enron.com": 5126
+    }
+  },
+  "giron-d": {
+    "address": "darron.giron@enron.com",
+    "aliases": [
+      "c..giron@enron.com"
+    ],
+    "sent_counts": {
+      "darron.giron@enron.com": 1581,
+      "c..giron@enron.com": 298
+    }
+  },
+  "haedicke-m": {
+    "address": "mark.haedicke@enron.com",
+    "aliases": [
+      "e..haedicke@enron.com"
+    ],
+    "sent_counts": {
+      "mark.haedicke@enron.com": 913,
+      "e..haedicke@enron.com": 115
+    }
+  },
+  "jones-t": {
+    "address": "tana.jones@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "tana.jones@enron.com": 4123
+    }
+  },
+  "kaminski-v": {
+    "address": "vince.kaminski@enron.com",
+    "aliases": [
+      "j.kaminski@enron.com",
+      "kaminski@enron.com"
+    ],
+    "sent_counts": {
+      "vince.kaminski@enron.com": 7184,
+      "j.kaminski@enron.com": 1192,
+      "kaminski@enron.com": 245
+    }
+  },
+  "kean-s": {
+    "address": "steven.kean@enron.com",
+    "aliases": [
+      "j..kean@enron.com"
+    ],
+    "sent_counts": {
+      "steven.kean@enron.com": 1229,
+      "j..kean@enron.com": 394
+    }
+  },
+  "kitchen-l": {
+    "address": "louise.kitchen@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "louise.kitchen@enron.com": 1132
+    }
+  },
+  "lavorato-j": {
+    "address": "john.lavorato@enron.com",
+    "aliases": [
+      "lavorato@enron.com"
+    ],
+    "sent_counts": {
+      "john.lavorato@enron.com": 1386,
+      "lavorato@enron.com": 395
+    }
+  },
+  "lenhart-m": {
+    "address": "matthew.lenhart@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "matthew.lenhart@enron.com": 2758
+    }
+  },
+  "love-p": {
+    "address": "phillip.love@enron.com",
+    "aliases": [
+      "m..love@enron.com"
+    ],
+    "sent_counts": {
+      "phillip.love@enron.com": 1772,
+      "m..love@enron.com": 599
+    }
+  },
+  "mann-k": {
+    "address": "kay.mann@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "kay.mann@enron.com": 8926
+    }
+  },
+  "nemec-g": {
+    "address": "gerald.nemec@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "gerald.nemec@enron.com": 2175
+    }
+  },
+  "perlingiere-d": {
+    "address": "debra.perlingiere@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "debra.perlingiere@enron.com": 2352
+    }
+  },
+  "sager-e": {
+    "address": "elizabeth.sager@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "elizabeth.sager@enron.com": 1465
+    }
+  },
+  "sanders-r": {
+    "address": "richard.sanders@enron.com",
+    "aliases": [
+      "b..sanders@enron.com"
+    ],
+    "sent_counts": {
+      "richard.sanders@enron.com": 1587,
+      "b..sanders@enron.com": 317
+    }
+  },
+  "scott-s": {
+    "address": "susan.scott@enron.com",
+    "aliases": [
+      "m..scott@enron.com"
+    ],
+    "sent_counts": {
+      "susan.scott@enron.com": 1070,
+      "m..scott@enron.com": 540
+    }
+  },
+  "shackleton-s": {
+    "address": "sara.shackleton@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "sara.shackleton@enron.com": 4359
+    }
+  },
+  "shankman-j": {
+    "address": "jeffrey.shankman@enron.com",
+    "aliases": [
+      "a..shankman@enron.com"
+    ],
+    "sent_counts": {
+      "jeffrey.shankman@enron.com": 1025,
+      "a..shankman@enron.com": 59
+    }
+  },
+  "stclair-c": {
+    "address": "carol.clair@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "carol.clair@enron.com": 1328
+    }
+  },
+  "steffes-j": {
+    "address": "d..steffes@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "d..steffes@enron.com": 1378
+    }
+  },
+  "symes-k": {
+    "address": "kate.symes@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "kate.symes@enron.com": 2649
+    }
+  },
+  "taylor-m": {
+    "address": "mark.taylor@enron.com",
+    "aliases": [
+      ".taylor@enron.com",
+      "e.taylor@enron.com"
+    ],
+    "sent_counts": {
+      "mark.taylor@enron.com": 1928,
+      ".taylor@enron.com": 428,
+      "e.taylor@enron.com": 53
+    }
+  },
+  "watson-k": {
+    "address": "kimberly.watson@enron.com",
+    "aliases": [],
+    "sent_counts": {
+      "kimberly.watson@enron.com": 971
+    }
+  }
+}
