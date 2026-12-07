@@ -1,0 +1,51 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{OrgMemory: Time-Aware, Access-Controlled Organisational Memory over Corporate Mail}
+
+% Authors sorted alphabetically by surname ("Surname, Given name", report/README.md)
+\author{
+  \IEEEauthorblockN{
+    Aliyev, Emil \quad
+    Hasanov, Orkhan \quad
+    Mammadov, Gasham \quad
+    Samedov, Eldar
+  }
+  \IEEEauthorblockA{AI Academy, Cohort II 2026 · DLE-AI-202 Track 3}
+}
+
+\maketitle
+
+\begin{abstract}
+OrgMemory answers time-sensitive organisational questions from real corporate e-mail while enforcing participant- and role-scoped access control before retrieval and executing offline on a CPU. Repository (release \texttt{v1.0-final}): \url{https://github.com/Emilsdeyta/team-orgmemory/releases/tag/v1.0-final}.
+\end{abstract}
+
+% Role A (Eldar): Introduction and Data
+\input{sections/01_intro}
+\input{sections/02_data}
+
+% Pending sections from other roles (do not edit here to avoid PR conflicts):
+% - Related Work & Method (Role C: Emil)
+% - Experimental Setup & Results (Role B: Orkhan)
+% - System, Deployment & Conclusion (Role D: Gasham)
+
+\section*{Tools \& Acknowledgements}
+AI coding/writing assistance used during planning, tooling, and manuscript drafting is disclosed here per course policy.
+
+\bibliographystyle{IEEEtran}
+\begin{thebibliography}{2}
+\bibitem{zhong2021qmsum}
+M.~Zhong, D.~Yin, T.~Yu, A.~Zaidi, M.~Mutuma, R.~Jha, A.~H.~Awadallah, A.~Celikyilmaz, Y.~Liu, X.~Qiu, and D.~Radev, ``{QMSum}: A new benchmark for query-based multi-domain meeting summarization,'' in \emph{Proc. NAACL-HLT}, 2021.
+
+\bibitem{hu2023meetingbank}
+Y.~Hu, T.~Ganter, H.~Deilamsalehy, F.~Dernoncourt, H.~Foroosh, and F.~Liu, ``{MeetingBank}: A benchmark dataset for meeting summarization,'' in \emph{Proc. ACL}, 2023.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,74 @@
+\section{Data}
+\label{sec:data}
+
+All experiments use real, public corpora with zero synthetic or LLM-generated text. Enron e-mail serves as the primary organisational corpus for retrieval, temporal graph construction, and evaluation; QMSum~\cite{zhong2021qmsum} provides grounded transcript QA supervision ($L_3, L_5$); and MeetingBank~\cite{hu2023meetingbank} provides meeting summarisation supervision ($L_6$). The three corpora are never mixed in a single index.
+
+\subsection{Enron Cleaning and Deduplication}
+
+From the CMU Enron archive (May~7, 2015 release; 517,401 files, 254,372 unique messages across 150 mailboxes), we select the top 30 mailboxes by unique sent messages (from \texttt{dasovich-j} with 5,366 sent messages to \texttt{watson-k} with 971). Because CMU file names end with a trailing dot that Windows drops on extraction, every message is keyed by a BLAKE2b content hash (\texttt{doc\_id}) over sender, date, subject, and body rather than file path.
+
+Cleaning (\texttt{orgmemory.ingest.build\_clean}) decodes undeclared quoted-printable text, strips Outlook/Lotus Notes quoted replies, attribution headers (\emph{``X wrote:''}), legal disclaimers, and trailing contact blocks into a separate \texttt{removed} field (preserving quotes for thread linking while preventing $M_1$ from learning a ``quoted-question'' shortcut), and rewrites 12 owner address aliases to canonical \texttt{first.last@} forms verified against each owner's sent folders. We ignore 4,864 Lotus Notes copies in the shared \texttt{scott-s} folders (dropping 376 messages unique to them) and apply ordered drop rules: non-e-mail folders (\texttt{calendar}, \texttt{contacts}, \texttt{tasks}: 5,195), private/personnel folders (1,821), dates outside 1997--2002 (162), mass mail with $>50$ recipients (2,730), auto-notifications (2,587), and empty-after-cleaning bodies (9,855). Identical sender--subject--body copies arriving within 26 hours due to time-zone offsets or multi-list broadcasts (2,437 messages) are merged, storing merged IDs in \texttt{aliases}. The resulting corpus comprises \textbf{111,539} messages (1997-01-01 to 2002-06-25; 14.1M own-text words, median 31 words/message; 65,238 with stripped quote/footer text; Table~\ref{tab:corpus-funnel}).
+
+\begin{table}[t]
+\centering
+\caption{Enron 30-mailbox cleaning, thread, and split summary.}
+\label{tab:corpus-funnel}
+\begin{tabular}{lr}
+\hline
+Stage / Quantity & Count \\
+\hline
+Files read (30 mailboxes) & 295,419 \\
+Exact \texttt{doc\_id} duplicates removed & 154,229 \\
+Shared \texttt{scott-s} Notes-only dropped & 376 \\
+Dropped (non-mail, private, date, mass, auto, empty) & 22,350 \\
+Same-text copies merged ($\le 26$\,h) & 2,437 \\
+\textbf{Kept clean messages} & \textbf{111,539} \\
+\hline
+Quote-match / subject-fallback reply links & 18,882 / 2,005 \\
+Threads / groups & 89,824 / 68,578 \\
+Near-duplicate clusters ($|\text{cluster}| > 1$ docs) & 1,225 (3,713 docs) \\
+Merged split units (flagged) & 67,327 (1,262) \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Threads, Groups, and Change Candidates}
+
+The CMU corpus lacks \texttt{In-Reply-To} and \texttt{References} headers. We rebuild reply links deterministically: (1)~\emph{quote matching} compares the first quoted block in \texttt{removed} against the first 300 normalised characters of earlier messages (matching subject when present, and restricting $<40$-character parents to named authors within 14 days), yielding 18,882 links (30/30 = 100\% precision in our round-5 random spot-check); (2)~\emph{subject fallback} links unquoted \texttt{RE:} replies back to the parent's sender within 14 days (2,005 links; 18/20 decidable = 100\% in round-5); and (3)~\emph{absent-parent grouping} joins 1,549 replies quoting 721 external messages. Connected components form 89,824 threads, and threads sharing a non-generic normalised subject and at least one participant form \textbf{68,578 groups}.
+
+Crucially, groups do not isolate all versions of a decision: across 30 hand-verified changed decisions examined during exploration, all versions shared a group in only 4 cases (and a thread in 1), because updates commonly arrive under new subjects. However, an earlier version appeared among the later message's top-10 TF-IDF content neighbours within 18 months in 20/30 cases. To surface ``decision changed'' items for human annotation without generating any data, \texttt{orgmemory.ingest.changes} filters 1,108,534 neighbour pairs (excluding newsletters, $\ge 8$-week recurring reports, and $<15$-word messages) for a newly introduced change cue within the first 1,500 characters and cosine $\ge 0.3$ (or $\ge 0.2$ with a changed date, dollar amount, or percentage). This yields \textbf{1,378 change announcements} (356 with a changed value) across 1,273 flagged groups (1.9\% of groups). In random spot-checks, 31/50 (62\%, 95\% CI 48--74\%) announce a real change (rising to 25/30 = 83\% when a changed value is present), and 10/31 (32\%, CI 19--50\%) have their earlier version inside the 30 mailboxes.
+
+\subsection{Stratified Group Split and Leakage Guard}
+
+Because forwarded or re-sent copies cross group boundaries, we merge groups linked by near-duplicate content-neighbour pairs (cosine $\ge 0.9$, $\ge 30$ words; 7,412 pairs) into \textbf{67,327 split units}. Units are stratified by the unlabelled change-candidate flag (seed 42, cut by message count): flagged units go \textbf{30/15/55} to \texttt{train}/\texttt{val}/\texttt{test} and unflagged units go \textbf{80/10/10} (Table~\ref{tab:splits}). Oversampling flagged units raises the simulated probability of obtaining 100 test and 20 dev changed questions from 0.65/0.81 (under 50/10/40) to 0.92/0.96, at a cost of 247 train quote links (1.7\%). While the retrieval index holds all 111,539 messages (fixed-corpus, held-out-queries protocol as in BEIR), training labels come strictly from \texttt{train} units, dev questions from \texttt{val} units, and test questions from \texttt{test} units. Once dev and test sets freeze, \texttt{split.guard} removes every cited message, its thread, group, content neighbours, and near-duplicate clusters from all training labels (\texttt{[TBD from results/enron\_stats/guard\_counts.json]}).
+
+\begin{table}[t]
+\centering
+\caption{Stratified split counts across Enron units (\texttt{splits/enron\_groups.csv.gz}).}
+\label{tab:splits}
+\begin{tabular}{lrrrrr}
+\hline
+Split & Units & Groups & Messages & Share & Announcements \\
+\hline
+\texttt{train} & 53,049 & 53,950 & 87,153 & 78.1\% & 429 \\
+\texttt{val}   &  6,750 &  6,936 & 11,363 & 10.2\% & 188 \\
+\texttt{test}  &  7,528 &  7,692 & 13,023 & 11.7\% & 761 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Departments, Visibility, and Personas}
+
+Each of the 30 mailboxes is mapped in \texttt{configs/org.yaml} to one of six evidence-backed departments (\texttt{legal}: 11 mailboxes / 49,149 messages [44.1\%]; \texttt{trading}: 7 / 18,698 [16.8\%]; \texttt{government\_affairs}: 2 / 15,816 [14.2\%]; \texttt{risk\_operations\_research}: 4 / 14,855 [13.3\%]; \texttt{executive}: 4 / 10,074 [9.0\%]; \texttt{pipelines}: 2 / 4,024 [3.6\%]; 926 messages appear in two departments), each verified by $\ge 2$ verbatim corpus quotes (\texttt{check\_departments.py}). Under our default-deny policy, Enron e-mail carries \texttt{visibility=private}: an \texttt{employee} reads only messages they participated in (plus department-visible meetings and company-visible documents), a \texttt{head} reads all messages of their department(s), and an \texttt{executive} reads everything. Eight demo personas in \texttt{configs/org.yaml} span all three role levels and six departments, backed by canonical corpus addresses for ACL evaluation and fictionalised aliases for the UI and paper.
+
+\subsection{Evaluation Question Sets and Training Labels ($L_1$--$L_4$)}
+
+Before model training and blind to system outputs, the four team members author balanced English evaluation sets across departments: \textbf{50 dev} questions (20 \texttt{standard}, 20 \texttt{changed}, 10 \texttt{unanswerable}) from \texttt{val} units, \textbf{250 test} questions (110 \texttt{standard}, 100 \texttt{changed}, 40 \texttt{unanswerable}) from \texttt{test} units, and \textbf{40 access traps} (10 per member, pairing a restricted persona against confidential target mail). Each \texttt{EvalItem} records the question, UTC reference window, intent (\texttt{as\_of}, \texttt{current}, \texttt{history}), and all decision versions with their \texttt{doc\_id} and UTC timestamp; \texttt{gold()}, \texttt{stale\_ids()}, and \texttt{future\_ids()} are derived deterministically. Unanswerable items cover both absent topics and \texttt{as\_of} queries dated prior to the first version. To measure annotation reliability, 60 items (15 per reviewer in a blind ring) are independently labelled without gold answers, yielding Cohen's $\kappa = \texttt{[TBD]}$ on \texttt{changed} and \texttt{[TBD]}\% exact agreement on \texttt{gold()} \texttt{doc\_id}.
+
+Training supervision ($L_1$--$L_4$) uses real text exclusively from post-guard \texttt{train} units:
+\begin{itemize}
+  \item \textbf{$L_1$ (Question$\rightarrow$Reply):} question sentences from parent messages paired with quote-linked, quote-stripped replies ($\ge 10$ tokens, sender among parent recipients), with up to 50 BM25 hard negatives strictly from other groups and outside content neighbours/near-duplicates (\texttt{[TBD]} train pairs; 200 pairs hand-checked at \texttt{[TBD]}\% precision).
+  \item \textbf{$L_2$ (Subject$\rightarrow$Body):} non-generic normalised subjects paired with cleaned bodies ($\ge 15$ tokens), capped to $|L_1|$ (\texttt{[TBD]} pairs; $L_1 + L_2 = \texttt{[TBD]} \ge 10{,}000$).
+  \item \textbf{$L_3$ (QMSum):} queries paired with transcript chunks ($\le 256$ tokens, stride 32) overlapping \texttt{relevant\_text\_span} against other chunks of the same meeting on official \texttt{train}/\texttt{val} splits (\texttt{[TBD]} pairs).
+  \item \textbf{$L_4$ (Temporal triples for \texttt{m2\_time}):} $L_1$ queries with 7-day reference windows $[\text{question date}, +7\,\text{d}]$ paired with the valid reply inside the window and same-group \texttt{stale} (before) / \texttt{future} (after) negatives formatted with word-bucket time tags (\texttt{[TBD]} triples).
+\end{itemize}
