@@ -35,10 +35,10 @@ ids:
   doc_id: content_hash       # EnronMessage.doc_id; never a file path (Windows drops the trailing ".")
 
 split:
-  unit: group                # thread + same non-generic subject: versions of one decision stay together
+  unit: near_duplicate_groups  # groups joined by a near-duplicate message (cos >= 0.9, >= 30 words)
   stratify_by: change_candidate   # miner flag, computed before the split from unlabelled text
   strata:                    # train / val / test; dev questions from val, test questions from test
-    change_candidate: {train: 0.5, val: 0.1, test: 0.4}
+    change_candidate: {train: 0.3, val: 0.15, test: 0.55}   # ~1 in 3 real changes has its earlier version in the corpus
     other: {train: 0.8, val: 0.1, test: 0.1}
 
 chunking:
