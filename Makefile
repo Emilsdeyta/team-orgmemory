@@ -5,7 +5,7 @@ ENRON_CSV ?=
 TOP_N ?= 30
 ENRON_TAR ?= data/raw/enron/enron_mail_20150507.tar.gz
 
-.PHONY: setup data stats interim threads changes split test lint dev api docker reproduce
+.PHONY: setup data stats interim clean-data threads changes split messages test lint dev api docker reproduce
 
 setup:            ## install pinned dependencies + this package
 	$(PY) -m pip install -r requirements-dev.txt
@@ -20,6 +20,8 @@ stats:            ## count Enron, pick the TOP_N most active mailboxes -> result
 interim:          ## clean + deduplicate the selected mailboxes -> data/interim/clean.parquet
 	$(PY) -m orgmemory.ingest.build_clean $(if $(wildcard $(ENRON_DIR)),--maildir $(ENRON_DIR),--tar $(ENRON_TAR))
 
+clean-data: interim  ## alias used in docs/WORKPLAN.md
+
 threads:          ## reply links, threads and groups -> data/interim/threads.parquet
 	$(PY) -m orgmemory.ingest.threads
 
@@ -28,6 +30,9 @@ changes:          ## change candidates and the per-group flag for the split -> d
 
 split:            ## frozen train/val/test split by unit -> splits/enron_groups.csv.gz (+ .sha256)
 	$(PY) -m orgmemory.ingest.split
+
+messages:         ## build messages.jsonl with threads, splits and access metadata (#1, #32)
+	$(PY) -m orgmemory.ingest.build_messages
 
 test:
 	$(PY) -m pytest -q
