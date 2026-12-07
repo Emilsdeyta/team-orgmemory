@@ -488,7 +488,10 @@ def evaluate_pipeline_on_items(
                         "qtype": item.qtype,
                         "intent": item.intent,
                         "question": item.question,
-                        "window": {"start": item.window.start.isoformat(), "end": item.window.end.isoformat()},
+                        "window": {
+                            "start": item.window.start.isoformat(),
+                            "end": item.window.end.isoformat(),
+                        },
                         "gold_doc_id": item.gold(),
                         "stale_ids": sorted(item.stale_ids()),
                         "future_ids": sorted(item.future_ids()),
