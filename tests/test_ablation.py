@@ -13,6 +13,7 @@ from orgmemory.eval.ablation import (
     QuestionOutcome,
     check_readiness,
     discover_row_configs,
+    evaluate_pipeline_on_items,
     judge_hypotheses,
     mcnemar_test,
     paired_bootstrap,
@@ -257,3 +258,54 @@ def test_run_ablation_end_to_end_and_single_run_lock(tmp_path: Path):
     # CLI requires --once in test mode
     with pytest.raises(SystemExit):
         ablation_main(["--mode", "test"])
+
+
+def test_evaluate_pipeline_uses_rerank_ranking_not_resolver_timeline(pipe, personas):
+    orig_reranker = pipe.reranker
+
+    class _StubRetriever:
+        def retrieve(self, plan, readable, k):
+            return [
+                Candidate("toy-01", "toy-01:0", utc(2000, 3, 6), "g1", scores={"s": 0.9}),
+                Candidate("toy-02", "toy-02:0", utc(2000, 6, 15), "g1", scores={"s": 0.7}),
+                Candidate("toy-03", "toy-03:0", utc(2000, 5, 2), "g2", scores={"s": 0.5}),
+            ]
+
+    pipe.retriever = _StubRetriever()
+    now_win = TimeWindow(utc(2000, 12, 31, 0), utc(2000, 12, 31, 0))
+    item = EvalItem(
+        "Q-RANK",
+        "val",
+        "standard",
+        "What litigation reserve was set?",
+        now_win,
+        "current",
+        (Version("toy-03", utc(2000, 5, 2)),),
+    )
+
+    preds: list[dict] = []
+    outcomes, _ = evaluate_pipeline_on_items(
+        pipe,
+        [item],
+        principal=personas["ceo"],
+        predictions_out=preds,
+    )
+    assert pipe.reranker is orig_reranker
+    assert outcomes[0].recall_at_1 == 0.0
+    assert outcomes[0].recall_at_5 == 100.0
+    assert outcomes[0].mrr_at_10 == pytest.approx(100.0 / 3.0)
+    assert preds[0]["ranked_doc_ids"] == ["toy-01", "toy-02", "toy-03"]
+
+    # Even if abstain_min_score causes found=False, retrieval Recall/MRR still reflect ranked candidates
+    pipe.abstain_min_score = 10.0
+    preds_abstain: list[dict] = []
+    outcomes_abstain, _ = evaluate_pipeline_on_items(
+        pipe,
+        [item],
+        principal=personas["ceo"],
+        predictions_out=preds_abstain,
+    )
+    assert outcomes_abstain[0].found is False
+    assert outcomes_abstain[0].recall_at_5 == 100.0
+    assert outcomes_abstain[0].mrr_at_10 == pytest.approx(100.0 / 3.0)
+    assert preds_abstain[0]["ranked_doc_ids"] == ["toy-01", "toy-02", "toy-03"]
