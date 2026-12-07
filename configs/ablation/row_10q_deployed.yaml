@@ -1,0 +1,22 @@
+ablation:
+  row: "10q"
+  role: "deployed system"
+  description: "Row 10 deployed with ONNX int8 (M1/M2) and GGUF Q4_K_M (M3)"
+  quantized: true
+
+pipeline:
+  planner: calendar
+  retriever: hybrid
+  expander: graph
+  reranker: m2_time
+  resolver: temporal
+  answerer: m3
+
+retrieval:
+  dense: artifacts/current/models/m1.onnx
+
+rerank:
+  model: artifacts/current/models/m2.onnx
+
+answer:
+  model: artifacts/current/models/m3.gguf
