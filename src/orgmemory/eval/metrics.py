@@ -167,6 +167,8 @@ def aggregate_outcomes(
     una = [o for o in outcomes if o.qtype == "unanswerable"]
     chg_as_of = [o for o in chg if o.intent == "as_of"]
 
+    # Change flag over changed + standard questions (ARCHITECTURE §7.2); unanswerable ones are scored
+    # by the abstention metrics instead.
     tp = sum(o.pred_changed and o.gold_changed for o in ans)
     fp = sum(o.pred_changed and not o.gold_changed for o in ans)
     fn = sum((not o.pred_changed) and o.gold_changed for o in ans)
@@ -178,6 +180,11 @@ def aggregate_outcomes(
     false_refusal = 100.0 * sum(not o.found for o in ans) / len(ans) if ans else float("nan")
     correct_abstain = sum(o.found == (o.qtype != "unanswerable") for o in outcomes)
     refusal_acc = 100.0 * correct_abstain / len(outcomes) if outcomes else float("nan")
+
+    # Stale@1 counts a refusal as "not stale", so a system that refuses more looks better on it.
+    # Report the answer rate on changed questions and Stale@1 among the answered ones next to it.
+    chg_answered = [o for o in chg if o.found]
+    changed_answer_rate = 100.0 * len(chg_answered) / len(chg) if chg else float("nan")
 
     latencies = [o.retrieval_ms for o in outcomes]
     p95_ms = float(np.percentile(latencies, 95)) if latencies else 0.0
@@ -191,6 +198,8 @@ def aggregate_outcomes(
         "ta_at_1": _mean([o.ta_at_1 for o in chg if o.ta_at_1 is not None]),
         "stale_at_1": _mean([o.stale_at_1 for o in chg if o.stale_at_1 is not None]),
         "future_at_1": _mean([o.future_at_1 for o in chg_as_of if o.future_at_1 is not None]),
+        "changed_answer_rate": changed_answer_rate,
+        "stale_at_1_answered": _mean([o.stale_at_1 for o in chg_answered if o.stale_at_1 is not None]),
         "change_flag_precision": cf_prec,
         "change_flag_recall": cf_rec,
         "change_flag_f1": cf_f1,
