@@ -5,7 +5,7 @@ ENRON_CSV ?=
 TOP_N ?= 30
 ENRON_TAR ?= data/raw/enron/enron_mail_20150507.tar.gz
 
-.PHONY: setup data stats interim clean-data threads changes split messages test lint dev api docker reproduce
+.PHONY: setup data stats interim clean-data threads changes split messages guard labels test lint dev api docker reproduce
 
 setup:            ## install pinned dependencies + this package
 	$(PY) -m pip install -r requirements-dev.txt
@@ -33,6 +33,12 @@ split:            ## frozen train/val/test split by unit -> splits/enron_groups.
 
 messages:         ## build messages.jsonl with threads, splits and access metadata (#1, #32)
 	$(PY) -m orgmemory.ingest.build_messages
+
+guard:            ## run leakage guard on frozen dev/test/trap questions -> results/enron_stats/guard_counts.json
+	$(PY) -m orgmemory.ingest.run_guard --update-data-md
+
+labels:           ## build train/val L1-L4 labels with guard enforcement -> data/labels/
+	$(PY) -m orgmemory.labels.build_labels
 
 test:
 	$(PY) -m pytest -q
