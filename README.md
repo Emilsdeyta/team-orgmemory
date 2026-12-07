@@ -2,11 +2,14 @@
 
 [![ci](https://github.com/Emilsdeyta/team-orgmemory/actions/workflows/ci.yml/badge.svg)](https://github.com/Emilsdeyta/team-orgmemory/actions/workflows/ci.yml)
 
-**Time-aware organisational memory.** A manager asks a question on their phone and gets a short
-answer built only from the organisation's e-mail, meetings and documents, with a source on every
-sentence and outdated decisions told apart from current ones.
+**Time-aware organisational memory.** Anyone in the organisation (executive, department head or
+employee) asks a question on their phone and gets a short answer built only from the e-mail, meetings
+and documents they may read, with a source on every sentence and outdated decisions told apart from
+current ones.
 
 DLE-AI-202 Deep Learning final project · Track 3 (Industry Product) · AI Academy, Cohort II 2026
+
+**Project plan** (goal, scope, timeline, risks): [docs/PLAN.md](docs/PLAN.md).
 
 ## The problem
 

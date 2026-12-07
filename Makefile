@@ -3,8 +3,9 @@ PY ?= python
 ENRON_DIR ?= data/raw/enron/maildir
 ENRON_CSV ?=
 TOP_N ?= 30
+ENRON_TAR ?= data/raw/enron/enron_mail_20150507.tar.gz
 
-.PHONY: setup data stats test lint dev api docker reproduce
+.PHONY: setup data stats interim threads changes split test lint dev api docker reproduce
 
 setup:            ## install pinned dependencies + this package
 	$(PY) -m pip install -r requirements-dev.txt
@@ -15,6 +16,18 @@ data:             ## download and extract the CMU Enron corpus into data/raw/enr
 
 stats:            ## count Enron, pick the TOP_N most active mailboxes -> results/enron_stats
 	$(PY) -m orgmemory.ingest.enron_stats $(if $(ENRON_CSV),--csv $(ENRON_CSV),--maildir $(ENRON_DIR)) --top $(TOP_N) --out results/enron_stats
+
+interim:          ## clean + deduplicate the selected mailboxes -> data/interim/clean.parquet
+	$(PY) -m orgmemory.ingest.build_clean $(if $(wildcard $(ENRON_DIR)),--maildir $(ENRON_DIR),--tar $(ENRON_TAR))
+
+threads:          ## reply links, threads and groups -> data/interim/threads.parquet
+	$(PY) -m orgmemory.ingest.threads
+
+changes:          ## change candidates and the per-group flag for the split -> data/interim/change_candidates.parquet
+	$(PY) -m orgmemory.ingest.changes
+
+split:            ## frozen train/val/test split by unit -> splits/enron_groups.csv.gz (+ .sha256)
+	$(PY) -m orgmemory.ingest.split
 
 test:
 	$(PY) -m pytest -q

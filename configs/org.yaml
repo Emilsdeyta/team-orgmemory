@@ -1,10 +1,49 @@
-# Who may read what in the Enron tenant (docs/ARCHITECTURE.md §4.1). Filled in by the Data role.
+# Who may read what in the Enron tenant (docs/ARCHITECTURE.md §4.1).
 #
 # departments: every selected mailbox (results/enron_stats/selected_users.txt) -> one department.
-#   Cite the source of the mapping in DATA.md (e.g. the employee list of the ISI release of the corpus,
-#   or the X-Folder names). A mailbox without a department gets none: its mail stays private.
+#   Source: the corpus itself. Each mapping rests on at least two verbatim quotes from different
+#   messages (signatures, the person's own statements, organisational announcements), listed with
+#   their doc_ids in results/enron_stats/departments.json; method and limits in DATA.md.
+#   One department per mailbox for the whole period; role changes are recorded there, not modelled.
+#   A mailbox without a department gets none: its mail stays private (default deny).
 # personas: demo identities with aliases, never real names, one per role level.
 
-departments: {}            # e.g.  <mailbox>: <department>
+departments:
+  # legal: ENA / Enron Wholesale Services Legal Department
+  mann-k: legal
+  shackleton-s: legal
+  jones-t: legal
+  taylor-m: legal
+  perlingiere-d: legal
+  nemec-g: legal
+  sanders-r: legal
+  sager-e: legal
+  stclair-c: legal
+  cash-m: legal
+  haedicke-m: legal
+  # trading: gas and power trading desks and deal control
+  arnold-j: trading
+  bass-e: trading
+  germany-c: trading
+  lenhart-m: trading
+  scott-s: trading            # 2001-2002 Outlook folders only; see DATA.md
+  dorland-c: trading
+  symes-k: trading
+  # risk_operations_research: energy operations, risk management, research group
+  beck-s: risk_operations_research
+  love-p: risk_operations_research
+  giron-d: risk_operations_research
+  kaminski-v: risk_operations_research
+  # executive: offices of the chair of the business units, corporate chief of staff
+  kitchen-l: executive
+  lavorato-j: executive
+  shankman-j: executive
+  kean-s: executive
+  # government_affairs: government and regulatory affairs
+  dasovich-j: government_affairs
+  steffes-j: government_affairs
+  # pipelines: Enron Transportation Services (Transwestern, Northern Natural Gas)
+  fossum-d: pipelines
+  watson-k: pipelines
 
 personas: {}               # e.g.  ceo: {user_id: <address>, role: executive}

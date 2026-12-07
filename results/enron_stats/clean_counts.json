@@ -1,0 +1,36 @@
+{
+  "mailboxes": 30,
+  "files_read": 295419,
+  "unique_messages_all": 136702,
+  "shared_folder_copies_ignored": 4864,
+  "unique_messages": 136326,
+  "duplicate_copies": 154229,
+  "dropped_shared_mailbox_only": 376,
+  "dropped": {
+    "auto_notification": 2587,
+    "date_outside_1997_2002": 162,
+    "empty_after_cleaning": 9855,
+    "more_than_50_recipients": 2730,
+    "not_email_calendar_or_contacts": 5195,
+    "private_or_personnel_folder": 1821
+  },
+  "same_text_copies_merged": 2437,
+  "kept": 111539,
+  "kept_with_removed_text": 65238,
+  "kept_per_year": {
+    "1997": 3,
+    "1998": 74,
+    "1999": 3649,
+    "2000": 38820,
+    "2001": 61359,
+    "2002": 7634
+  },
+  "own_text_words": 14128231,
+  "own_text_words_median": 31,
+  "date_range": [
+    "1997-01-01",
+    "2002-06-25"
+  ],
+  "owner_aliases_rewritten": 12,
+  "seconds": 436
+}

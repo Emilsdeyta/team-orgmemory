@@ -37,7 +37,7 @@ class Message:
     subject: str
     body: str  # quoted replies, signatures and disclaimers removed
     thread_id: str  # reconstructed reply chain
-    group_id: str  # threads sharing a non-generic subject: the split unit and the scope of "versions"
+    group_id: str  # threads sharing a non-generic subject; joined by near copies into the split unit
     split: Split
     participants: frozenset[str]  # sender and recipients (e-mail addresses)
     departments: frozenset[str]  # departments the item belongs to (from the mailboxes that hold it)

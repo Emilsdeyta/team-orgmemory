@@ -3,5 +3,10 @@
 # ML stack (torch, transformers, sentence-transformers, peft, faiss-cpu, rank-bm25, networkx, ...)
 # is added by the module owners when they start; pin the versions you actually trained with.
 pyyaml==6.0.4
+numpy==1.26.4
+pandas==2.2.2
+pyarrow==15.0.2
+scikit-learn==1.4.2
+scipy==1.13.1
 fastapi==0.165.0
 uvicorn==0.55.0
