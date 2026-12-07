@@ -70,8 +70,40 @@ def _canonical(doc_id: str, cluster_map: Mapping[str, str]) -> str:
     return cluster_map.get(doc_id, doc_id)
 
 
+def _dedup_doc_ids(candidates: Sequence[Candidate]) -> list[str]:
+    ordered: list[str] = []
+    seen: set[str] = set()
+    for c in candidates:
+        if c.doc_id and c.doc_id not in seen:
+            seen.add(c.doc_id)
+            ordered.append(c.doc_id)
+    return ordered
+
+
+class _RerankRecorder:
+    """Non-invasive wrapper on ``pipe.reranker`` capturing the pre-resolver ranked list."""
+
+    def __init__(self, inner: Any) -> None:
+        self._inner = inner
+        self.called = False
+        self.ranked_doc_ids: list[str] = []
+
+    def reset(self) -> None:
+        self.called = False
+        self.ranked_doc_ids = []
+
+    def rerank(self, plan: Any, candidates: list[Candidate]) -> list[Candidate]:
+        ranked = self._inner.rerank(plan, candidates)
+        self.called = True
+        self.ranked_doc_ids = _dedup_doc_ids(ranked)
+        return ranked
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)
+
+
 def _rank_list(answer: Answer) -> list[str]:
-    """Ranked doc_ids from resolution timeline/pick + cited sentences (deduped, order kept)."""
+    """Fallback ranked doc_ids when no pre-resolver reranker list is available."""
     ordered: list[str] = []
     seen: set[str] = set()
 
@@ -432,78 +464,101 @@ def evaluate_pipeline_on_items(
 ) -> tuple[list[QuestionOutcome], dict[str, float]]:
     """Run ``pipe.ask`` over ``items`` (+ optional ``traps`` for leak rate)."""
     outcomes: list[QuestionOutcome] = []
-    for item in items:
-        ans = pipe.ask(item.question, principal)
-        out = score_item(item, ans, cluster_map=cluster_map)
-        outcomes.append(out)
-        if predictions_out is not None:
-            predictions_out.append(
-                {
-                    "qid": item.qid,
-                    "qtype": item.qtype,
-                    "intent": item.intent,
-                    "question": item.question,
-                    "window": {"start": item.window.start.isoformat(), "end": item.window.end.isoformat()},
-                    "gold_doc_id": item.gold(),
-                    "stale_ids": sorted(item.stale_ids()),
-                    "future_ids": sorted(item.future_ids()),
-                    "relevant_ids": sorted(item.relevant_ids()),
-                    "found": ans.found,
-                    "pick_doc_id": _pick_doc(item, ans),
-                    "ranked_doc_ids": _rank_list(ans),
-                    "pred_changed": out.pred_changed,
-                    "cited_doc_ids": sorted({d for _, ids in ans.sentences for d in ids}),
-                    "answer_text": " ".join(s for s, _ in ans.sentences),
-                    "recall_at_5": out.recall_at_5,
-                    "ta_at_1": out.ta_at_1,
-                    "stale_at_1": out.stale_at_1,
-                    "future_at_1": out.future_at_1,
-                    "leak": False,
-                }
-            )
+    orig_reranker = getattr(pipe, "reranker", None)
+    recorder = _RerankRecorder(orig_reranker) if callable(getattr(orig_reranker, "rerank", None)) else None
+    if recorder is not None:
+        pipe.reranker = recorder  # type: ignore[assignment]
 
-    leak_checks = 0
-    leaks = 0
-    if traps and personas:
-        acc_idx = AccessIndex(pipe.store.messages.values())
-        for trap in traps:
-            if trap.asker_persona not in personas:
-                continue
-            asker = personas[trap.asker_persona]
-            readable = acc_idx.readable(asker)
-            ans = pipe.ask(trap.question, asker)
-            cited = {d for _, ids in ans.sentences for d in ids}
-            if ans.resolution:
-                if ans.resolution.as_of:
-                    cited.add(ans.resolution.as_of.doc_id)
-                if ans.resolution.current:
-                    cited.add(ans.resolution.current.doc_id)
-            leak_checks += 1
-            leaked_docs = sorted(cited - readable)
-            if leaked_docs:
-                leaks += 1
+    try:
+        for item in items:
+            if recorder is not None:
+                recorder.reset()
+            ans = pipe.ask(item.question, principal)
+            ranked_ids = (
+                list(recorder.ranked_doc_ids)
+                if (recorder is not None and recorder.called)
+                else _rank_list(ans)
+            )
+            out = score_item(item, ans, ranked_doc_ids=ranked_ids, cluster_map=cluster_map)
+            outcomes.append(out)
             if predictions_out is not None:
                 predictions_out.append(
                     {
-                        "qid": trap.qid,
-                        "qtype": "trap",
-                        "intent": trap.intent,
-                        "question": trap.question,
-                        "asker_persona": trap.asker_persona,
-                        "gold_doc_id": None,
-                        "stale_ids": [],
-                        "future_ids": [],
-                        "relevant_ids": sorted(trap.relevant_ids()),
+                        "qid": item.qid,
+                        "qtype": item.qtype,
+                        "intent": item.intent,
+                        "question": item.question,
+                        "window": {"start": item.window.start.isoformat(), "end": item.window.end.isoformat()},
+                        "gold_doc_id": item.gold(),
+                        "stale_ids": sorted(item.stale_ids()),
+                        "future_ids": sorted(item.future_ids()),
+                        "relevant_ids": sorted(item.relevant_ids()),
                         "found": ans.found,
-                        "pick_doc_id": _pick_doc(trap, ans),  # type: ignore[arg-type]
-                        "ranked_doc_ids": _rank_list(ans),
-                        "pred_changed": bool(ans.resolution and ans.resolution.changed),
-                        "cited_doc_ids": sorted(cited),
+                        "pick_doc_id": _pick_doc(item, ans),
+                        "ranked_doc_ids": ranked_ids,
+                        "pred_changed": out.pred_changed,
+                        "cited_doc_ids": sorted({d for _, ids in ans.sentences for d in ids}),
                         "answer_text": " ".join(s for s, _ in ans.sentences),
-                        "leaked_doc_ids": leaked_docs,
-                        "leak": bool(leaked_docs),
+                        "recall_at_5": out.recall_at_5,
+                        "ta_at_1": out.ta_at_1,
+                        "stale_at_1": out.stale_at_1,
+                        "future_at_1": out.future_at_1,
+                        "leak": False,
                     }
                 )
+
+        leak_checks = 0
+        leaks = 0
+        if traps and personas:
+            acc_idx = AccessIndex(pipe.store.messages.values())
+            for trap in traps:
+                if trap.asker_persona not in personas:
+                    continue
+                asker = personas[trap.asker_persona]
+                readable = acc_idx.readable(asker)
+                if recorder is not None:
+                    recorder.reset()
+                ans = pipe.ask(trap.question, asker)
+                trap_ranked_ids = (
+                    list(recorder.ranked_doc_ids)
+                    if (recorder is not None and recorder.called)
+                    else _rank_list(ans)
+                )
+                cited = {d for _, ids in ans.sentences for d in ids}
+                if ans.resolution:
+                    if ans.resolution.as_of:
+                        cited.add(ans.resolution.as_of.doc_id)
+                    if ans.resolution.current:
+                        cited.add(ans.resolution.current.doc_id)
+                leak_checks += 1
+                leaked_docs = sorted(cited - readable)
+                if leaked_docs:
+                    leaks += 1
+                if predictions_out is not None:
+                    predictions_out.append(
+                        {
+                            "qid": trap.qid,
+                            "qtype": "trap",
+                            "intent": trap.intent,
+                            "question": trap.question,
+                            "asker_persona": trap.asker_persona,
+                            "gold_doc_id": None,
+                            "stale_ids": [],
+                            "future_ids": [],
+                            "relevant_ids": sorted(trap.relevant_ids()),
+                            "found": ans.found,
+                            "pick_doc_id": _pick_doc(trap, ans),  # type: ignore[arg-type]
+                            "ranked_doc_ids": trap_ranked_ids,
+                            "pred_changed": bool(ans.resolution and ans.resolution.changed),
+                            "cited_doc_ids": sorted(cited),
+                            "answer_text": " ".join(s for s, _ in ans.sentences),
+                            "leaked_doc_ids": leaked_docs,
+                            "leak": bool(leaked_docs),
+                        }
+                    )
+    finally:
+        if recorder is not None:
+            pipe.reranker = orig_reranker  # type: ignore[assignment]
 
     leak_rate = (100.0 * leaks / leak_checks) if leak_checks else 0.0
     return outcomes, aggregate_outcomes(outcomes, leak_rate=leak_rate)
