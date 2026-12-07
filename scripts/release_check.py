@@ -37,10 +37,9 @@ def check_split_integrity(root: Path = ROOT) -> dict[str, Any]:
 
 
 def _has_number(text: str, value: int) -> bool:
-    plain = str(value)
-    comma = f"{value:,}"
-    space = f"{value:,}".replace(",", " ")
-    return any(tok in text for tok in (plain, comma, space))
+    variants = (str(value), f"{value:,}", f"{value:,}".replace(",", " "))
+    pat = "|".join(re.escape(v) for v in variants)
+    return re.search(rf"(?<![\d,.])(?:{pat})(?![\d]|,\d|\.\d)", text) is not None
 
 
 def check_document_consistency(root: Path = ROOT) -> dict[str, Any]:

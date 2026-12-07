@@ -25,4 +25,4 @@
 - **#10 (Question Sets):** Implemented candidate extraction (`src/orgmemory/labels/candidates.py`) strictly from `val`/`test` units and blind 15-item cross-annotation + Cohen's κ tooling (`src/orgmemory/labels/cross_annotate.py`, `tests/test_candidates_and_cross_annotate.py`). Authored share (`75` dev/test questions + `10` traps + `15` blind cross-labels on Qəşəm's set): *[Pending local interim Enron tables & human annotation]*.
 - **#27 (IEEE Paper):** Drafted **Introduction** (`report/sections/01_intro.tex`) and **Data** (`report/sections/02_data.tex`) strictly from verified `DATA.md` and `results/enron_stats/*.json` figures; final `[TBD]` runtime counts (`guard`, `L1–L4`, κ) to be filled after `#10`/`#11`.
 - **#28 (Slides):** Drafted 4 Problem & Data slides with figure/table specifications (`presentation/slides_eldar_problem_data.md`).
-- **Verification:** Added 32 new unit tests across 7 test modules; full suite passes locally (`python -m pytest -q`: **175 passed**).
+- **Verification:** Added 36 new unit tests across 9 test modules; full suite passes locally (`python -m pytest -q`: **179 passed**).
