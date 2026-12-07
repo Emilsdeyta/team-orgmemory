@@ -1,0 +1,12 @@
+ablation:
+  row: "1"
+  role: "B0"
+  description: "BM25 baseline only"
+
+pipeline:
+  planner: calendar
+  retriever: bm25s
+  expander: none
+  reranker: none
+  resolver: top1
+  answerer: m3

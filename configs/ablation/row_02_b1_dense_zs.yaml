@@ -1,0 +1,15 @@
+ablation:
+  row: "2"
+  role: "B1"
+  description: "Zero-shot dense baseline (bge-base-en-v1.5)"
+
+pipeline:
+  planner: calendar
+  retriever: dense
+  expander: none
+  reranker: none
+  resolver: top1
+  answerer: m3
+
+retrieval:
+  dense: BAAI/bge-base-en-v1.5
