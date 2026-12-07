@@ -5,7 +5,9 @@ tests/test_contracts.py; these tests cover what is specific to each baseline.
 """
 
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from orgmemory import registry
@@ -99,7 +101,6 @@ def _message(doc_id: str) -> Message:
 
 
 def test_message_score_is_its_best_chunk():
-    import numpy as np
 
     store = Store(
         [_message("m1"), _message("m2")],
@@ -111,3 +112,77 @@ def test_message_score_is_its_best_chunk():
     # m1 unreadable: its 0.9 chunk must not count, so m2 is the only result.
     out = index.top_messages(np.array([0.2, 0.9, 0.5]), frozenset({"m2"}), 2, "s")
     assert [c.doc_id for c in out] == ["m2"]
+
+
+# ----------------------------------------------------------------- FAISS dense search
+
+
+class FixedEncoder:
+    """Returns preset unit vectors, so FAISS results can be compared with a brute-force ranking."""
+
+    name = "fixed-test-encoder"
+
+    def __init__(self, corpus: np.ndarray, query: np.ndarray) -> None:
+        self.corpus, self.query, self.corpus_calls = corpus, query, 0
+
+    def encode_corpus(self, texts):
+        self.corpus_calls += 1
+        return self.corpus[: len(texts)]
+
+    def encode_query(self, text):
+        return self.query
+
+
+def _random_store(n_docs: int, chunks_per_doc: int, dim: int, seed: int = 0):
+
+    rng = np.random.default_rng(seed)
+    docs = [f"m{i:03d}" for i in range(n_docs)]
+    chunks = [Chunk(f"{d}:{j}", d, f"text {d} {j}") for d in docs for j in range(chunks_per_doc)]
+    vecs = rng.normal(size=(len(chunks), dim)).astype("float32")
+    vecs /= np.linalg.norm(vecs, axis=1, keepdims=True)
+    query = rng.normal(size=dim).astype("float32")
+    query /= np.linalg.norm(query)
+    return Store([_message(d) for d in docs], chunks=chunks), docs, vecs, query
+
+
+@pytest.mark.parametrize("k", [1, 5, 20])
+@pytest.mark.parametrize("share_readable", [1.0, 0.3, 0.05])
+def test_faiss_search_matches_brute_force_ranking(k, share_readable):
+
+    from orgmemory.retrieval.dense import DenseRetriever
+
+    store, docs, vecs, query = _random_store(n_docs=60, chunks_per_doc=3, dim=16)
+    rng = np.random.default_rng(1)
+    readable = frozenset(d for d in docs if rng.random() < share_readable) or frozenset({docs[0]})
+
+    retriever = DenseRetriever(store, FixedEncoder(vecs, query))
+    got = retriever.retrieve(SimpleNamespace(text="q"), readable, k)  # the fixed encoder ignores the text
+
+    chunk_index = ChunkIndex(store)
+    expected = chunk_index.top_messages(vecs @ query, readable, k, "dense")
+    assert [c.doc_id for c in got] == [c.doc_id for c in expected]
+    assert [c.chunk_id for c in got] == [c.chunk_id for c in expected]
+    assert [c.score for c in got] == pytest.approx([c.score for c in expected], abs=1e-5)
+    assert {c.doc_id for c in got} <= readable
+
+
+def test_dense_index_is_cached_with_manifest_and_rebuilt_when_the_corpus_changes(tmp_path):
+    import json
+
+    from orgmemory.retrieval.dense import DenseRetriever
+
+    store, _, vecs, query = _random_store(n_docs=5, chunks_per_doc=2, dim=8)
+    encoder = FixedEncoder(vecs, query)
+    DenseRetriever(store, encoder, cache_dir=tmp_path)
+    DenseRetriever(store, encoder, cache_dir=tmp_path)
+    assert encoder.corpus_calls == 1, "the second build must read the cached index"
+
+    manifests = list(tmp_path.glob("*.json"))
+    assert len(manifests) == 1 and len(list(tmp_path.glob("*.faiss"))) == 1
+    manifest = json.loads(manifests[0].read_text())
+    assert manifest["encoder"] == encoder.name
+    assert (manifest["chunks"], manifest["dim"], manifest["index"]) == (10, 8, "IndexFlatIP")
+
+    smaller, _, _, _ = _random_store(n_docs=4, chunks_per_doc=2, dim=8)
+    DenseRetriever(smaller, encoder, cache_dir=tmp_path)
+    assert encoder.corpus_calls == 2, "a different corpus must be re-encoded"

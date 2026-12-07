@@ -1,8 +1,9 @@
 """B1: dense retrieval with a bi-encoder over chunks (issue #5; M1 replaces the encoder in #14).
 
-The corpus is encoded once; a query is one matrix-vector product against all chunk vectors (an exact
-flat inner-product search, the same as a FAISS IndexFlatIP). Vectors are L2-normalised, so the
-inner product is the cosine. Unreadable chunks are masked before ranking (docs/ARCHITECTURE.md §4.1).
+The corpus is encoded once into a FAISS flat inner-product index (`IndexFlatIP`, exact search; the
+`faiss.index` artifact of docs/ARCHITECTURE.md §3). Vectors are L2-normalised, so the inner product is
+the cosine. The asker's readable set is passed to FAISS as an `IDSelectorBitmap`, so unreadable
+chunks are excluded inside the search itself, before anything is ranked (§4.1).
 
 Encoders, chosen by `retrieval.dense` in the config:
   * a sentence-transformers model name or checkpoint path, e.g. `BAAI/bge-base-en-v1.5` (B1) or the
@@ -11,7 +12,7 @@ Encoders, chosen by `retrieval.dense` in the config:
   * `hashing`: hashed bag of words. No download and no model: for the toy corpus, `make dev` and CI,
     so the contract tests exercise the real retrieval code. Never reported as a result.
 
-Encoded corpora are cached in `retrieval.dense_cache` next to a manifest with the encoder name and a
+Encoded indexes are cached in `retrieval.dense_cache` next to a manifest with the encoder name and a
 hash of the chunks: the query encoder must be the encoder that built the index (role B, decision 9).
 """
 
@@ -23,6 +24,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Protocol
 
+import faiss
 import numpy as np
 from sklearn.feature_extraction.text import HashingVectorizer
 
@@ -100,34 +102,55 @@ def corpus_fingerprint(chunk_ids: list[str], texts: list[str]) -> str:
     return h.hexdigest()
 
 
-def encode_with_cache(encoder: Encoder, index: ChunkIndex, cache_dir: str | Path | None) -> np.ndarray:
-    """Chunk vectors for `index`, read from `cache_dir` if this encoder already encoded these chunks."""
+def build_faiss_index(vectors: np.ndarray) -> faiss.Index:
+    """Exact inner-product index; FAISS ids are chunk positions in the ChunkIndex."""
+    vecs = np.ascontiguousarray(vectors, dtype=np.float32)
+    index = faiss.IndexFlatIP(vecs.shape[1])
+    index.add(vecs)
+    return index
+
+
+def load_or_build_index(encoder: Encoder, chunks: ChunkIndex, cache_dir: str | Path | None) -> faiss.Index:
+    """The FAISS index of `chunks`, read from `cache_dir` if this encoder already encoded these chunks.
+
+    Cache layout: `<key>.faiss` (the index) and `<key>.json` (manifest: encoder name, corpus hash,
+    size, dimension). The key covers the encoder and the corpus, so changing either re-encodes.
+    """
     if cache_dir is None or encoder.name == HASHING:
-        return encoder.encode_corpus(index.texts)
-    fingerprint = corpus_fingerprint(index.chunk_ids, index.texts)
+        return build_faiss_index(encoder.encode_corpus(chunks.texts))
+    fingerprint = corpus_fingerprint(chunks.chunk_ids, chunks.texts)
     key = hashlib.sha256(f"{encoder.name}\n{fingerprint}".encode()).hexdigest()[:16]
     root = Path(cache_dir)
-    vec_path, manifest_path = root / f"{key}.npy", root / f"{key}.json"
-    if vec_path.exists() and manifest_path.exists():
+    index_path, manifest_path = root / f"{key}.faiss", root / f"{key}.json"
+    if index_path.exists() and manifest_path.exists():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         if manifest.get("encoder") == encoder.name and manifest.get("corpus_sha256") == fingerprint:
-            return np.load(vec_path)
-    vecs = encoder.encode_corpus(index.texts)
+            index = faiss.read_index(str(index_path))
+            if index.ntotal == len(chunks):
+                return index
+    index = build_faiss_index(encoder.encode_corpus(chunks.texts))
     root.mkdir(parents=True, exist_ok=True)
-    np.save(vec_path, vecs)
+    faiss.write_index(index, str(index_path))
     manifest = {
         "encoder": encoder.name,
         "corpus_sha256": fingerprint,
-        "chunks": len(index),
-        "dim": int(vecs.shape[1]) if vecs.ndim == 2 else 0,
+        "chunks": len(chunks),
+        "dim": int(index.d),
+        "index": "IndexFlatIP",
+        "faiss": faiss.__version__,
         "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    return vecs
+    return index
+
+
+def readable_selector(mask: np.ndarray) -> faiss.IDSelectorBitmap:
+    """FAISS selector that admits exactly the chunk positions where `mask` is True."""
+    return faiss.IDSelectorBitmap(np.packbits(mask, bitorder="little"))
 
 
 class DenseRetriever:
-    """Exact inner-product search over normalised chunk vectors; message score = best chunk score."""
+    """Exact FAISS inner-product search restricted to readable chunks; message score = best chunk."""
 
     name = "dense"
 
@@ -140,12 +163,31 @@ class DenseRetriever:
     ) -> None:
         self.index = index or ChunkIndex(store)
         self.encoder = encoder
-        self.vectors = encode_with_cache(encoder, self.index, cache_dir) if len(self.index) else None
+        self.faiss = load_or_build_index(encoder, self.index, cache_dir) if len(self.index) else None
 
-    def chunk_scores(self, text: str) -> np.ndarray:
-        if self.vectors is None:
-            return np.zeros(0, dtype=np.float32)
-        return self.vectors @ self.encoder.encode_query(text)
+    def search_chunks(self, text: str, readable: frozenset[str], k: int) -> np.ndarray:
+        """Chunk scores, -inf except for the readable chunks FAISS returned for the k best messages.
+
+        FAISS only ever visits chunks the selector admits. A message can own several chunks, so the
+        search depth doubles until it covers k distinct messages or every readable chunk.
+        """
+        scores = np.full(len(self.index), -np.inf)
+        mask = self.index.readable_mask(readable)
+        n_readable = int(mask.sum())
+        if self.faiss is None or n_readable == 0 or k <= 0:
+            return scores
+        query = np.ascontiguousarray(self.encoder.encode_query(text), dtype=np.float32)[None, :]
+        params = faiss.SearchParameters(sel=readable_selector(mask))
+        depth = min(n_readable, 4 * k)
+        while True:
+            dist, ids = self.faiss.search(query, depth, params=params)
+            found = ids[0] >= 0
+            labels, values = ids[0][found], dist[0][found]
+            if depth >= n_readable or len(np.unique(self.index.chunk_doc[labels])) >= k:
+                break
+            depth = min(n_readable, depth * 2)
+        scores[labels] = values
+        return scores
 
     def retrieve(self, plan: QueryPlan, readable: frozenset[str], k: int) -> list[Candidate]:
-        return self.index.top_messages(self.chunk_scores(plan.text), readable, k, self.name)
+        return self.index.top_messages(self.search_chunks(plan.text, readable, k), readable, k, self.name)
