@@ -1,0 +1,15 @@
+ablation:
+  row: "4"
+  role: "B3, heuristic"
+  description: "Zero-shot hybrid retrieval + temporal resolver heuristic (no trained models)"
+
+pipeline:
+  planner: calendar
+  retriever: hybrid
+  expander: none
+  reranker: none
+  resolver: temporal
+  answerer: m3
+
+retrieval:
+  dense: BAAI/bge-base-en-v1.5

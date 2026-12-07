@@ -1,0 +1,15 @@
+ablation:
+  row: "7"
+  role: ""
+  description: "Hybrid M1 + m2_text reranker (no time tokens) + temporal resolver"
+
+pipeline:
+  planner: calendar
+  retriever: hybrid
+  expander: none
+  reranker: m2_text
+  resolver: temporal
+  answerer: m3
+
+retrieval:
+  dense: checkpoints/m1

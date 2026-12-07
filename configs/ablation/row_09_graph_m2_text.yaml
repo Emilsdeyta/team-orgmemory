@@ -1,0 +1,15 @@
+ablation:
+  row: "9"
+  role: "H2a control"
+  description: "Hybrid M1 + temporal graph + m2_text reranker (no time tokens) + resolver"
+
+pipeline:
+  planner: calendar
+  retriever: hybrid
+  expander: graph
+  reranker: m2_text
+  resolver: temporal
+  answerer: m3
+
+retrieval:
+  dense: checkpoints/m1
