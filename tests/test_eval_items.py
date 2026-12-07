@@ -484,6 +484,23 @@ def test_cli_validate_and_agreement(tmp_path: Path):
     )
     assert main(["--dir", str(qdir), "--splits", str(SPLITS_GZ)]) == 0
 
+    # Nested subdirectories (e.g. questions/drafts/*.jsonl) must also be discovered
+    draft_item = EvalItem(
+        "ELDAR-DEV-001", "val", "standard", "What is the pipeline status?", now_win, "current",
+        (Version("d_val_2", utc(2000, 6, 1, 14)),),
+    )
+    (qdir / "drafts").mkdir()
+    write_records(
+        [ParsedRecord(draft_item, ItemMeta(group_ids=("00014bee18fe80d219d9657e69d50674",)))],
+        qdir / "drafts" / "eldar.jsonl",
+    )
+    assert main(["--dir", str(qdir), "--splits", str(SPLITS_GZ), "--allow-empty"]) == 0
+
+    # Invalid item in nested subdirectory still fails even with --allow-empty
+    (qdir / "drafts" / "bad_nested.jsonl").write_text("{not json\n", encoding="utf-8")
+    assert main(["--dir", str(qdir), "--splits", str(SPLITS_GZ), "--allow-empty"]) == 1
+    (qdir / "drafts" / "bad_nested.jsonl").unlink()
+
     # Duplicate qid across two files fails
     write_records(
         [ParsedRecord(dev_item, ItemMeta(group_ids=("0005d3bf73cbf9fb8659b77fbe8c996a",)))],
