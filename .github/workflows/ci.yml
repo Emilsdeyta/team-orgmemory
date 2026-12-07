@@ -22,3 +22,5 @@ jobs:
         run: ruff check .
       - name: Tests
         run: pytest -q
+      - name: Validate question sets
+        run: python -m orgmemory.labels.eval_items --dir questions --splits splits/enron_groups.csv.gz --allow-empty
