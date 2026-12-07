@@ -702,7 +702,10 @@ def _infer_expectations(path: Path) -> tuple[Literal["val", "test"] | None, froz
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("files", nargs="*", help="JSONL question file(s) to validate")
-    ap.add_argument("--dir", help="directory of *.jsonl question files (recursively searched, e.g. questions/)")
+    ap.add_argument(
+        "--dir",
+        help="directory of *.jsonl question files (recursively searched, e.g. questions/)",
+    )
     ap.add_argument("--splits", default="splits/enron_groups.csv.gz", help="frozen group splits CSV(.gz)")
     ap.add_argument("--messages", help="optional corpus Store JSONL for doc_id, date, and access checks")
     ap.add_argument("--org", default="configs/org.yaml", help="department and persona config YAML")
