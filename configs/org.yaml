@@ -1,4 +1,4 @@
-# Who may read what in the Enron tenant (docs/ARCHITECTURE.md §4.1).
+# Who may read what in the Enron tenant (docs/ARCHITECTURE.md §4.1, issue #32).
 #
 # departments: every selected mailbox (results/enron_stats/selected_users.txt) -> one department.
 #   Source: the corpus itself. Each mapping rests on at least two verbatim quotes from different
@@ -6,7 +6,15 @@
 #   their doc_ids in results/enron_stats/departments.json; method and limits in DATA.md.
 #   One department per mailbox for the whole period; role changes are recorded there, not modelled.
 #   A mailbox without a department gets none: its mail stays private (default deny).
-# personas: demo identities with aliases, never real names, one per role level.
+#
+# visibility: default-deny visibility rules by source type.
+#   Enron e-mail is strictly private: an employee reads only mail where their user_id is in
+#   participants (sender or recipient), never the whole department's mail. A department head reads
+#   all mail in their department(s), plus own participated mail. Executives read everything.
+#
+# personas: demo identities with aliases (never real names in UI/paper), covering all three role
+#   levels and all six departments. user_id uses the canonical address from
+#   results/enron_stats/owner_addresses.json so participant-level ACL matches real Enron threads.
 
 departments:
   # legal: ENA / Enron Wholesale Services Legal Department
@@ -46,4 +54,67 @@ departments:
   fossum-d: pipelines
   watson-k: pipelines
 
-personas: {}               # e.g.  ceo: {user_id: <address>, role: executive}
+visibility:
+  default: private           # missing metadata -> private (default deny)
+  by_source:
+    email: private           # Enron e-mail: participants + department heads + executives only
+    meeting: department      # meeting notes: visible to holding department(s)
+    document: private        # documents: private unless explicitly marked department or company
+
+personas:
+  ceo:
+    user_id: steven.kean@enron.com
+    role: executive
+    departments: [executive]
+    mailbox: kean-s
+    alias: "Rashad Karimov (Executive)"
+    description: "Executive access across all departments, mailboxes, and private messages."
+  legal:
+    user_id: mark.haedicke@enron.com
+    role: head
+    departments: [legal]
+    mailbox: haedicke-m
+    alias: "Leyla Mammadova (Legal Head)"
+    description: "Department head: all legal mail/meetings plus own participated messages and company docs."
+  trading_head:
+    user_id: john.arnold@enron.com
+    role: head
+    departments: [trading]
+    mailbox: arnold-j
+    alias: "Tural Hasanov (Trading Head)"
+    description: "Department head: all trading mail/meetings plus own participated messages and company docs."
+  pipelines:
+    user_id: drew.fossum@enron.com
+    role: head
+    departments: [pipelines]
+    mailbox: fossum-d
+    alias: "Samir Aliyev (Pipelines Head)"
+    description: "Department head: all pipelines mail/meetings plus own participated messages and company docs."
+  trader:
+    user_id: eric.bass@enron.com
+    role: employee
+    departments: [trading]
+    mailbox: bass-e
+    alias: "Farid Guliyev (Trading)"
+    description: "Employee: only own participated emails, trading department items, and company docs."
+  analyst:
+    user_id: phillip.love@enron.com
+    role: employee
+    departments: [risk_operations_research]
+    mailbox: love-p
+    alias: "Nigar Mustafayeva (Risk Ops)"
+    description: "Employee: only own participated emails, risk/ops department items, and company docs."
+  legal_counsel:
+    user_id: tana.jones@enron.com
+    role: employee
+    departments: [legal]
+    mailbox: jones-t
+    alias: "Aysel Kazimova (Legal)"
+    description: "Employee: only own participated emails, legal department items, and company docs."
+  gov_affairs:
+    user_id: jeff.dasovich@enron.com
+    role: employee
+    departments: [government_affairs]
+    mailbox: dasovich-j
+    alias: "Orkhan Safarov (Gov Affairs)"
+    description: "Employee: only own participated emails, government affairs items, and company docs."
