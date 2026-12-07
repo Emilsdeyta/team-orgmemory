@@ -49,7 +49,11 @@ chunking:
 
 retrieval:
   bm25: bm25s                # sparse-matrix BM25; rank_bm25 loops over every document in Python
-  dense: BAAI/bge-base-en-v1.5   # or the M1 checkpoint path
+  bm25_k1: 1.5
+  bm25_b: 0.75
+  dense: BAAI/bge-base-en-v1.5   # or the M1 checkpoint path; "hashing" = no-model stand-in for tests
+  dense_batch_size: 64
+  dense_cache: data/index/dense  # encoded chunks + manifest (encoder, corpus hash); gitignored
   top_k_each: 100
   rrf_k: 60
   candidates: 50             # messages after fusion and ACL filter
