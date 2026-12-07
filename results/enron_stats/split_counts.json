@@ -1,0 +1,48 @@
+{
+  "near_duplicate_pairs": 7412,
+  "near_duplicate_docs": 3713,
+  "groups": 68578,
+  "units": 67327,
+  "largest_unit_groups": 51,
+  "flagged_units": 1262,
+  "train": {
+    "units": 53049,
+    "groups": 53950,
+    "messages": 87153,
+    "message_share": 0.7814,
+    "flagged_messages": 1250,
+    "announcements": 429,
+    "quote_links": 14537
+  },
+  "val": {
+    "units": 6750,
+    "groups": 6936,
+    "messages": 11363,
+    "message_share": 0.1019,
+    "flagged_messages": 625,
+    "announcements": 188,
+    "quote_links": 1911
+  },
+  "test": {
+    "units": 7528,
+    "groups": 7692,
+    "messages": 13023,
+    "message_share": 0.1168,
+    "flagged_messages": 2286,
+    "announcements": 761,
+    "quote_links": 2434
+  },
+  "sha256": "88e713e78475f8035c4385afc8dfdf45a3436c61a7a0d0bd220ae4ce9746cfe9",
+  "strata": {
+    "change_candidate": {
+      "train": 0.3,
+      "val": 0.15,
+      "test": 0.55
+    },
+    "other": {
+      "train": 0.8,
+      "val": 0.1,
+      "test": 0.1
+    }
+  }
+}

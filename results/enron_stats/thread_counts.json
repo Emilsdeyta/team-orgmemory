@@ -1,0 +1,39 @@
+{
+  "messages": 111539,
+  "links": {
+    "quote": 18882,
+    "quote_ambiguous_skipped": 21,
+    "quote_parent_not_in_corpus": 31287,
+    "quote_same_text_other_subject": 105,
+    "replies_joined_by_absent_parent": 1549,
+    "subject": 2005
+  },
+  "threads": {
+    "count": 89824,
+    "singletons": 76826,
+    "messages_in_multi": 34713,
+    "median": 1,
+    "p99": 5,
+    "largest": [
+      22,
+      21,
+      21,
+      20,
+      19
+    ]
+  },
+  "groups": {
+    "count": 68578,
+    "singletons": 49503,
+    "messages_in_multi": 62036,
+    "median": 1,
+    "p99": 8,
+    "largest": [
+      112,
+      107,
+      104,
+      84,
+      75
+    ]
+  }
+}

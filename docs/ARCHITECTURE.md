@@ -32,7 +32,7 @@ Offline (built once, versioned):
 flowchart LR
   raw["Enron maildir / CSV<br/>MeetingBank · QMSum"] --> ingest["Ingest<br/>parse · dedupe by doc_id<br/>strip quotes, signatures"]
   ingest --> thr["Threads and groups<br/>quote match, then<br/>subject + participants + time"]
-  thr --> split["Split by group<br/>80/10/10 · frozen"]
+  thr --> split["Split by unit<br/>groups + near copies · frozen"]
   split --> chunks["Chunks ≤256 tokens<br/>date · sender · subject header"]
   split --> labels["Labels L1–L6<br/>train groups only"]
   labels --> train["Train M1 · M2 · M3<br/>A100 MIG 20 GB"]
@@ -101,34 +101,70 @@ flowchart LR
 - Drop and count in DATA.md: empty after cleaning, auto-notifications, mass mail (more than 50
   recipients), dates outside 1997–2002.
 - Quote removal is not cosmetic. A reply that still contains the quoted question teaches M1 to "find
-  the e-mail that quotes the query", a shortcut no manager's question offers.
+  the e-mail that quotes the query", a shortcut no real user's question offers.
 
 ### 3.2 Threads and groups [Data]
 The CMU corpus has no `In-Reply-To` or `References` headers, so reply links are rebuilt, most
 precise rule first:
-1. **Quote match**: the normalised first ~300 characters of a reply's quoted block equal the start of
-   an earlier message's body (hash lookup).
-2. **Fallback**: same normalised subject, the reply's sender is among the parent's recipients, and
-   the parent is the latest such message in the 14 days before the reply.
+1. **Quote match**: the quoted text (the first block of the `removed` column, after its header:
+   Outlook, Lotus Notes in any layout, "X wrote:", "Original Text") starts with an earlier message's
+   own text, up to 300 normalised characters (hash lookup; attachment markers ignored). If the quote
+   header has a Subject line, it must be the parent's: a daily "Please see attached" is a new message
+   each day. Own texts shorter than 40 characters ("Thanks, will do") match only when the quote
+   header names their author ("you wrote:" names the reply's recipient) and they are at most 14 days
+   older. When several authors' messages match and the header names none of them, no link is made,
+   and the fallback does not guess either.
+2. **Fallback**: an "RE:" message that quotes nothing (a quote whose parent is outside the corpus
+   already says where the reply belongs, see 3); same normalised subject, the reply's sender is
+   among the parent's recipients and is not its sender, the reply goes back to the parent's sender,
+   and the parent is the latest such message in the 14 days before the reply. It often picks another
+   message of the right conversation (hand check in DATA.md), so exact-parent uses take quote links
+   only.
+3. **Absent parent**: replies that quote the same message, when that message is not in the corpus,
+   join one thread without a parent link (each within 14 days of the previous one).
 
-A **thread** is a connected component of reply links. A **group** is the set of threads sharing a
-non-generic normalised subject (generic: empty, "fyi", "meeting", "update", "question", "hi", "test",
-and the 50 most frequent subjects). The group is the split unit and the scope of "versions of one
-decision". Hand-check 200 random reply links and report the precision.
+A **thread** is a connected component of reply links. A **group** joins threads whose messages share
+a non-generic normalised subject (generic: empty, "hi", "fyi", "meeting", "lunch", "update", ...)
+**and** a participant (sender or recipient). A fixed "50 most frequent subjects" list was dropped:
+it split real deals ("northwestern": 64 messages, March–November 2001, one group now). The shared
+participant keeps unrelated matters with a common subject apart instead ("confidentiality
+agreement": 122 messages from 44 senders, 6 groups). Groups joined by near-duplicate messages form the split unit (§3.3). Precision of each
+rule comes from hand checks of random links (DATA.md).
+
+**Groups do not hold the versions of a decision.** In 30 hand-verified changed decisions, the later
+version shares a group with the earlier one in only 4 (and a thread in 1): an update usually comes
+with a new subject ("longview dash" → "longview dash request", "pge/sierra pacific merger" → "enron
+exits portland general"). Joining groups by content does not fix this: TF-IDF neighbour links chain
+40–77% of the corpus into one component, which cannot be split. So two separate tools do the two jobs:
+- **Content neighbours** (built with the change miner, #9): each message's 10 most similar earlier
+  messages within 18 months (TF-IDF on subject and own text). In the 30 decisions, an earlier version
+  is among the later one's 10 neighbours in 20; most misses are news digests, where the fact is one
+  paragraph of many (chunk-level similarity in #17 is meant to recover them). Neighbours, not groups,
+  propose change candidates (§7.1) and supersedes edges (§3.6).
+- **Leakage guard** (§3.3): what keeps a decision out of both train and test.
 
 ### 3.3 Split [Data]
-- Split by `group_id`, seed 42, frozen at the *Data foundation* milestone, in two strata: groups
-  flagged by the change-candidate miner (§7.1) go 50/10/40 to train/val/test, all other groups
-  80/10/10. Commit `splits/enron_groups.csv.gz` (group_id → split) with its checksum.
-- Why the oversampling: the corpus audit (DATA.md) finds about 1,200 candidate groups in the
-  selected mailboxes, many of them noise; a plain 10% test share would leave about 120 candidates
-  for 100 changed test questions. The flag is a fixed rule on unlabelled text, applied before any
+- **Unit**: groups joined by a near-duplicate message (cosine ≥ 0.9 among the content neighbours,
+  both texts ≥ 30 words). The same text reaches several mailboxes or is re-sent under another subject;
+  as separate groups, one copy could land in train and the other in test.
+- Split by unit, seed 42, frozen at the *Data foundation* milestone, in two strata cut by message
+  count: units flagged by the change-candidate miner (§7.1) go 30/15/55 to train/val/test, all other
+  units 80/10/10. Commit `splits/enron_groups.csv.gz` (group_id → unit, split) with its checksum.
+- Why the oversampling: about 1,300 groups hold a change announcement, two in three of them real,
+  and only about one real change in three has its earlier version in the corpus (DATA.md): about 270
+  usable decisions. A plain 10% test share would leave under 30; 50/10/40 reaches 100 test and 20
+  dev questions with probability 0.65 and 0.81 (simulated), 30/15/55 with 0.92 and 0.96. The flag is a fixed rule on unlabelled text, applied before any
   question is written, so it adds no leakage; the cost, fewer candidate groups in train, is reported.
 - Groups, not threads: an update of a decision often starts a new thread with the same subject, and
   a thread split can put the March version in train and the June version in test.
+- **Leakage guard.** Groups do not hold every version of a decision (§3.2), so the split alone does
+  not keep a test decision out of training. Once the dev and test questions are frozen, every message
+  they cite (all versions), the threads and groups of those messages, their content neighbours and
+  every near copy of these are removed from every training set (L1–L4, M1 negatives included). The
+  number removed is reported in DATA.md.
 - **The index holds all selected messages** (a company's mail is all searchable), **training labels
-  come only from train groups**, dev questions only from val groups, test questions only from test
-  groups. This is the usual fixed-corpus, held-out-queries protocol (as in BEIR). Say so in the paper,
+  come only from train units**, dev questions only from val units, test questions only from test
+  units. This is the usual fixed-corpus, held-out-queries protocol (as in BEIR). Say so in the paper,
   so nobody reads "test messages in the index" as leakage.
 
 ### 3.4 Chunking [Data]
@@ -141,7 +177,7 @@ decision". Hand-check 200 random reply links and report the precision.
 
 | Id | Query | Positive | Negatives | Used by |
 |---|---|---|---|---|
-| L1 Q→A | sentences ending in "?" from a train-group message, plus its subject | the reconstructed reply, quotes removed, ≥10 tokens, sender among the parent's recipients | BM25 top-50 from **other** groups | M1, M2 |
+| L1 Q→A | sentences ending in "?" from a train-group message, plus its subject | the reply linked by quote match (the subject rule often picks another message of the conversation; DATA.md), quotes removed, ≥10 tokens, sender among the parent's recipients | BM25 top-50 from **other** groups | M1, M2 |
 | L2 subject→body | non-generic normalised subject | the body | in-batch | M1 (weak; at most as many as L1) |
 | L3 QMSum | query | chunk holding a gold relevant span | other chunks of the same meeting | M1, M2 |
 | L4 temporal | L1 query, window = [question date, +7 days] | the reply (inside the window) | same-group messages before the window (stale) and after it (not yet) | m2_time only |
@@ -156,8 +192,8 @@ widen it with request sentences ("please send", "could you").
 ### 3.6 Temporal graph [Graph+Summary]
 - Nodes: Message, Thread, Group, Person (from headers only). Topic (clusters of frozen-encoder
   embeddings) is used only to group the timeline screen.
-- Edges: sent, received, reply_to, in_thread, in_group, and **supersedes** (b → a) when a and b share
-  a group, b is later, cos(a, b) ≥ τ_sup with the frozen `bge-base-en-v1.5`, and b is not an
+- Edges: sent, received, reply_to (quote links only), in_thread, in_group, and **supersedes** (b → a) when a is in b's
+  thread, group or content neighbours (§3.2), b is later, cos(a, b) ≥ τ_sup with the frozen `bge-base-en-v1.5`, and b is not an
   acknowledgement (≥15 tokens after cleaning). Tune τ_sup on dev; hand-check 100 edges and report
   the precision.
 - Built deterministically, stored as a pickled NetworkX DiGraph. No spaCy NER: people come from
@@ -199,7 +235,7 @@ pick    = as_of if plan.intent == "as_of" else current
 Without the graph, `changed` falls back to "current differs from as_of within the group".
 
 **Response order.** Sources, timeline and the "decision changed" flag reach the phone first (~0.4 s);
-the answer streams after them (server-sent events). The manager sees the evidence before the LLM
+the answer streams after them (server-sent events). The person asking sees the evidence before the LLM
 finishes, which is what makes the 8 s target usable.
 
 **Latency arithmetic to check in week 1.** A 1.5B Q4 model on an 8-core laptop CPU pre-fills on the
@@ -297,11 +333,14 @@ All on the same corpus, chunks and index.
   messages. Gold, stale and future answers are derived from these, never typed by hand.
 - Unanswerable: topics absent from the corpus, and as-of questions dated before the first version
   ("nothing was decided yet").
-- Finding 100 changed decisions needs help: a mining script lists same-group pairs where the later
-  message has change cues (revised, changed, instead, postponed, moved to, correction) or a different
-  amount, date or percentage. It runs on all groups before the split, which is stratified by its
-  flag (§3.3). Annotators verify and write the question in their own words. The
-  script proposes, people decide; no text is generated.
+- Finding 100 changed decisions needs help: `make changes` lists messages that announce a change
+  (a change cue such as "postponed", "instead" or "extended to" that a similar earlier message, one of
+  its content neighbours (§3.2), does not use), with those earlier messages as hints. It runs on all
+  messages before the split; a group is flagged when it holds an announcement, and the split is
+  stratified by that flag (§3.3). In hand checks about two in three announcements are real changes,
+  but the hint is the earlier version in only about one in six (DATA.md), so annotators confirm the
+  change, search for the earlier version and write the question in their own words. The script
+  proposes, people decide; no text is generated.
 - Written before any model is trained, without looking at system outputs.
 - Agreement: two annotators label 60 shared items independently (changed yes/no, gold doc). Report
   Cohen's κ for "changed" and exact agreement on the gold doc. A second person checking the first
@@ -441,11 +480,11 @@ Each row: the decision, the alternative it replaces, and why.
 | # | Decision | Instead of | Why |
 |---|---|---|---|
 | 1 | Reply links from quote matching, then subject + participants + time | pairing via Message-ID / In-Reply-To | the CMU corpus has no In-Reply-To or References headers |
-| 2 | Split by group (threads sharing a subject) | split by thread | versions of one decision must not straddle train and test |
+| 2 | Split by unit (groups of threads sharing a subject and a participant, joined by near-duplicate messages), plus a leakage guard that removes every cited message and its content neighbours from training | split by thread; groups by content links | versions of one decision must not straddle train and test; groups hold them in only 4 of 30 checked decisions, content links chain most of the corpus into one group |
 | 3 | 250 test + 50 dev questions, incl. 40 + 10 unanswerable; all versions recorded per item; mining script; κ on 60 independent overlaps | 300 test questions, each checked by a second person | thresholds need dev; "not found" needs test items; κ needs independent labels |
-| 4 | People from headers; supersedes defined (same group, later, cos ≥ τ, not an acknowledgement) with a frozen encoder; precision checked | spaCy NER on bodies; supersedes undefined | an undefined edge cannot be built or defended; NER is never evaluated |
+| 4 | People from headers; supersedes defined (thread, group or content neighbour, later, cos ≥ τ, not an acknowledgement) with a frozen encoder; precision checked | spaCy NER on bodies; supersedes undefined | an undefined edge cannot be built or defended; NER is never evaluated |
 | 5 | Time as bucketed words in M2; m2_text control; explicit resolver rule | raw `[Δ=+42 days]` tokens, no control | numbers tokenise badly; without a control "time helps" cannot be shown |
-| 6 | M1 hard negatives: BM25 results from other groups only | same thread, other dates | stage 1 must retrieve every version for stage 2 |
+| 6 | M1 hard negatives: BM25 results from other groups and outside the content neighbours only | same thread, other dates | stage 1 must retrieve every version for stage 2 |
 | 7 | M3 trained on the grounded L5 format; abstain gate; sentence citation alignment | plain MeetingBank / QMSum summaries | those summaries contain no citations and no "not found" |
 | 8 | Baseline B3: hybrid retrieval + resolver, no training | baselines without temporal logic | the fair temporal baseline |
 | 9 | A verdict for every outcome; H2 split into a, b, c; speed reported as a measurement | thresholds with gaps; speed inside H3 | verdicts fixed in advance; 7.6B / 1.5B ≈ 4.9× by construction |
@@ -457,5 +496,5 @@ Each row: the decision, the alternative it replaces, and why.
 | 15 | Relative dates resolved against the corpus clock | the machine clock | otherwise "last year" means 2025 |
 | 16 | One index per organisation (tenant); ACL field on every message | one shared index | Enron and city councils are different organisations; department heads must not see each other's mail |
 | 17 | Contamination stated as a limitation | silence | Enron is part of The Pile, so pretrained models may have seen it; faithfulness is judged against the given context and unanswerable items probe memorisation |
-| 18 | Split stratified by the change-candidate flag: candidates 50/10/40, other groups 80/10/10 | a plain 80/10/10 group split | the audit finds ~1,200 noisy candidates; a 10% test share would leave ~120 for 100 changed test questions |
+| 18 | Split stratified by the change-candidate flag: flagged units 30/15/55, other units 80/10/10 (first planned 50/10/40) | a plain 80/10/10 split; 50/10/40 | ~1,300 flagged groups, ~270 usable changed decisions (only one real change in three has its earlier version in the corpus); 50/10/40 reaches 100 test questions with probability 0.65, 30/15/55 with 0.92 |
 | 19 | Access filter before retrieval, per-principal readable set, guard after every stage; refusal looks like "not found" | filtering results or LLM output afterwards; per-department indexes; a vector database with filters | an LLM that saw a secret can paraphrase it; per-department indexes do not fit participant-level e-mail access; a masked flat index is exact at this size and adds no service |

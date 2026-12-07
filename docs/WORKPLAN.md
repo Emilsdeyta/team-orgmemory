@@ -1,176 +1,207 @@
-# İş planı: dörd rol
+# İş planı: dörd nəfər
 
-Bu sənəd kimin hansı faylda nə quracağını göstərir. Rolları komanda özü seçir: hər üzv bir rol götürür,
-GitHub-da həmin rolun issue-larını özünə təyin edir. Arxitektura [ARCHITECTURE.md](ARCHITECTURE.md)-dədir,
-iş qaydaları [CONTRIBUTING.md](../CONTRIBUTING.md)-dədir.
+Komanda dörd nəfərdir: **Eldar**, **Orxan**, **Emil**, **Qəşəm**. Hər kəsin bir rolu var. Hər şey bu
+sənəddədir: kim nə edir, nə nədən asılıdır, nə paralel gedir, nə ardıcıl.
 
-## Başlanğıc nöqtəsi: sistem artıq uçdan-uca işləyir
+Ümumi plan: [PLAN.md](PLAN.md). Rol sənədləri (fayllar, mütləq qərarlar, yoxlamalar, müdafiə sualları):
+[A](roles/A-data-evaluation.md) · [B](roles/B-retrieval.md) · [C](roles/C-memory-answers.md) ·
+[D](roles/D-product.md). Arxitektura: [ARCHITECTURE.md](ARCHITECTURE.md). Data faktları:
+[DATA.md](../DATA.md). Tarixlərdə fərq olsa, **bu sənəd keçərlidir**.
 
-`make dev` bütün pipeline-ı kiçik test korpusu üzərində qaldırır (`http://localhost:8000/docs`).
-Hər mərhələnin sadə, işləyən versiyası var. Hər rol öz mərhələsini öz faylında əvəz edir, başqasını
-gözləmir:
+## 1. Kim nə edir
 
-| Mərhələ | İnterfeys (`pipeline.py`) | İndiki versiya | Əvəz edən | Rol |
-|---|---|---|---|---|
-| Sualın planı | `Planner` | `fixed_clock` | `calendar` (#6) | D |
-| Axtarış | `Retriever` | `token_overlap` | `bm25s`, `dense`, `hybrid` (#5, #14) | B |
-| Qraf genişlənməsi | `Expander` | `none` | `graph` (#17) | C |
-| Yenidən sıralama | `Reranker` | `none` | `m2_text`, `m2_time` (#15) | B |
-| Zaman həlledicisi | `Resolver` | `top1` | `temporal` (#16) | C |
-| Cavab | `Answerer` | `extractive` | `zero_shot`, `m3` (#7, #18) | C |
-| İcazə | `access.py` | hazırdır | metadata (#32), qoruma testləri (#33, #34) | hamı |
-
-Qayda: yeni implementasiya **öz modulunun** `components.py` faylında `@register(...)` ilə qeydə alınır və
-config-də adı ilə seçilir. `tests/test_contracts.py` onu avtomatik yoxlayır, icazə qaydası da daxil.
-Başqa modulun faylına toxunulmur, ona görə paralel PR-lar toqquşmur.
-
-## Yük: hər kəsə bərabər
-
-| Rol | Öz işi | Ortaq iş | Cəmi |
-|---|---:|---:|---:|
-| A · Data və qiymətləndirmə | 9,0 | 4,75 | 13,75 iş günü |
-| B · Axtarış | 9,0 | 4,75 | 13,75 iş günü |
-| C · Yaddaş və cavab | 9,0 | 4,75 | 13,75 iş günü |
-| D · Məhsul | 9,0 | 4,75 | 13,75 iş günü |
-
-1 iş günü ≈ 6 saat. Qiymətlər təxminidir, hər mərhələnin sonunda faktiki vaxtla yenilənir.
-
----
-
-## A · Data və qiymətləndirmə
-
-**Missiya.** Korpusu etibarlı təmələ çevirir, bölgünü dondurur, təlim etiketlərini qurur, sonda
-nəticələrin dürüst ölçülməsinə cavabdehdir.
-
-| # | Tapşırıq | Fayllar | İş günü |
+| Kim | Rol | Qalan issue-lar | İş günü |
 |---|---|---|---:|
-| #1 | Enron qutularını oxumaq, təmizləmək, `messages.jsonl` yazmaq | `ingest/enron.py` (var), `ingest/clean.py`, `ingest/build_messages.py` | 2,0 |
-| #32 | İcazə metadatası: şöbələr, görünürlük, demo personaları | `configs/org.yaml`, `ingest/build_messages.py` | 0,5 |
-| #3 | Stratifikasiyalı qrup bölgüsü | `ingest/split.py` → `splits/enron_groups.csv.gz` | 0,5 |
-| #11 | L1–L4 təlim etiketləri (yalnız train qrupları) | `labels/qa_pairs.py`, `labels/subject_body.py`, `labels/temporal.py` | 1,5 |
-| #19 | Ablation cədvəli və `make reproduce` | `eval/ablation.py`, `configs/ablation/*.yaml`, `Makefile` | 1,5 |
-| #20 | Səhv analizi, insan qiymətləndirməsi | `eval/errors.py`, `results/errors/` | 1,5 |
-| #23 | CPU benchmark və deployment qeydi | `deploy/bench_cpu.py`, `results/bench/` | 1,0 |
-| #30 | Buraxılış yoxlaması, `v1.0-final` teqi | `README.md`, `runs/` | 0,5 |
+| Eldar | A · Data və qiymətləndirmə | #8, #32, #11, #19, #20, #23, #30 | 7,5 |
+| Orxan | B · Axtarış | #5, #13, #14, #15, #33, #25 | 7,5 |
+| Emil | C · Yaddaş və cavab | #4, #12, #17, #16, #34, #18 | 7,0 |
+| Qəşəm | D · Məhsul | #6, #7, #21, #35, #22, #24 | 8,0 |
+| Hamı | ortaq | #10 suallar, #27 paper, #28 slaydlar, #29 contribution report | hər nəfərə 5,25 |
 
-- **Nə qurur:** təmizlənmiş məktub cədvəlini (`store.write_jsonl` ilə), hər məktubun `participants`,
-  `departments`, `visibility` sahələrini, dondurulmuş bölgünü, etiket fayllarını, ablation icra edicisini.
-- **Alətlər:** Python `email`, pandas / pyarrow, scikit-learn (`GroupShuffleSplit`), hashlib, psutil.
-- **İlk addım:** `make data`, sonra seçilmiş 30 qutudan `data/interim/messages.jsonl` yazmaq;
-  `configs/dev.yaml`-ın surətində `corpus.messages`-ı ona yönəldib `make dev` ilə yoxlamaq.
-- **Hazır sayılır, əgər:** atılan məktubların sayları DATA.md-dədir; bölgü checksum ilə donub;
-  ablation cədvəli etibar intervalları ilə `results/`-dadır.
-- **PR-larını yoxlayan:** B.
+Rol sənədlərindən bir fərq: **#8 (sual formatı və validator) D-dən A-ya keçib**. Səbəb: o, kritik
+yolun başındadır və qiymətləndirmə işidir; D-nin yükü də belə bərabərləşir.
 
-## B · Axtarış
+## 2. Hazır olanlar (#40)
 
-**Missiya.** Sualın aid olduğu məktubu tapan modelləri öyrədir və onların həqiqətən kömək etdiyini
-ölçür: baseline-lardan M1 və M2-yə qədər.
-
-| # | Tapşırıq | Fayllar | İş günü |
-|---|---|---|---:|
-| #5 | B0–B2: BM25, dense, RRF | `retrieval/bm25.py`, `retrieval/dense.py`, `retrieval/fusion.py`, `retrieval/components.py` | 1,5 |
-| #9 | "Qərar dəyişib" namizədləri (bölgüdən əvvəl) | `labels/change_mining.py` | 1,5 |
-| #13 | Metrikalar, paired bootstrap, McNemar | `eval/metrics.py`, `eval/stats.py` | 1,5 |
-| #14 | M1 retriever, 3 seed | `retrieval/train_m1.py`, `configs/m1.yaml` | 1,5 |
-| #15 | M2 reranker: `m2_text`, `m2_time`, 3 seed | `retrieval/train_m2.py`, `retrieval/rerank.py` | 2,0 |
-| #33 | İcazəli axtarış və sızma qiymətləndirməsi | `retrieval/*.py` (maska), `eval/access_eval.py` | 0,5 |
-| #25 | `/summarize` endpoint-i | `app/summarize.py` (FastAPI router, D `api.py`-a qoşur) | 0,5 |
-
-- **Nə qurur:** icazəli məktublar daxilində axtaran retriever-ləri (maskalı FAISS flat indeksi,
-  maskalı BM25), M1 və M2 modellərini, bütün metrikaları və statistik testləri.
-- **Alətlər:** bm25s, sentence-transformers (`CachedMultipleNegativesRankingLoss`), faiss-cpu,
-  transformers, numpy / scipy, W&B və ya MLflow.
-- **İlk addım:** `retrieval/bm25.py`-da bm25s retriever-i yazıb `@register("retriever", "bm25s")` etmək,
-  dev config-də seçmək; contract testləri keçməlidir.
-- **Hazır sayılır, əgər:** B0–B3 dev-də ölçülüb; M1 və M2 üç seed ilə öyrədilib (`runs/`-da);
-  sızma nisbəti 0-dır.
-- **PR-larını yoxlayan:** C.
-
-## C · Yaddaş və cavab
-
-**Missiya.** Qərarın versiyalarını bir-birinə bağlayır, sualın vaxtı üçün düzgün versiyanı seçir,
-yalnız mənbəyə əsaslanan və dəlil olmayanda "tapılmadı" deyən cavab modelini öyrədir.
-
-| # | Tapşırıq | Fayllar | İş günü |
-|---|---|---|---:|
-| #2 | Cavab bağlantıları, zəncirlər, qruplar | `ingest/threads.py` (başlanğıc: `scripts/audit_enron.py`) | 2,0 |
-| #4 | Parçalara bölmə (≤256 token) | `ingest/chunk.py` | 0,5 |
-| #12 | QMSum və MeetingBank-dan L5, L6 | `labels/qmsum.py`, `labels/meetingbank.py` | 1,0 |
-| #17 | Zaman qrafı və "əvəz etdi" kənarları | `graph/build.py`, `graph/expand.py`, `graph/components.py` | 1,5 |
-| #34 | İcazəli qraf genişlənməsi, həlledici, timeline | `graph/expand.py`, `graph/resolver.py` | 0,5 |
-| #16 | Zaman həlledicisi, dev-də hədlər | `graph/resolver.py` | 1,0 |
-| #18 | M3: LoRA, abstain, sitat uyğunlaşdırması | `summarize/train_lora.py`, `summarize/m3.py`, `summarize/cite.py` | 2,5 |
-
-- **Nə qurur:** zəncir və qrupları, NetworkX qrafını, yalnız icazəli qonşuları əlavə edən genişlənməni,
-  as-of / current / changed qaydasını, M3 cavab modelini və cümlə-mənbə uyğunlaşdırmasını.
-- **Alətlər:** NetworkX, transformers, peft (LoRA), datasets, llama.cpp (GGUF çevirmə D ilə birlikdə).
-- **İlk addım:** `scripts/audit_enron.py`-dakı sitat uyğunlaşdırmasını `ingest/threads.py`-a köçürüb
-  testləmək; paralel olaraq QMSum-dan L5 formatını qurmaq (Enron-dan asılı deyil).
-- **Hazır sayılır, əgər:** 200 bağlantının və 100 "əvəz etdi" kənarının dəqiqliyi DATA.md-dədir;
-  M3 üç seed ilə öyrədilib və 1.5B / 7B zero-shot ilə müqayisə olunub.
-- **PR-larını yoxlayan:** D.
-
-## D · Məhsul
-
-**Missiya.** Sistemi rəhbərin telefonunda işləyən, CPU-da sürətli və müdafiədə canlı göstərilə bilən
-məhsula çevirir; komandanın sual yazma alətlərini də qurur.
-
-| # | Tapşırıq | Fayllar | İş günü |
-|---|---|---|---:|
-| #6 | QueryPlan: korpus saatı, vaxt pəncərəsi, niyyət | `query/plan.py`, `query/components.py` | 1,0 |
-| #7 | Real pipeline uçdan-uca, LLM xidməti, docker compose | `app/api.py`, `src/orgmemory/llm.py`, `docker-compose.yml`, `Dockerfile` | 2,0 |
-| #8 | Sual formatı, annotasiya qaydaları, validator | `labels/eval_items.py`, `docs/ANNOTATION.md` | 1,0 |
-| #21 | PWA: Soruş və Zaman xətti ekranları | `app/web/` | 2,5 |
-| #35 | Personalar, "əlçatan mənbələr" banneri, audit log | `app/api.py`, `app/web/` | 0,5 |
-| #22 | ONNX int8 və GGUF Q4, keyfiyyət ölçmə | `deploy/export_onnx.py`, `deploy/quantize.py` | 1,0 |
-| #24 | Oflayn demo: HTTPS, telefon, ehtiyat video | `deploy/demo.md`, `Makefile` (`make artifacts`) | 1,0 |
-
-- **Nə qurur:** tarix ifadələrini korpus saatına görə pəncərəyə çevirən planner-i, API-ni və SSE axınını,
-  llama.cpp xidmətini və onun HTTP klientini (`llm.py`; onu işlədən `zero_shot` answerer-i C öz
-  faylında qeydə alır), PWA-nı, kvantlaşdırmanı və demonu.
-- **Alətlər:** dateparser, FastAPI, HTML/JS (və ya React + Vite), onnxruntime / optimum, llama.cpp,
-  Docker, cloudflared.
-- **İlk addım:** `make dev`-ə qarşı PWA-nın Soruş ekranını qurmaq (persona seçimi ilə); paralel olaraq
-  `query/plan.py`-da dateparser qaydaları və testləri.
-- **Hazır sayılır, əgər:** bir sual real korpusda CPU-da uçdan-uca cavablanır; PWA telefonda
-  quraşdırılır; demo internetsiz məşq olunub.
-- **PR-larını yoxlayan:** A.
-
----
-
-## Ortaq işlər
-
-| İş | Hər üzvün payı | İş günü |
-|---|---|---:|
-| Dev və test sualları (#10) | 75 sual (~30 "qərar dəyişib", ~33 standart, ~12 cavabsız) + 10 icazə tələ sualı; əvvəlki rolun 15 sualını müstəqil işarələmək (κ) | 2,5 |
-| Paper (#27) | öz bölmələri (aşağıda) və bütün paperin bir dəfə oxunması | 1,5 |
-| Slaydlar (#28) | 3–4 slayd və onların təqdimatı | 0,5 |
-| Contribution report (#29) | öz bəyanatı | 0,25 |
-
-| Rol | Paper bölmələri | Slaydlarda |
+| # | İş | Nəticə |
 |---|---|---|
-| A | Introduction, Data | problem və data |
-| B | Experimental Setup, Results | modellər və nəticələr |
-| C | Method (qraf, həlledici, M3), Related Work | zaman məntiqi və cavab |
-| D | System və deployment qeydi, icazə modeli, Abstract, Conclusion | canlı demo |
+| #1 | Təmizləmə | 30 qutu → 111,539 mesaj, `data/interim/clean.parquet` |
+| #2 | Cavab bağlantıları, thread, qrup | 68,578 qrup, `threads.parquet` |
+| #9 | "Qərar dəyişib" namizədləri | 1,378 elan, `change_candidates.parquet`, `neighbours.parquet` |
+| #3 | Donmuş split + guard funksiyası | `splits/enron_groups.csv.gz`; guard suallar donandan sonra işə salınır |
+| #32 (yarı) | Şöbələr | `configs/org.yaml`; görünürlük və personalar qalır |
 
-## Kim, nə vaxt
+Data faylları gitignore-dadır: `make data && make clean-data && make threads && make changes && make split`
+hamısını lokalda yenidən qurur.
 
-| Rol | Data təməli | Qiymətləndirmə dəstləri | Modellər və ablation | Məhsul və deployment | Buraxılış |
-|---|---|---|---|---|---|
-| A | #1, #3 | #11, #32 | #19, #20 | #23 | #30 |
-| B | #5, #9 | #13 | #14, #15, #33 | #25 | |
-| C | #2, #4 | #12 | #16, #17, #18, #34 | | |
-| D | #6, #7 | #8 | #21 (başlayır) | #21, #22, #24, #35 | |
-| Hamı | | sual yazmaq (#10) | | paper | paper, slaydlar, contribution report |
+## 3. Bütün işlər: nədən asılıdır, nəyi açır
 
-Kritik yol: C #2 → B #9 → A #3 → D #8 → hamı #10. Sual yazmaq yalnız bölgü donandan sonra başlayır.
+"Başlaya bilər" = asılı olduğu hər şey hazırdır və ya stub ilə başlamaq olar. ✓ = hazırdır.
 
-## Qaydalar
+| # | İş | Kim | Nədən asılıdır | Nəyi açır | Başlaya bilər | Ən gec bitmə |
+|---|---|---|---|---|---|---|
+| #8 | Sual formatı, ANNOTATION.md, validator | Eldar | #3 ✓ | #10, #13 | **indi** | 9 dek |
+| #32 | Görünürlük, personalar | Eldar | #1 ✓ | #10 (tələ sualları), #33, #34, #35 | **indi** | 10 dek |
+| #5 | B0–B2: BM25, dense, RRF | Orxan | #4 (BM25 mesajlarla indi başlaya bilər) | #10, #11, #15, #33, #7 | **indi** | 10 dek |
+| #4 | Chunking (≤256 token) | Emil | #1 ✓ | #5, #14 | **indi** | 9 dek |
+| #17 | Zaman qrafı, "əvəz etdi" kənarları | Emil | #2 ✓, #9 ✓ | #16, #34 | **indi** | 12 dek |
+| #12 | L5/L6 (QMSum, MeetingBank) | Emil | — | #18 | **indi** | 11 dek |
+| #6 | QueryPlan, korpus saatı | Qəşəm | — | #16, #7 | **indi** | 10 dek |
+| #21 | PWA: Soruş, Zaman xətti | Qəşəm | `make dev` ✓ | #35, #24 | **indi** (stub API ilə) | 15 dek |
+| #13 | Metrikalar, bootstrap, McNemar | Orxan | #8 (format) | #16, #19 | #8-in formatı çıxanda | 11 dek |
+| #10 | Dev və test sualları | hamı | #8, #5, #32, #3 ✓, #9 ✓ | guard, #11, #16, #19 | #8 + #5 hazır olanda | dev 12 dek, test 13 dek |
+| guard | Guard-ı işə salmaq, sayları DATA.md-yə | Eldar | #10 donub | #11 | #10-dan dərhal sonra | 13 dek |
+| #11 | L1–L4 etiketləri (yalnız train) | Eldar | guard, #5 (negativlər) | #14, #15 | guard-dan sonra | 13 dek |
+| #7 | Real pipeline, LLM xidməti, docker | Qəşəm | #5, #6 (stub ilə əvvəl də olar) | #35, #23, #24, #25 | **indi** stub ilə, real #5-dən sonra | 14 dek |
+| #16 | Zaman həlledicisi, hədlər dev-də | Emil | #17, #6, #13, dev sualları | #19, #34 | dev donanda | 14 dek |
+| #14 | M1 retriever, 3 seed (GPU) | Orxan | #11, #4 | #19, #22 | #11-dən sonra | 15 dek |
+| #15 | M2 reranker, 3 seed (GPU) | Orxan | #11 (L4), #5 | #19, #22 | #11-dən sonra, #14 ilə paralel | 15 dek |
+| #18 | M3 LoRA, 3 seed (GPU) | Emil | #12 | #19, #22, #25 | #12-dən sonra (Enron etiketi gözləmir) | 15 dek |
+| #33 | İcazəli axtarış, sızma ölçməsi | Orxan | #5, #32 | #19 | #32-dən sonra | 16 dek |
+| #34 | İcazəli qraf, həlledici, timeline | Emil | #17, #16, #32 | #19 | #16-dan sonra | 16 dek |
+| #35 | Personalar, banner, audit log | Qəşəm | #32, #7, #21 | #24 | #7 + #21 olanda | 16 dek |
+| #25 | `/summarize` | Orxan | #7 (`llm.py`); M3 olsa daha yaxşı | #24 | #7-dən sonra | 16 dek |
+| #19 | Ablation, test-də **bir dəfə** | Eldar | #13, #14, #15, #16, #18, #33, #34, test sualları | #20, #27 | bütün modellər hazır olanda | 16 dek |
+| #22 | ONNX int8, GGUF Q4 | Qəşəm | #14, #15, #18 | #23, #24 | modellər hazır olanda | 16 dek |
+| #20 | Səhv analizi | Eldar | #19 | #27 | #19-dan sonra | 17 dek |
+| #23 | CPU benchmark | Eldar | #22, #7 | #27 | #22-dən sonra | 17 dek |
+| #24 | Oflayn demo, ehtiyat video | Qəşəm | #7, #21, #22, #35 | #28 | hamısı olanda | 17 dek |
+| #27 | Paper | hamı | Data/Method bölmələri **indi**, nəticələr #19-dan sonra | #30 | indi (öz bölməsi) | 17 dek |
+| #28, #29 | Slaydlar, contribution report | hamı | #19, #24 | #30 | 16 dek | 17 dek |
+| #30 | Buraxılış, `v1.0-final` | Eldar | hamısı | — | 18 dek | 18 dek |
+| #26 | Əlavə (commitments, digest) | vaxtı olan | yalnız hər şey bitibsə | — | — | — |
 
-- `main` qorunur: dəyişiklik yalnız PR ilə, başqa rolun bir təsdiqi və yaşıl CI ilə gəlir.
-- Yoxlama dövrü: A-nı B, B-ni C, C-ni D, D-ni A yoxlayır. Çarpaz işarələmə də eyni dövrlə gedir.
+## 4. Sıra: dalğalar
+
+Bir dalğanın içindəkilər **paralel** gedir. Dalğalar **ardıcıldır**: oxlar kimin kimin çıxışını
+gözlədiyini göstərir.
+
+```mermaid
+flowchart LR
+  subgraph W0["Dalğa 0 · indi, 7–10 dek, hamısı paralel"]
+    i8["#8 format + validator · Eldar"]
+    i32["#32 personalar · Eldar"]
+    i5["#5 BM25/dense · Orxan"]
+    i4["#4 chunking · Emil"]
+    i17["#17 qraf · Emil"]
+    i12["#12 L5/L6 · Emil"]
+    i6["#6 QueryPlan · Qəşəm"]
+    i21["#21 PWA · Qəşəm"]
+  end
+  subgraph W1["Dalğa 1 · 9–13 dek"]
+    i13["#13 metrikalar · Orxan"]
+    i10["#10 suallar · HAMI"]
+    g["guard · Eldar"]
+    i11["#11 L1–L4 · Eldar"]
+    i7["#7 API · Qəşəm"]
+  end
+  subgraph W2["Dalğa 2 · 13–15 dek, GPU"]
+    i14["#14 M1 · Orxan"]
+    i15["#15 M2 · Orxan"]
+    i18["#18 M3 · Emil"]
+    i16["#16 həlledici · Emil"]
+  end
+  subgraph W3["Dalğa 3 · 15–17 dek"]
+    i33["#33 · Orxan"]
+    i25["#25 · Orxan"]
+    i34["#34 · Emil"]
+    i19["#19 ablation · Eldar"]
+    i22["#22 kvant · Qəşəm"]
+    i35["#35 · Qəşəm"]
+  end
+  subgraph W4["Dalğa 4 · 17–18 dek"]
+    i20["#20 · Eldar"]
+    i23["#23 · Eldar"]
+    i24["#24 demo · Qəşəm"]
+    pap["#27–#29 paper, slaydlar · hamı"]
+    i30["#30 buraxılış · Eldar"]
+  end
+  i4 --> i5
+  i8 --> i10
+  i8 --> i13
+  i5 --> i10
+  i32 --> i10
+  i10 --> g --> i11
+  i5 --> i11
+  i11 --> i14
+  i11 --> i15
+  i12 --> i18
+  i17 --> i16
+  i6 --> i16
+  i13 --> i16
+  i10 --> i16
+  i5 --> i7
+  i6 --> i7
+  i5 --> i33
+  i32 --> i33
+  i16 --> i34
+  i14 --> i19
+  i15 --> i19
+  i16 --> i19
+  i18 --> i19
+  i33 --> i19
+  i34 --> i19
+  i14 --> i22
+  i15 --> i22
+  i18 --> i22
+  i7 --> i35
+  i21 --> i35
+  i7 --> i25
+  i19 --> i20
+  i22 --> i23
+  i7 --> i23
+  i22 --> i24
+  i35 --> i24
+  i19 --> pap
+  i24 --> pap
+  pap --> i30
+```
+
+**Kritik yol** (biri gecikərsə hamı gecikir):
+**#8 (Eldar) + #5 (Orxan) → #10 suallar (hamı) → guard → #11 (Eldar) → #14 / #15 (Orxan) → #19 (Eldar) → paper.**
+Bu zəncirdəki işlər hər şeydən öncə gəlir. Qalanların hamısında bir neçə gün ehtiyat var.
+
+**Boş gözləmə yoxdur:** asılı olduğu iş hazır deyilsə, stub ilə və ya asılı olmayan hissə ilə başlanır:
+#21 və #7 `make dev` ilə, #18 Enron etiketlərini gözləmədən QMSum ilə, #5 chunk-lar hazır olana qədər
+bütöv mesajlarla, paper-in Data və Method bölmələri indi.
+
+## 5. Hər nəfər gün-gün
+
+| Tarix | Eldar (A) | Orxan (B) | Emil (C) | Qəşəm (D) |
+|---|---|---|---|---|
+| 7–9 dek | **#8** (kritik), #32 personalar | **#5** BM25 → dense → RRF | #4, #17 | #6, #21 başlayır |
+| 9–10 dek | #8 bitir; sual namizədləri (val/test vahidlərindən) | #5 dev-də; #13 başlayır | #17, #12 | #6 bitir; #7 stub ilə |
+| 11–13 dek | **#10 suallar**, dev 12-də donur | **#10 suallar**, #13 bitir | **#10 suallar** | **#10 suallar** |
+| 13 dek | guard + **#11** L1–L4 | GPU hazırlığı, #33 | #16 dev-də | #7 real #5 ilə |
+| 13–15 dek | paper: Data bölməsi | **#14 M1 ∥ #15 M2** (GPU) | **#18 M3** (GPU), #16 | #21, #35 |
+| 15–16 dek | **#19** ablation (test bir dəfə) | #33, #25 | #34 | #22 kvantlaşdırma |
+| 17 dek | #20, #23, paper | paper (Setup, Results) | paper (Method) | #24 demo, paper (System) |
+| 18 dek | **#30** buraxılış | yoxlama | yoxlama | demo məşqi |
+
+## 6. Ortaq işlər
+
+| İş | Hər nəfərin payı | İş günü |
+|---|---|---:|
+| #10 suallar | 75 sual (~33 standart, ~30 "qərar dəyişib", ~12 cavabsız; dev ~12, test ~63) + 10 icazə tələ sualı; əvvəlki rolun 15 sualını müstəqil işarələmək (κ) | 2,5 |
+| #27 paper | öz bölmələri + bütün paperi bir dəfə oxumaq | 1,5 |
+| #28, #29 | öz slaydları, öz bəyanatı | 0,75 |
+
+| Kim | Paper bölmələri | Slaydlarda |
+|---|---|---|
+| Eldar | Introduction, Data | problem və data |
+| Orxan | Experimental Setup, Results | modellər və nəticələr |
+| Emil | Method (qraf, həlledici, M3), Related Work | zaman məntiqi və cavab |
+| Qəşəm | System və deployment, icazə modeli, Abstract, Conclusion | canlı demo |
+
+## 7. Qaydalar
+
+- `main` qorunur: dəyişiklik yalnız PR ilə, başqa birinin təsdiqi və yaşıl CI ilə. Bir iş = bir branch
+  = bir PR. İşə başlayan GitHub-da issue-nu özünə assign edir.
+- Yoxlama dövrü: Eldarı Orxan, Orxanı Emil, Emili Qəşəm, Qəşəmi Eldar yoxlayır. Sualların çarpaz
+  işarələməsi də eyni dövrlə.
+- Test sualları donandan sonra dəyişmir. Test dəstində yalnız bir dəfə ölçülür (#19, 16 dek); bütün
+  hədlər dev-də seçilir.
 - Hər gün 15 dəqiqə: dünən nə bitdi, bu gün nə edirəm, nə mane olur.
-- GPU: bölmənin ortaq slice-ı; əsas istifadəçilər B və C-dir; run-lar ortaq növbədə, checkpoint ilə.
-- Mərhələ sonunda yük yoxlanır; bir gündən çox geri qalan rol tapşırığın bir hissəsini ötürür.
+- GPU: ortaq slice; əsas istifadəçilər Orxan və Emil; run-lar checkpoint ilə. Model fallback-ları
+  ARCHITECTURE §9-dadır, 15 dekabrdan gec tətbiq olunmur.
+- 13 dekabrda yük yoxlanır: bir gündən çox geri qalanın işini ən az yüklü götürür.
