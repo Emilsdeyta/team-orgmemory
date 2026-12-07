@@ -1,0 +1,32 @@
+{
+  "messages": 111539,
+  "pairs": {
+    "neighbour pairs": 1108534,
+    "later message not a newsletter, report or short; earlier not short": 307664,
+    "later message uses a new change cue": 19214,
+    "similar enough": 4738,
+    "cue within the first 1500 characters": 4089,
+    "text around the cue shares rare words with the earlier message": 3531
+  },
+  "announcements": 1378,
+  "with_changed_value": 356,
+  "flagged_groups": 1273,
+  "groups": 68578,
+  "hints": 3531,
+  "hints_in_another_group": 3093,
+  "cues": {
+    "changed": 329,
+    "instead": 239,
+    "moved": 178,
+    "cancelled": 157,
+    "no longer": 157,
+    "rescheduled": 131,
+    "correction": 119,
+    "delayed": 52,
+    "postponed": 48,
+    "new value": 38,
+    "replaces": 21,
+    "extended": 19,
+    "pushed back": 11
+  }
+}
