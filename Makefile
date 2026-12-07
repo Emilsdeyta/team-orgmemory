@@ -55,6 +55,5 @@ api:              ## run the API locally on :8000
 docker:
 	docker build -t orgmemory .
 
-reproduce:        ## headline numbers from a clean checkout (filled in once the eval exists)
-	@echo "Not implemented yet: will run the frozen-test-set evaluation and print the ablation table."
-	@exit 1
+reproduce:        ## headline numbers from a clean checkout (frozen test set, once per config/seed)
+	$(PY) -m orgmemory.eval.ablation --mode test --once

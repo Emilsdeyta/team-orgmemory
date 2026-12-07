@@ -1,0 +1,15 @@
+ablation:
+  row: "5"
+  role: "H1"
+  description: "Fine-tuned M1 dense retriever"
+
+pipeline:
+  planner: calendar
+  retriever: dense
+  expander: none
+  reranker: none
+  resolver: top1
+  answerer: m3
+
+retrieval:
+  dense: checkpoints/m1

@@ -1,0 +1,15 @@
+ablation:
+  row: "11"
+  role: "resolver ablation"
+  description: "Hybrid M1 + temporal graph + m2_time reranker without temporal resolver"
+
+pipeline:
+  planner: calendar
+  retriever: hybrid
+  expander: graph
+  reranker: m2_time
+  resolver: top1
+  answerer: m3
+
+retrieval:
+  dense: checkpoints/m1
