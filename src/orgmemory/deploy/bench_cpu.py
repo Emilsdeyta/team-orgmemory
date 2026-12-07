@@ -15,6 +15,8 @@ import csv
 import json
 import os
 import platform
+import sys
+import threading
 import time
 import tracemalloc
 from collections.abc import Mapping, Sequence
@@ -110,6 +112,56 @@ def _current_rss_mb() -> float:
         return 0.0
 
 
+def _os_peak_rss_mb() -> float:
+    """Process high-water mark RSS in MB (Windows ``peak_wset`` / POSIX ``ru_maxrss``)."""
+    peak_mb = _current_rss_mb()
+    try:
+        import psutil
+
+        mi = psutil.Process(os.getpid()).memory_info()
+        peak_wset = getattr(mi, "peak_wset", 0)
+        if peak_wset:
+            peak_mb = max(peak_mb, peak_wset / (1024**2))
+    except Exception:
+        pass
+    try:
+        import resource
+
+        maxrss = float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+        divisor = 1024.0**2 if sys.platform == "darwin" else 1024.0
+        if maxrss > 0:
+            peak_mb = max(peak_mb, maxrss / divisor)
+    except Exception:
+        pass
+    return peak_mb
+
+
+class _RssSampler:
+    """Background daemon polling process RSS to catch transient intra-query memory spikes."""
+
+    def __init__(self, interval_s: float = 0.002) -> None:
+        self.interval_s = interval_s
+        self.peak_mb = _current_rss_mb()
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def _run(self) -> None:
+        while not self._stop.wait(self.interval_s):
+            rss = _current_rss_mb()
+            if rss > self.peak_mb:
+                self.peak_mb = rss
+
+    def __enter__(self) -> _RssSampler:
+        self.peak_mb = max(self.peak_mb, _current_rss_mb())
+        self._thread.start()
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self._stop.set()
+        self._thread.join(timeout=1.0)
+        self.peak_mb = max(self.peak_mb, _current_rss_mb())
+
+
 def scan_artifact_sizes(artifacts_dir: Path | None) -> dict[str, float]:
     """Measure model and index sizes (MB) under ``artifacts_dir``."""
     if artifacts_dir is None or not artifacts_dir.exists():
@@ -177,33 +229,37 @@ def benchmark_pipeline(
     stage_samples: dict[str, list[float]] = {s: [] for s in STAGES}
     retrieval_samples: list[float] = []
     e2e_samples: list[float] = []
-    peak_rss_mb = _current_rss_mb()
 
     tracemalloc.start()
     t_wall_start = time.perf_counter()
     try:
-        for i in range(repeats):
-            q = queries[i % len(queries)]
-            t0 = time.perf_counter()
-            ans = pipe.ask(q, principal)
-            e2e_ms = (time.perf_counter() - t0) * 1000.0
-            e2e_samples.append(e2e_ms)
+        with _RssSampler() as rss_sampler:
+            for i in range(repeats):
+                q = queries[i % len(queries)]
+                t0 = time.perf_counter()
+                ans = pipe.ask(q, principal)
+                e2e_ms = (time.perf_counter() - t0) * 1000.0
+                e2e_samples.append(e2e_ms)
 
-            for st in STAGES:
-                if st in ans.timings_ms:
-                    stage_samples[st].append(float(ans.timings_ms[st]))
-            ret_ms = sum(
-                float(ans.timings_ms.get(st, 0.0)) for st in ("plan", "retrieve", "expand", "rerank")
-            )
-            retrieval_samples.append(ret_ms)
+                for st in STAGES:
+                    if st in ans.timings_ms:
+                        stage_samples[st].append(float(ans.timings_ms[st]))
+                ret_ms = sum(
+                    float(ans.timings_ms.get(st, 0.0))
+                    for st in ("plan", "retrieve", "expand", "rerank")
+                )
+                retrieval_samples.append(ret_ms)
 
-            rss_now = _current_rss_mb()
-            if rss_now > peak_rss_mb:
-                peak_rss_mb = rss_now
+                rss_now = _current_rss_mb()
+                if rss_now > rss_sampler.peak_mb:
+                    rss_sampler.peak_mb = rss_now
         total_wall_s = time.perf_counter() - t_wall_start
         _, py_peak_bytes = tracemalloc.get_traced_memory()
     finally:
         tracemalloc.stop()
+
+    sampled_peak_rss_mb = rss_sampler.peak_mb
+    peak_rss_mb = max(sampled_peak_rss_mb, _os_peak_rss_mb())
 
     stages_summary = {st: summarize_samples(vals) for st, vals in stage_samples.items() if vals}
     retrieval_summary = summarize_samples(retrieval_samples)
@@ -227,6 +283,7 @@ def benchmark_pipeline(
         "ttft_ms": None,  # populated by benchmark_http_sse when streaming via /ask
         "throughput_qps": round(qps, 3),
         "peak_rss_mb": round(peak_rss_mb, 2),
+        "sampled_peak_rss_mb": round(sampled_peak_rss_mb, 2),
         "python_alloc_peak_mb": round(py_peak_bytes / (1024**2), 2),
         "vcpu_hourly_usd": vcpu_hourly_usd,
         "cost_per_1k_queries_usd": round(cost_per_1k_usd, 4),

@@ -94,3 +94,28 @@ def test_benchmark_pipeline_and_cli_on_toy_corpus(tmp_path: Path, pipe, personas
     md = (out_dir / "bench_table.md").read_text(encoding="utf-8")
     assert "OrgMemory CPU Deployment Benchmark (#23)" in md
     assert "Targets vs Measured" in md
+
+
+def test_benchmark_peak_rss_captures_intra_query_spike(monkeypatch, pipe, personas):
+    import time
+
+    from orgmemory.deploy import bench_cpu
+
+    state = {"mb": 120.0}
+    monkeypatch.setattr(bench_cpu, "_current_rss_mb", lambda: state["mb"])
+    monkeypatch.setattr(bench_cpu, "_os_peak_rss_mb", lambda: state["mb"])
+
+    orig_ask = pipe.ask
+
+    def _spiking_ask(query, principal):
+        state["mb"] = 275.5  # transient peak only during execution
+        try:
+            time.sleep(0.015)
+            return orig_ask(query, principal)
+        finally:
+            state["mb"] = 120.0  # freed before ask() returns
+
+    monkeypatch.setattr(pipe, "ask", _spiking_ask)
+    res = benchmark_pipeline(pipe, ["West pipeline?"], personas["ceo"], warmup=0, repeats=2)
+    assert res["sampled_peak_rss_mb"] == pytest.approx(275.5)
+    assert res["peak_rss_mb"] >= 275.5
