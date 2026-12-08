@@ -89,8 +89,21 @@ def _header(msg: Message, name: str) -> str:
     return " ".join(str(value).split()) if value is not None else ""
 
 
+def _getaddresses(value: str) -> list[tuple[str, str]]:
+    """Lenient address parsing, the same on every Python version.
+
+    Security releases (3.11.10+, 3.12.6+, 3.13) made `getaddresses` strict by default: one malformed
+    address, e.g. `<"judy.judyhowe"@hotmail.com@enron.com>`, empties the whole header. Older releases
+    kept the valid addresses, and the frozen split was built that way, so ask for lenient parsing.
+    """
+    try:
+        return getaddresses([value], strict=False)
+    except TypeError:  # releases before the `strict` argument are lenient already
+        return getaddresses([value])
+
+
 def _addresses(value: str) -> tuple[str, ...]:
-    return tuple(addr.lower() for _, addr in getaddresses([value]) if addr) if value else ()
+    return tuple(addr.lower() for _, addr in _getaddresses(value) if addr) if value else ()
 
 
 def _parse_date(value: str) -> datetime | None:

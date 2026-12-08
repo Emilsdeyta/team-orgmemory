@@ -117,3 +117,11 @@ def test_csv_matches_maildir_in_any_order(maildir, tmp_path):
     from_dir, _ = enron_stats.collect(iter_maildir(maildir), top=3)
     from_csv, _ = enron_stats.collect(iter_csv(path), top=3)
     assert from_csv == from_dir
+
+
+def test_one_malformed_address_keeps_the_rest_of_the_header():
+    # Newer Python security releases parse addresses strictly and would drop this whole To: line.
+    # The frozen split was built with the lenient behaviour, so it must not depend on the patch version.
+    to = 'bob@enron.com, <"judy.judyhowe"@hotmail.com@enron.com>,\n\tcarol@enron.com'
+    m = parse_message(TEMPLATE.format(**{**ORIG, "to": to}), "alice-a/_sent_mail/1")
+    assert "bob@enron.com" in m.to and "carol@enron.com" in m.to
