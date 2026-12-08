@@ -7,6 +7,9 @@ corpus:
   messages: tests/fixtures/toy_org.jsonl
   now: 2000-12-31
 
+retrieval:
+  dense: hashing             # no model download on the toy corpus (make dev, CI); real runs use default.yaml
+
 personas:                  # demo identities; X-Persona header in the API, persona switch in the PWA
   ceo:     {user_id: ceo@org.test, role: executive}
   finance: {user_id: anna@org.test, role: head, departments: [finance]}
