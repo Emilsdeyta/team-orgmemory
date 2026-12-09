@@ -16,6 +16,7 @@ from orgmemory.retrieval.negatives import (
     l1_queries,
     main,
     mine_negatives,
+    quote_replies,
     write_negatives,
 )
 from orgmemory.store import Store, message_from_dict, write_jsonl
@@ -27,6 +28,25 @@ REPLY = "The board approved the pipeline budget for phase one at 1.5 million dol
 DOCS = [
     ("q1", "g_q", (2001, 2, 1), "alice@enron.com", ["bob@enron.com"], "Pipeline budget", QUESTION),
     ("r1", "g_q", (2001, 2, 2), "bob@enron.com", ["alice@enron.com"], "RE: Pipeline budget", REPLY),
+    # A quote reply too short to be an L1 positive; its neighbour nbr2 may still answer the question.
+    (
+        "r_short",
+        "g_q",
+        (2001, 2, 2),
+        "bob@enron.com",
+        ["alice@enron.com"],
+        "RE: Pipeline budget",
+        "Approved.",
+    ),
+    (
+        "nbr2",
+        "g_nbr2",
+        (2001, 1, 7),
+        "carl@enron.com",
+        ["dina@enron.com"],
+        "Pipeline budget",
+        "Approved: the pipeline budget for phase one is approved.",
+    ),
     (
         "same",
         "g_q",
@@ -96,11 +116,12 @@ SPLITS = {
     "g_a": "train",
     "g_b": "train",
     "g_nbr": "train",
+    "g_nbr2": "train",
     "g_none": "train",
     "g_val": "val",
     "g_test": "test",
 }
-NEIGHBOURS = {"q1": {"nbr"}, "nbr": {"q1"}}
+NEIGHBOURS = {"q1": {"nbr"}, "nbr": {"q1"}, "r_short": {"nbr2"}, "nbr2": {"r_short"}}
 
 
 def _clean_df() -> pd.DataFrame:
@@ -123,7 +144,7 @@ def _clean_df() -> pd.DataFrame:
 def _threads_df() -> pd.DataFrame:
     rows = []
     for d, g, *_ in DOCS:
-        parent, rule = ("q1", "quote") if d == "r1" else (None, "root")
+        parent, rule = ("q1", "quote") if d in {"r1", "r_short"} else (None, "root")
         rows.append(
             {"doc_id": d, "parent_id": parent, "link_rule": rule, "thread_id": f"t_{g}", "group_id": g}
         )
@@ -131,7 +152,12 @@ def _threads_df() -> pd.DataFrame:
 
 
 def _neighbours_df() -> pd.DataFrame:
-    return pd.DataFrame([{"doc_id": "q1", "neighbour_ids": ["nbr"], "similarity": [0.9]}])
+    return pd.DataFrame(
+        [
+            {"doc_id": "q1", "neighbour_ids": ["nbr"], "similarity": [0.9]},
+            {"doc_id": "r_short", "neighbour_ids": ["nbr2"], "similarity": [0.9]},
+        ]
+    )
 
 
 def _store() -> Store:
@@ -164,7 +190,7 @@ def _query(**kw) -> NegativeQuery:
         split="train",
         text=f"Pipeline budget: {QUESTION}",
         exclude_groups=frozenset({"g_q"}),
-        exclude_docs=frozenset({"q1", "r1", "nbr"}),
+        exclude_docs=frozenset({"q1", "r1", "nbr", "r_short", "nbr2"}),
     )
     return NegativeQuery(**{**base, **kw})
 
@@ -240,7 +266,8 @@ def test_exported_negatives_survive_the_label_filter(tmp_path):
         include_requests=True,
         max_negatives=0,
     )
-    queries = l1_queries(pairs, NEIGHBOURS)
+    queries = l1_queries(pairs, NEIGHBOURS, quote_replies(threads))
+    assert {"r_short", "nbr2"} <= queries[0].exclude_docs
     assert [q.text for q in queries] == [f"pipeline budget: {QUESTION}"]  # the label build's own text
 
     path = tmp_path / "negs.jsonl"
@@ -294,3 +321,17 @@ def test_cli_writes_the_file_the_labels_read(tmp_path, capsys):
     )
     assert json.loads(capsys.readouterr().out)["queries"] == {"train": 1}
     assert load_precomputed_negatives(out) == {"q1": ("a", "b")}
+
+
+def test_neighbours_of_a_reply_that_is_no_l1_positive_are_excluded_too():
+    pairs = build_l1_pairs(_clean_df(), _threads_df(), SPLITS, splits=("train",), max_negatives=0)
+    assert [p.pos_doc_id for p in pairs] == ["r1"]  # r_short is too short to be a positive
+    assert quote_replies(_threads_df()) == {"q1": {"r1", "r_short"}}
+
+    retriever = Bm25Retriever(_store())
+    (without,) = mine_negatives(retriever, l1_queries(pairs, NEIGHBOURS), _doc_groups(), SPLITS)
+    assert "nbr2" in without["neg_doc_ids"]  # the case this rule is for
+    (row,) = mine_negatives(
+        retriever, l1_queries(pairs, NEIGHBOURS, quote_replies(_threads_df())), _doc_groups(), SPLITS
+    )
+    assert row["neg_doc_ids"] == ["a", "b"]
