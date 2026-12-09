@@ -8,7 +8,7 @@ same query text the label build uses, and keeps the best messages that are:
   * in the question's split (train negatives only from train groups, val only from val);
   * in another group: same-group messages are other versions of the answer, and stage 1 must
     retrieve every version (docs/ARCHITECTURE.md §3.5 and decision log row 6);
-  * outside the content neighbours of the question and of its replies.
+  * outside the content neighbours of the question and of all its quote-linked replies.
 
 The rules are applied as a mask before ranking, so every exported negative is a real top-k hit among
 the allowed messages. The label build (`labels/qa_pairs.py`) filters again, also dropping guarded
@@ -54,11 +54,28 @@ class NegativeQuery:
     exclude_docs: frozenset[str]
 
 
+def quote_replies(threads_df: pd.DataFrame) -> dict[str, set[str]]:
+    """Every quote-linked reply of each message, whether or not it became an L1 positive."""
+    quoted = threads_df[(threads_df["link_rule"] == "quote") & threads_df["parent_id"].notna()]
+    out: dict[str, set[str]] = defaultdict(set)
+    for reply, parent in zip(quoted["doc_id"], quoted["parent_id"], strict=True):
+        out[str(parent)].add(str(reply))
+    return dict(out)
+
+
 def l1_queries(
-    pairs: Iterable[L1Pair], neighbours: Mapping[str, set[str]] | None = None
+    pairs: Iterable[L1Pair],
+    neighbours: Mapping[str, set[str]] | None = None,
+    replies: Mapping[str, Iterable[str]] | None = None,
 ) -> list[NegativeQuery]:
-    """One query per question message, merging the pairs of a question that has several replies."""
+    """One query per question message, merging the pairs of a question that has several replies.
+
+    Besides the question and its L1 replies, `replies` (all quote-linked replies, see
+    `quote_replies`) are excluded with their neighbours: a reply too short or from a non-recipient
+    is no L1 positive, but its near copies may still answer the question.
+    """
     neighbours = neighbours or {}
+    replies = replies or {}
     by_parent: dict[str, list[L1Pair]] = defaultdict(list)
     for p in pairs:
         by_parent[p.query_doc_id].append(p)
@@ -69,7 +86,7 @@ def l1_queries(
         first = group[0]
         if any(p.query != first.query or p.split != first.split for p in group):
             raise ValueError(f"{parent_id}: L1 pairs of one question disagree on query text or split")
-        docs = {parent_id, *(p.pos_doc_id for p in group)}
+        docs = {parent_id, *(p.pos_doc_id for p in group), *map(str, replies.get(parent_id, ()))}
         excluded = set(docs)
         for d in docs:
             excluded |= neighbours.get(d, set())
@@ -189,7 +206,7 @@ def main(argv: list[str] | None = None) -> int:
         include_requests=True,
         max_negatives=0,
     )
-    queries = l1_queries(pairs, _build_neighbour_lookup(nbrs_df))
+    queries = l1_queries(pairs, _build_neighbour_lookup(nbrs_df), quote_replies(threads_df))
 
     retriever = Bm25Retriever(Store.from_jsonl(args.messages), k1=args.k1, b=args.b)
     doc_groups = threads_df.set_index("doc_id")["group_id"].astype(str).to_dict()
