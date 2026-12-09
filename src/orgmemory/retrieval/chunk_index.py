@@ -62,17 +62,10 @@ class ChunkIndex:
         """
         if k <= 0 or len(chunk_scores) == 0:
             return []
-        scores = np.where(self.readable_mask(readable), chunk_scores.astype(np.float64), -np.inf)
-        if min_score is not None:
-            scores = np.where(scores > min_score, scores, -np.inf)
-
-        doc_best = np.full(len(self.doc_ids), -np.inf)
-        np.maximum.at(doc_best, self.chunk_doc, scores)
-        valid = np.flatnonzero(np.isfinite(doc_best))
-        if len(valid) == 0:
+        scores, doc_best = self._masked_scores(chunk_scores, self.readable_mask(readable), min_score)
+        order = self._best_docs(doc_best, k)
+        if len(order) == 0:
             return []
-        # Sort by score descending, then doc_id ascending (doc_ids is sorted, so position = doc_id order).
-        order = valid[np.lexsort((valid, -doc_best[valid]))][:k]
 
         # Best chunk of each chosen message: the first chunk that reaches the message's best score.
         chosen = {int(d): None for d in order}
@@ -95,3 +88,38 @@ class ChunkIndex:
                 )
             )
         return out
+
+    def top_doc_ids(
+        self,
+        chunk_scores: np.ndarray,
+        mask: np.ndarray,
+        k: int,
+        min_score: float | None = None,
+    ) -> list[tuple[str, float]]:
+        """The k best messages among the chunks where `mask` is True, as (doc_id, score), best first.
+
+        The same ranking as `top_messages`, for callers that build their own chunk mask (e.g. mining
+        training negatives, where the allowed set changes with every query).
+        """
+        if k <= 0 or len(chunk_scores) == 0:
+            return []
+        _, doc_best = self._masked_scores(chunk_scores, mask, min_score)
+        return [(self.doc_ids[int(d)], float(doc_best[int(d)])) for d in self._best_docs(doc_best, k)]
+
+    def _masked_scores(
+        self, chunk_scores: np.ndarray, mask: np.ndarray, min_score: float | None
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Chunk scores with masked-out chunks at -inf, and each message's best chunk score."""
+        scores = np.where(mask, chunk_scores.astype(np.float64), -np.inf)
+        if min_score is not None:
+            scores = np.where(scores > min_score, scores, -np.inf)
+        doc_best = np.full(len(self.doc_ids), -np.inf)
+        np.maximum.at(doc_best, self.chunk_doc, scores)
+        return scores, doc_best
+
+    @staticmethod
+    def _best_docs(doc_best: np.ndarray, k: int) -> np.ndarray:
+        """Positions of the k best-scoring messages: score descending, then doc_id ascending."""
+        valid = np.flatnonzero(np.isfinite(doc_best))
+        # doc_ids is sorted, so a position's order is its doc_id's order.
+        return valid[np.lexsort((valid, -doc_best[valid]))][:k]
