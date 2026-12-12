@@ -8,6 +8,7 @@ seeds: [13, 42, 2026]        # every reported configuration runs with all three
 corpus:
   tenant: enron              # one organisation per index; MeetingBank is a separate tenant
   messages: data/interim/messages.jsonl   # Store JSONL written by the Data role (src/orgmemory/store.py)
+  chunks: data/interim/chunks.jsonl       # `make chunks` (#4); null = one chunk per message
   now: null                  # corpus clock for "last year" / "still valid": the last plausible message
                              # date after `make stats`; freeze before anyone writes test questions
 
@@ -46,6 +47,9 @@ chunking:
   stride: 32
   header: "{date:%Y-%m-%d} | {sender} | {subject}"   # prepended to every chunk
   eval_unit: message         # chunk scores -> message score by max; metrics are per doc_id
+  forwarded: true            # index quoted/forwarded text whose original is not in the corpus (DATA.md "Chunks")
+  forwarded_min_words: 50
+  max_forwarded_chunks: 4
 
 retrieval:
   bm25: bm25s                # sparse-matrix BM25; rank_bm25 loops over every document in Python
