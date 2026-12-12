@@ -10,6 +10,7 @@ scikit-learn==1.4.2
 scipy==1.13.1
 faiss-cpu==1.12.0
 bm25s==0.3.17
+tokenizers==0.23.3
 fastapi==0.165.0
 uvicorn==0.55.0
 psutil==7.2.2

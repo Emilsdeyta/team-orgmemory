@@ -2,6 +2,9 @@
 
 One JSON object per line with the `schemas.Message` fields; dates are ISO 8601 and sets are lists.
 The Data module writes this file; every other module reads it through `Store`.
+
+Chunks (`corpus.chunks`, written by `ingest/chunk.py`, #4) are a second JSONL file with chunk_id,
+doc_id and text. Without one, each message is a single chunk (the toy fixtures).
 """
 
 from __future__ import annotations
@@ -59,6 +62,11 @@ def write_jsonl(messages: Iterable[Message], path: str | Path) -> None:
             f.write(json.dumps(message_to_dict(m), ensure_ascii=False) + "\n")
 
 
+def read_chunks(path: str | Path) -> list[Chunk]:
+    with open(path, encoding="utf-8") as f:
+        return [Chunk(d["chunk_id"], d["doc_id"], d["text"]) for d in map(json.loads, f) if d]
+
+
 class Store:
     def __init__(self, messages: Iterable[Message], chunks: Iterable[Chunk] | None = None) -> None:
         self.messages: dict[str, Message] = {m.doc_id: m for m in messages}
@@ -70,9 +78,30 @@ class Store:
         self.chunks: list[Chunk] = list(chunks)
 
     @classmethod
-    def from_jsonl(cls, path: str | Path) -> Store:
+    def from_jsonl(cls, path: str | Path, chunks: str | Path | None = None) -> Store:
+        """Messages from `path`; chunks from the `chunks` JSONL if given (it must cover every message)."""
         with open(path, encoding="utf-8") as f:
-            return cls(message_from_dict(json.loads(line)) for line in f if line.strip())
+            messages = [message_from_dict(json.loads(line)) for line in f if line.strip()]
+        if chunks is None:
+            return cls(messages)
+        store = cls(messages, read_chunks(chunks))
+        have = {c.doc_id for c in store.chunks}
+        missing, extra = store.messages.keys() - have, have - store.messages.keys()
+        if missing or extra:
+            raise ValueError(
+                f"{chunks}: chunks do not match {path} ({len(missing)} messages without a chunk, "
+                f"{len(extra)} chunks of unknown messages); rebuild them with `make chunks`"
+            )
+        return store
+
+    @classmethod
+    def from_config(cls, cfg: dict) -> Store:
+        """The corpus a config names: `corpus.messages`, and `corpus.chunks` when it is set."""
+        corpus = cfg["corpus"]
+        chunks = corpus.get("chunks")
+        if chunks is not None and not Path(chunks).exists():
+            raise FileNotFoundError(f"corpus.chunks {chunks!r} does not exist; run `make chunks`")
+        return cls.from_jsonl(corpus["messages"], chunks)
 
     def __len__(self) -> int:
         return len(self.messages)
