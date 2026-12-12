@@ -4,8 +4,9 @@ ENRON_DIR ?= data/raw/enron/maildir
 ENRON_CSV ?=
 TOP_N ?= 30
 ENRON_TAR ?= data/raw/enron/enron_mail_20150507.tar.gz
+NEGATIVES ?= data/interim/bm25_negatives.jsonl
 
-.PHONY: setup data stats interim clean-data threads changes split messages guard labels bench test lint dev api docker reproduce
+.PHONY: setup data stats interim clean-data threads changes split messages guard negatives labels bench test lint dev api docker reproduce
 
 setup:            ## install pinned dependencies + this package
 	$(PY) -m pip install -r requirements-dev.txt
@@ -37,8 +38,11 @@ messages:         ## build messages.jsonl with threads, splits and access metada
 guard:            ## run leakage guard on frozen dev/test/trap questions -> results/enron_stats/guard_counts.json
 	$(PY) -m orgmemory.ingest.run_guard --update-data-md
 
+negatives:        ## BM25 hard negatives for the L1 questions (#5 -> #11) -> data/interim/bm25_negatives.jsonl
+	$(PY) -m orgmemory.retrieval.negatives --out $(NEGATIVES)
+
 labels:           ## build train/val L1-L4 labels with guard enforcement -> data/labels/
-	$(PY) -m orgmemory.labels.build_labels
+	$(PY) -m orgmemory.labels.build_labels $(if $(wildcard $(NEGATIVES)),--bm25-negatives $(NEGATIVES))
 
 bench:            ## run CPU-only deployment benchmark -> results/bench/
 	$(PY) -m orgmemory.deploy.bench_cpu
