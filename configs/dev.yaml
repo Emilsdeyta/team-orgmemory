@@ -8,6 +8,9 @@ corpus:
   chunks: null               # one chunk per message on the toy corpus
   now: 2000-12-31
 
+graph:
+  change_candidates: null   # the toy corpus has no change candidates
+
 retrieval:
   dense: hashing             # no model download on the toy corpus (make dev, CI); real runs use default.yaml
 
