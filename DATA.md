@@ -628,6 +628,21 @@ Every answerable item M3 refused in the first run was one where the resolver's v
 gold one, so the sources it saw did not hold the answer: the remaining false refusals are retrieval
 and resolver errors that M3 declines to paper over. Dev numbers, one seed; the test set was not used.
 
+**Abstain gate.** `answer.abstain_min_score` answers "not found" without calling M3 when the best
+retrieval score is below it. On the same 65 dev items the BM25 top-1 score does not separate the
+unanswerable items (7.9–24.3) from the answerable ones (8.6–36.0), so every threshold only adds
+false refusals:
+
+| `abstain_min_score` | refuses unanswerable | false refusals | refusal accuracy |
+|---|---:|---:|---:|
+| null (or ≤ 8) | 83.3% | 15.1% | 84.6% |
+| 12 | 83.3% | 20.8% | 80.0% |
+| 16 | 91.7% | 41.5% | 64.6% |
+| 20 | 100% | 69.8% | 43.1% |
+
+It stays null: refusals come from M3 itself (`NOT_FOUND`), from citation alignment and from the
+in-window source filter, not from a retrieval-score cut-off.
+
 ## Question sets
 
 Frozen at the *Evaluation sets* milestone. Written by the team before any model is trained, without
