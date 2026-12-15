@@ -22,6 +22,9 @@ graph:
 retrieval:
   dense: hashing             # no model download on the toy corpus (make dev, CI); real runs use default.yaml
 
+m3:
+  generator: extractive      # no model on the toy corpus: first sentence of source [1], cited
+
 personas:                  # demo identities; X-Persona header in the API, persona switch in the PWA
   ceo:     {user_id: ceo@org.test, role: executive}
   finance: {user_id: anna@org.test, role: head, departments: [finance]}

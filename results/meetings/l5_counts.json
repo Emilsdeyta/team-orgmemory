@@ -1,0 +1,17 @@
+{
+  "train": {
+    "queries": 1095,
+    "dropped_evidence_does_not_fit": 207,
+    "answered": 885,
+    "dropped_too_few_sources": 3,
+    "not_found": 156,
+    "examples": 1041
+  },
+  "val": {
+    "queries": 237,
+    "dropped_evidence_does_not_fit": 45,
+    "answered": 192,
+    "not_found": 34,
+    "examples": 226
+  }
+}

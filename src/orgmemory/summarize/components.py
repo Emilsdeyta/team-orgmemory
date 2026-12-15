@@ -33,3 +33,10 @@ class ExtractiveAnswerer:
 @register("answerer", "extractive")
 def make_extractive(store, cfg):
     return ExtractiveAnswerer(store)
+
+
+@register("answerer", "m3")
+def make_m3(store, cfg):
+    from orgmemory.summarize.m3 import make_m3 as build  # torch only when M3 is chosen
+
+    return build(store, cfg)
