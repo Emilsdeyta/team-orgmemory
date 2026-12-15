@@ -35,3 +35,10 @@ def corpus_now(cfg: dict) -> datetime:
 @register("planner", "fixed_clock")
 def make_fixed_clock(store, cfg):
     return FixedClockPlanner(corpus_now(cfg))
+
+
+@register("planner", "calendar")
+def make_calendar(store, cfg):
+    from orgmemory.query.calendar import CalendarPlanner
+
+    return CalendarPlanner(corpus_now(cfg))
