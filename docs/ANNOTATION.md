@@ -26,7 +26,13 @@ All committed question sets live in `questions/`:
 
 1. **Frozen split discipline.** `dev` questions come strictly from `val` units; `test` questions come strictly from `test` units. Never cite a `train` group in `standard`, `unanswerable`, or `trap` items. Never mix `val` and `test` messages in one item.
 2. **Write blind to system outputs.** All questions are written before models are trained and without looking at retriever, resolver, or LLM outputs.
-3. **Nothing is generated.** Every question and label is written by a human annotator from real Enron e-mails. Never use an LLM to write questions, gold answers, or candidate pairs.
+3. **LLM drafts are allowed, marked, and checked by a person.** An LLM may draft an item (question, window, intent, versions) from real Enron e-mails. Four conditions apply:
+   - `notes` starts with `llm-drafted`. After the annotator has checked the question, every version and every date against the source messages, it becomes `llm-drafted; verified by <name>`. Unverified drafts never enter `dev.jsonl`, `test.jsonl` or `traps.jsonl`.
+   - The drafting model is not part of the evaluated system and sees no retriever, resolver or answer output (rule 2).
+   - Cross-annotation (§6) is done by people only, without LLM help.
+   - The number of LLM-drafted items is reported in DATA.md and in the paper.
+
+   E-mails, gold answers and training labels are still never generated.
 4. **English only.** Questions are written in natural English (matching `BAAI/bge-base-en-v1.5` and the Enron corpus).
 5. **Key by `doc_id` in UTC.** Never use file paths (`allen-p/_sent_mail/1.` loses its trailing dot on Windows). Always record the exact UTC ISO-8601 timestamp from `messages.jsonl` / `clean.parquet`.
 6. **Relative dates use `corpus.now`.** "Last year", "currently", or "still" is relative to the frozen corpus clock (`corpus.now` in `configs/default.yaml`), not today's calendar year.
@@ -178,7 +184,13 @@ Bütün təsdiqlənmiş sual dəstləri `questions/` qovluğunda saxlanır:
 
 1. **Bölgü intizamı:** `dev` sualları yalnız `val`, `test` sualları yalnız `test` vahidlərindən yazılır. `standard`, `unanswerable` və `trap` suallarında `train` qrupuna istinad etmək olmaz; `val` ilə `test` heç vaxt qarışdırılmır.
 2. **Model çıxışlarına baxmadan yazmaq:** Suallar heç bir model öyrədilmədən və retriever/LLM nəticələrinə baxmadan yazılır.
-3. **Generasiya qadağandır:** Heç bir LLM ilə sual, cavab və ya etiket yazılmır.
+3. **LLM qaralamasına icazə var, amma işarələnir və insan yoxlayır:** LLM real Enron məktublarından sual qaralaması (sual, pəncərə, intent, versiyalar) yaza bilər. Şərtlər:
+   - `notes` `llm-drafted` ilə başlayır. Annotator sualı, hər versiyanı və tarixi mənbə məktubla yoxlayandan sonra `llm-drafted; verified by <ad>` olur. Yoxlanmamış qaralama `dev.jsonl`, `test.jsonl` və `traps.jsonl`-a düşmür.
+   - Qaralamanı yazan model qiymətləndirilən sistemin hissəsi deyil və sistemin nəticələrini görmür (2-ci qayda).
+   - Çarpaz işarələməni (§5) yalnız insanlar edir, LLM köməyi olmadan.
+   - LLM ilə yazılan sualların sayı DATA.md-də və məqalədə göstərilir.
+
+   Məktublar, qızıl cavablar və təlim etiketləri yenə də generasiya olunmur.
 4. **Yalnız ingilis dili:** Bütün suallar ingiliscə yazılır (`bge-base-en-v1.5` və Enron korpusu ingiliscədir).
 5. **Açar `doc_id`-dir, tarix UTC-dir:** Fayl yolu yox, `doc_id` və `messages.jsonl`-dakı dəqiq UTC ISO-8601 tarixi yazılır.
 6. **Nisbi tarixlər `corpus.now`-a görədir:** "Last year", "currently" kimi ifadələr `configs/default.yaml`-dakı `corpus.now` saatına görə götürülür.

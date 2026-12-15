@@ -8,7 +8,7 @@ message. Newsletters, recurring reports and very short messages are skipped. The
 announcement; its earlier messages are hints for where the old version may be.
 
 The group of every announcement is flagged; the split (#3) is stratified by that flag.
-The script proposes; people decide and write the questions. Nothing is generated.
+The script proposes; people decide. It generates no text.
 """
 
 from __future__ import annotations
