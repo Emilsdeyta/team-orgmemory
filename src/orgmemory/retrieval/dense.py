@@ -9,6 +9,8 @@ Encoders, chosen by `retrieval.dense` in the config:
   * a sentence-transformers model name or checkpoint path, e.g. `BAAI/bge-base-en-v1.5` (B1) or the
     M1 checkpoint; needs sentence-transformers and torch (pinned when the M1 run fixes their
     versions, #14);
+  * an exported `.onnx` model path, e.g. `artifacts/current/models/m1.onnx` (int8, #22); needs
+    onnxruntime and tokenizers, and reads its tokenizer/metadata sidecars written by `export_onnx`;
   * `hashing`: hashed bag of words. No download and no model: for the toy corpus, `make dev` and CI,
     so the contract tests exercise the real retrieval code. Never reported as a result.
 
@@ -22,12 +24,13 @@ import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 import faiss
 import numpy as np
 from sklearn.feature_extraction.text import HashingVectorizer
 
+from orgmemory.retrieval import onnx_runtime
 from orgmemory.retrieval.chunk_index import ChunkIndex
 from orgmemory.schemas import Candidate, QueryPlan
 from orgmemory.store import Store
@@ -63,16 +66,22 @@ class HashingEncoder:
 
 
 def checkpoint_fingerprint(name: str) -> str | None:
-    """sha256 of a local checkpoint's weight files; None for a model name on the Hub."""
+    """sha256 of a local checkpoint's weight files (or `.onnx` file); None for a Hub model name."""
     root = Path(name)
-    files = (
-        sorted(p for p in root.rglob("*") if p.suffix in {".safetensors", ".bin"}) if root.is_dir() else []
-    )
+    if root.is_file():
+        files = [root]
+        base = root.parent
+    elif root.is_dir():
+        files = sorted(p for p in root.rglob("*") if p.suffix in {".safetensors", ".bin", ".onnx"})
+        base = root
+    else:
+        files = []
+        base = root
     if not files:
         return None
     h = hashlib.sha256()
     for path in files:
-        h.update(str(path.relative_to(root)).encode())
+        h.update(str(path.relative_to(base)).encode())
         with open(path, "rb") as f:
             for block in iter(lambda f=f: f.read(1 << 20), b""):
                 h.update(block)
@@ -115,8 +124,68 @@ class SentenceTransformerEncoder:
         return np.asarray(vec[0], dtype=np.float32)
 
 
+class OnnxEncoder:
+    """An int8 ONNX dense encoder exported from an M1 (or zero-shot) checkpoint (#22)."""
+
+    def __init__(
+        self,
+        path: str | Path,
+        batch_size: int = 64,
+        *,
+        session: Any = None,
+        tokenizer: Any = None,
+    ) -> None:
+        self.path = Path(path)
+        self.name = str(path)
+        self.weights_sha256 = checkpoint_fingerprint(self.name)
+        self.batch_size = batch_size
+        meta = onnx_runtime.read_metadata(self.path)
+        self.metadata = meta
+        self.max_length = int(meta.get("max_length", 512))
+        prefix = meta.get("query_prefix")
+        if prefix is None:
+            prefix = BGE_QUERY_PREFIX if "bge-" in self.name.lower() else ""
+        self.query_prefix = str(prefix)
+        self.session = session if session is not None else onnx_runtime.load_session(self.path)
+        self._inputs = onnx_runtime.input_names(self.session)
+        self.tokenizer = (
+            tokenizer
+            if tokenizer is not None
+            else onnx_runtime.load_tokenizer(self.path, max_length=self.max_length)
+        )
+
+    def _encode(self, texts: list[str]) -> np.ndarray:
+        if not texts:
+            return np.zeros((0, 0), dtype=np.float32)
+        ids, masks = onnx_runtime.encode_batch(self.tokenizer, texts)
+        array = onnx_runtime.run(self.session, self._inputs, ids, masks)
+        if array.ndim == 3:
+            mask = masks[:, : array.shape[1]].astype(np.float32)[:, :, None]
+            array = (array * mask).sum(axis=1) / np.maximum(mask.sum(axis=1), 1e-9)
+        elif array.ndim == 1:
+            array = array[None, :]
+        norms = np.linalg.norm(array, axis=1, keepdims=True)
+        return (array / np.maximum(norms, 1e-12)).astype(np.float32)
+
+    def encode_corpus(self, texts: list[str]) -> np.ndarray:
+        if not texts:
+            return np.zeros((0, 0), dtype=np.float32)
+        batches = [
+            self._encode(texts[i : i + self.batch_size])
+            for i in range(0, len(texts), self.batch_size)
+        ]
+        return np.vstack(batches).astype(np.float32)
+
+    def encode_query(self, text: str) -> np.ndarray:
+        return self._encode([self.query_prefix + text])[0]
+
+
 def make_encoder(name: str, batch_size: int = 64) -> Encoder:
-    return HashingEncoder() if name == HASHING else SentenceTransformerEncoder(name, batch_size=batch_size)
+    if name == HASHING:
+        return HashingEncoder()
+    if str(name).lower().endswith(".onnx"):
+        return OnnxEncoder(name, batch_size=batch_size)
+    return SentenceTransformerEncoder(name, batch_size=batch_size)
 
 
 def corpus_fingerprint(chunk_ids: list[str], texts: list[str]) -> str:
