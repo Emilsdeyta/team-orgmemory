@@ -1,0 +1,43 @@
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Retrieval-augmented generation.} RAG conditions a generator on passages retrieved from an external corpus~\cite{lewis2020rag}; later work trains the generator to cite the passages it uses and measures citation quality directly~\cite{gao2023alce}. These systems rank passages by relevance only: when an organisation revises a decision, the superseded message is often the most similar one to the question and is retrieved first.
+
+\textbf{Time-sensitive question answering.} TimeQA~\cite{chen2021timeqa} and SituatedQA~\cite{zhang2021situatedqa} show that the answer to many questions depends on a temporal context, and that models trained on a snapshot answer with stale facts~\cite{dhingra2022timeaware}; RealTimeQA~\cite{kasai2023realtimeqa} and FreshQA~\cite{vu2023freshllms} make the same point for questions about the present. These benchmarks use Wikipedia or news, where an edit history or a publication date fixes the version. In e-mail the versions of a decision are separate messages from different people, linked only by their content and their threads.
+
+\textbf{E-mail corpora.} The Enron corpus~\cite{klimt2004enron} is the standard public collection of corporate mail. We add what an organisational assistant needs on top of it: reply threads, links between the versions of a decision, a split by thread groups so that no question's evidence leaks into training (Section~\ref{sec:data}), and per-message access metadata.
+
+\section{Method}
+\label{sec:method}
+
+A question passes through six stages, each chosen by name in one configuration file and shared by the API and the evaluation harness: a planner, a retriever, a graph expander, a reranker, a temporal resolver and an answerer. Before retrieval the asker's identity is turned into the set of messages they may read; after every stage a guard checks that each candidate is in that set and stops the request otherwise, so a stage that misbehaves cannot pass an unreadable message on.
+
+\subsection{Query Planning on the Corpus Clock}
+\label{sec:planner}
+
+The planner maps a question to a time window and an intent: \emph{as-of} (the state at a date), \emph{current} (the latest state) or \emph{history} (how a decision changed). Relative expressions are resolved against a corpus clock, the date of the last message (2002-06-25), not the wall clock. A date counts as the question's reference time only when a cue marks it so (\emph{as of}, \emph{back in}, \emph{at the time of}, \emph{before}) or when it opens or closes the question (\emph{``In March 2001, who\dots''}); a date that is part of the fact asked about (\emph{``the dinner on October 16''}) leaves the question current. Dates are parsed with \texttt{dateparser}, extended with fixed windows for quarters, seasons and early/mid/late month expressions. Questions without a reference date get the window $[\textit{now}, \textit{now}]$.
+
+\subsection{Temporal Graph}
+\label{sec:graph}
+
+The graph has two edge types. \emph{Thread} edges join the messages of a reconstructed reply chain (89,824 threads, 12,998 with more than one message). \emph{Supersedes} edges join an announcement of a change (a message with a change cue such as \emph{moved}, \emph{postponed} or \emph{revised}) to earlier messages that the change miner lists as its likely predecessors, weighted by TF-IDF cosine; there are 3,531 such edges. Because these hints are noisy (the earlier version is among an announcement's hints in about one case in six), the expander follows only the top hint, and the resolver uses hints as one link among several rather than as proof of a change.
+
+\textbf{Access-aware expansion.} From the ten best-ranked candidates, the expander adds thread neighbours and the top supersedes neighbour in both directions, but only messages the asker may read, at most 30, preferring those that share most words with the question. Each added message enters with its best-matching chunk, so later stages score chunks, not whole messages.
+
+\subsection{Temporal Resolver}
+\label{sec:resolver}
+
+The resolver turns a ranked candidate list into a version chain and picks two versions from it: the \emph{as-of} version, the latest chain member dated on or before the end of the question's window, and the \emph{current} version, the latest member overall. When they differ, the answer carries a change flag and the chain is shown as a timeline.
+
+Which candidates form the chain is the central design choice. Keeping to the near-duplicate group of the top candidate fails in both directions on Enron: a later reply in the same group (\emph{``Thanks, noted''}) becomes the current version, while a real update, a new announcement with its own subject, never joins. The resolver therefore builds the chain from the first 20 candidates and admits a message when it is \emph{linked} to the anchor (same group, same thread, a supersedes hint, or a subject whose content words overlap with Jaccard $\geq 0.5$ after prefixes such as \emph{RE:}, \emph{FW:} and \emph{Updated} are stripped) and its \emph{own text}, without the header line and without forwarded text, contains at least half as many of the question's content words as the anchor's. The anchor is the candidate among the first three whose own text matches the question best. All four settings were chosen on the development questions only.
+
+\subsection{Grounded Answerer (M3)}
+\label{sec:m3}
+
+The answerer is Qwen2.5-1.5B-Instruct~\cite{qwen25} with a LoRA adapter~\cite{hu2022lora} ($r=16$, $\alpha=32$, dropout 0.05) trained on grounded QA from QMSum ($L_5$) mixed with filtered MeetingBank summaries ($L_6$, at most half as many as $L_5$ per epoch; Section~\ref{sec:data}), with learning rate $2\cdot10^{-4}$, two epochs, 16 sequences per step and a 2,048-token window. The prompt is the same in training and in the product: the question and at most four numbered chunks, each with its date, sender and subject. The model either writes sentences that cite chunks as \texttt{[n]} or outputs \texttt{NOT\_FOUND}; the $L_5$ training data contains 15\% \texttt{NOT\_FOUND} examples whose sources come from meetings of another domain.
+
+\textbf{Source selection.} The resolver's as-of and current versions come first, then the best-ranked other chunks. For as-of questions only chunks dated within the window are shown: otherwise the model answers from a version that did not yet exist at the asked date. A later change still reaches the user through the change flag and the timeline, not through the answer text.
+
+\textbf{Citation alignment.} Every generated sentence is checked against the chunk it cites: a citation is kept only if that chunk contains at least a fraction $\tau=0.3$ of the sentence's content words, and a sentence with no supported citation is dropped. If nothing is left, the system answers \emph{not found}. Because the chunks were filtered by the access guard before generation, a citation can only point to a message the asker may read.
+
+\textbf{CPU deployment.} For the offline demo the adapter is merged into the base model, converted to GGUF and quantised to Q4\_K\_M with \texttt{llama.cpp} (2,950\,MB in f16, 940\,MB quantised), and served by \texttt{llama-server}; the answerer reaches it over HTTP with greedy decoding, so the pipeline code is the same on GPU and CPU.
