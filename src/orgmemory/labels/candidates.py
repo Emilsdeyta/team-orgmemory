@@ -1,7 +1,7 @@
 """Extract val/test annotation candidates for issue #10 from interim Enron tables.
 
 Nothing is generated: this module only selects and formats real messages/threads from
-``val`` and ``test`` units so human annotators can write ``standard``, ``changed``,
+``val`` and ``test`` units so that annotators can prepare ``standard``, ``changed``,
 ``unanswerable`` (``before_first_version``), and ``trap`` questions without train leakage.
 
     python -m orgmemory.labels.candidates --out-dir data/interim/candidates

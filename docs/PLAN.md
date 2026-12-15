@@ -215,7 +215,8 @@ hökmlü ablation cədvəli. Addım 4: oflayn demo və video. Addım 5: teq vuru
 - GPU: MLOps cədvəli ilə bölmənin ortaq slice-ı; əsas istifadəçilər B və C; hər run checkpoint ilə;
   heç vaxt ayrılmış vaxtdan kənar.
 - Test dəsti 2-ci addımda donur və 3-cü addımda bir dəfə işlədilir.
-- Heç yerdə generasiya olunmuş data yoxdur; AI köməyi paperdə açıqlanır.
+- Generasiya olunmuş data və etiket yoxdur; LLM ilə yazılmış sual qaralamaları işarələnir və insan
+  tərəfindən yoxlanır; AI köməyi paperdə açıqlanır.
 
 ### 8. Detallar harada
 

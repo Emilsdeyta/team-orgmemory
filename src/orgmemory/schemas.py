@@ -115,7 +115,7 @@ class Answer:
     timings_ms: dict[str, float] = field(default_factory=dict)
 
 
-# ----------------------------------------------------------------- hand-written dev / test items
+# ----------------------------------------------------------------------------- dev / test items
 
 
 @dataclass(frozen=True)
@@ -126,7 +126,7 @@ class Version:
 
 @dataclass(frozen=True)
 class EvalItem:
-    """One hand-written question.
+    """One evaluation question, verified by an annotator.
 
     Annotators record every version of the decision and the question's time window; the gold
     answer is derived from them, so all metrics share one definition of "the valid version".
