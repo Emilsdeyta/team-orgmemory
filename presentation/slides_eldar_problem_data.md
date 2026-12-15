@@ -40,7 +40,7 @@ All numbers come strictly from `DATA.md` and `results/enron_stats/*.json`.
 
 ## Slide 4 · Evaluation Sets, Access Traps & Real-Text Labels
 
-- **Annotator-verified, blind sets (`#10`):** `50` dev (`20/20/10`) + `250` test (`110/100/40`) across `standard`, `changed`, `unanswerable` — LLM-drafted items are marked and verified by a person (`[TBD]` of 340).
+- **Annotator-verified, blind sets (`#10`):** `50` dev (`20/20/10`) + `250` test (`110/100/40`) across `standard`, `changed`, `unanswerable` — LLM-drafted items are marked and verified by a person (`72` of 340 (11 dev, 51 test, 10 traps)).
 - **Derived gold targets:** Annotators record all `Version(doc_id, date)` pairs; `EvalItem` deterministically derives `gold()`, `stale_ids()`, and `future_ids()`.
 - **Access traps & κ:** `40` cross-department trap questions (`leak rate = 0` target); blind overlap: `κ = 1.0` on `changed` (15-item completed pair), exact `gold()` agreement `13/15 = 86.7%`.
 - **Training supervision (`#11`, `#12`):** `L1` `3,836` quote-linked Q→A pairs (+ other-group BM25 negatives; handcheck `66.0%` strict / `72.1%` excluding can't-tell), `L2` `3,836` subject→body (`L1+L2=7,672`), `L3` `0` QMSum (unavailable locally), `L4` `1,912` temporal triples; `L5` `1,041` train / `226` val QA examples, `L6` `639` train / `129` val summaries.
