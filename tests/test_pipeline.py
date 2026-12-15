@@ -48,6 +48,7 @@ def test_audit_records_who_asked_and_what_was_cited(dev_cfg, toy_store, personas
     build_pipeline(dev_cfg, store=toy_store, audit=events.append).ask(LITIGATION, personas["ceo"])
     assert events == [
         {
+            "endpoint": "ask",
             "user": "ceo@org.test",
             "role": "executive",
             "found": True,
@@ -55,6 +56,30 @@ def test_audit_records_who_asked_and_what_was_cited(dev_cfg, toy_store, personas
             "ms": events[0]["ms"],
         }
     ]
+
+
+def test_audit_logs_question_only_when_asked(dev_cfg, toy_store, personas):
+    from orgmemory.pipeline import build_pipeline
+
+    events = []
+    cfg = {**dev_cfg, "access": {**dev_cfg.get("access", {}), "log_questions": True}}
+    build_pipeline(cfg, store=toy_store, audit=events.append).ask(LITIGATION, personas["ceo"])
+    assert events[0]["question"] == LITIGATION
+
+    events.clear()
+    cfg = {**dev_cfg, "access": {**dev_cfg.get("access", {}), "audit": False}}
+    build_pipeline(cfg, store=toy_store, audit=events.append).ask(LITIGATION, personas["ceo"])
+    assert events == []
+
+
+def test_resolve_returns_timeline_without_answering(dev_cfg, toy_store, personas):
+    from orgmemory.pipeline import build_pipeline
+
+    events = []
+    out = build_pipeline(dev_cfg, store=toy_store, audit=events.append).resolve(LITIGATION, personas["ceo"])
+    assert out.found and out.sentences == [] and out.plan is not None
+    assert out.resolution.current.doc_id == "toy-03"
+    assert events[0]["endpoint"] == "timeline" and "question" not in events[0]
 
 
 def test_guard_stops_a_leaky_retriever(pipe, personas, toy_store):
