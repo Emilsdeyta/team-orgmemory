@@ -514,7 +514,7 @@ def run_ablation(
     cluster_map = load_near_dup_map(clusters_path)
 
     base_cfg = load_config(row_configs[0], default=default_cfg)
-    store = Store.from_jsonl(base_cfg["corpus"]["messages"])
+    store = Store.from_config(base_cfg)
     personas: dict[str, Principal] = {
         k: Principal(v["user_id"], v["role"], frozenset(v.get("departments", ())))
         for k, v in (base_cfg.get("personas") or {}).items()

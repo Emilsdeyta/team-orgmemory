@@ -169,7 +169,14 @@ exits portland general"). Joining groups by content does not fix this: TF-IDF ne
 
 ### 3.4 Chunking [Data]
 - Retrieval unit: the message. A message longer than 256 tokens becomes windows (stride 32). Every
-  chunk starts with `YYYY-MM-DD | sender | subject`.
+  chunk starts with `YYYY-MM-DD | sender | subject`. The 256 tokens include that header and are
+  counted with the bge-base tokenizer, so what the encoders and M3 see is what was counted; windows
+  end on a word boundary (`ingest/chunk.py`, counts in DATA.md "Chunks").
+- Quoted or forwarded text whose original is not in the corpus (no reply link, not held by another
+  message) is indexed as up to 4 extra chunks of the forwarding message, marked `| forwarded`, so an
+  "FYI" forward still finds what it carries and the answer can say who forwarded it. Messages that
+  forward the same text join one near-duplicate cluster, so the guard and the metrics treat them as
+  copies; the split units do not change.
 - Chunk scores roll up to the message by max; all metrics are per `doc_id`.
 - MeetingBank: one chunk per agenda-item segment; date = meeting date.
 

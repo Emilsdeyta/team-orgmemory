@@ -117,9 +117,9 @@ class Pipeline:
 
 
 def build_pipeline(cfg: dict, store: Store | None = None, audit: AuditSink | None = None) -> Pipeline:
-    """Build the pipeline the config describes; `store` defaults to `corpus.messages`."""
+    """Build the pipeline the config describes; `store` defaults to the config's corpus."""
     if store is None:
-        store = Store.from_jsonl(cfg["corpus"]["messages"])
+        store = Store.from_config(cfg)
     stages = cfg["pipeline"]
     parts = {stage: registry.create(stage, stages[stage], store, cfg) for stage in registry.STAGES}
     return Pipeline(

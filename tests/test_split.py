@@ -52,3 +52,15 @@ def test_clusters_and_guard():
     assert removed == {"d", "c", "a"}  # its neighbour c, and c's near copy a
     removed = guard(["a"], THREADS, NBRS, clusters(THREADS.doc_id, pairs))
     assert removed == {"a", "b", "c"}  # same thread and group (b), near copy and later neighbour (c)
+
+
+def test_forward_copies_are_paired_but_shared_boilerplate_is_not():
+    from orgmemory.ingest.split import forward_pairs
+
+    letterhead = "Kathleen M. Dybala Credit First Suisse Boston"
+    news = " ".join(f"word{i}" for i in range(80))
+    fwd = {"a": f"From: X\n{news}", "b": f"From: Y\n{news}"}
+    # 20 unrelated forwards that share only a letterhead line
+    fwd |= {f"n{i:02d}": f"{' '.join(f'u{i}x{j}' for j in range(10))}\n{letterhead}" for i in range(20)}
+    pairs = forward_pairs(fwd)
+    assert list(map(tuple, pairs.to_numpy())) == [("a", "b")]

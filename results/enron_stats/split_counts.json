@@ -1,6 +1,7 @@
 {
   "near_duplicate_pairs": 7412,
-  "near_duplicate_docs": 3713,
+  "near_duplicate_docs": 6447,
+  "forward_copy_pairs": 1470,
   "groups": 68578,
   "units": 67327,
   "largest_unit_groups": 51,

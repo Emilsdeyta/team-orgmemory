@@ -161,8 +161,8 @@ Known limits:
 - **Forward-only messages are dropped.** Almost all "empty after cleaning" messages are forwards
   without a comment; the forwarded text has another author. Some of it is useful (a forwarded
   company announcement); its original is in the corpus only if it was sent from or to one of the 30
-  mailboxes. Many kept messages say only "FYI" with the facts in `removed`. Whether forwarded text is
-  indexed is decided with retrieval (#5), not here. Limitation in the paper.
+  mailboxes. Many kept messages say only "FYI" with the facts in `removed`. Forwarded text without an
+  original in the corpus is indexed as extra chunks (see "Chunks"). Limitation in the paper.
 - **Addresses of people outside the 30 mailboxes are not merged** (`calger@` and
   `christopher.calger@`): there is no sent folder to prove they are one person.
 - **News digests and newsletters stay in.** "Enron Mentions" press digests (up to 218k characters),
@@ -433,6 +433,49 @@ clusters `data/interim/near_dup_clusters.parquet` (doc_id, cluster_id, size) and
 - The search index holds all selected messages. Training labels come only from train units; dev
   questions only from val units; test questions only from test units.
 - MeetingBank, QMSum: official splits.
+
+## Chunks
+
+`make chunks` (`ingest/chunk.py`, #4) writes `data/interim/chunks.jsonl` (chunk_id, doc_id, text) and
+`results/enron_stats/chunk_counts.json`; the pipeline reads it through `corpus.chunks`. A rebuild gives
+the same file byte for byte.
+
+- **A chunk is `YYYY-MM-DD | sender | subject` + a newline + a window of text**, at most 256 tokens
+  in all, header included, counted with the bge-base tokenizer without special tokens. So the dense
+  encoder, the M2 input (≤256 tokens) and the M3 prompt budget see exactly what was counted. Windows
+  overlap by 32 tokens and end on a word boundary; window text is a slice of the original text.
+- **Own text:** 111,539 messages → 191,815 chunks. 97,677 messages (87.6%) fit in one chunk; every
+  chunk is ≤256 tokens (re-counted after the build).
+- **Long messages are digests.** 871 messages (0.8%) have 20 or more own chunks and hold 39,267 of
+  them (20%); the longest are newsletters and press digests ("Enron Mentions", "Energy Issues",
+  "Telecommunications Reports", a law firm's employment alert; up to 302 chunks). They are kept:
+  one digest holds many unrelated facts, and chunk-level retrieval is what finds them.
+- **Short messages are mostly forwards.** The median own text of a one-chunk message is 34 tokens;
+  14,884 messages have under 10 ("FYI", a name). Cleaning (#1) moves quoted and forwarded text to
+  `removed`, and for 19,387 messages (17.4%) that text, the real content, has no original in the
+  corpus: the announcement or the counterparty's mail came from outside the 30 mailboxes.
+- **So forwarded text is indexed** as up to 4 extra chunks `{doc_id}:f{i}` with `| forwarded` at the
+  end of the header, when the message has no reply link (#2) and the text has ≥50 words after
+  dropping the message's own disclaimer and signature, quote marks, To / Cc / Sent lines, send
+  times, address-only lines and other firms' confidentiality notices (From and Subject stay: who
+  wrote the original, about what). Text that a corpus message of ≥30 words already holds (TF-IDF
+  cosine ≥ 0.9; 3.0% of candidates) is left out: that original is indexed. Result: 24,505 messages,
+  **45,897 forwarded chunks**, 237,712 chunks in all.
+- Hand check, 30 random forwarded chunks: all are real text of another author whose original is not
+  in the corpus (a Reuters story, CAISO refund estimate, a $420,000 letter of credit, meeting
+  notices, contract comments; a few personal notes). The first version still carried header lines
+  (recipients, send times, `[mailto:...]`, MIME lines); those are now dropped.
+- **Copies of one forwarded text** (the same announcement forwarded by several people) join one
+  near-duplicate cluster, so the guard removes all of them and metrics count any of them as a hit:
+  1,470 pairs. The key is the text without header lines, notice sentences and lines found in more
+  than 15 different forwards (letterheads, notices); without that filter, 114 unrelated forwards
+  shared one law firm's notice. `near_dup_clusters.parquet` now holds 6,447 messages (3,713 from text
+  near-duplicates). The split units and `enron_groups.csv.gz` do not change (same sha256).
+- Sanity check on the 12 val draft questions (test drafts not used): BM25 recall@10 is 11/12 with
+  and without forwarded chunks. Too few questions to show a gain; it shows no loss. Re-check on the
+  frozen dev set; `chunking.forwarded: false` turns it off.
+- A message with an empty body is one chunk, its header. A header over 64 tokens (a very long
+  subject) is shortened, so every chunk keeps room for its body.
 
 ## Question sets
 

@@ -5,6 +5,7 @@
 corpus:
   tenant: toy
   messages: tests/fixtures/toy_org.jsonl
+  chunks: null               # one chunk per message on the toy corpus
   now: 2000-12-31
 
 retrieval:
