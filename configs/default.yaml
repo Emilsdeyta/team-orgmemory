@@ -130,7 +130,7 @@ resolver:
   subject_link: 0.5          # subjects (RE:/FW:/Updated stripped) with Jaccard >= 0.5 are linked
 
 answer:
-  abstain_min_score: null    # below this, answer "not found" without calling the LLM; tune on dev
+  abstain_min_score: null    # tuned on dev: BM25 top-1 does not separate unanswerable items (DATA.md "Abstain gate")
   max_chunks: 4
   max_prompt_tokens: 1024
   max_new_tokens: 150
