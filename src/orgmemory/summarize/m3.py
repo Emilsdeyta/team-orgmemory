@@ -106,12 +106,23 @@ def split_chunk(chunk: Chunk) -> tuple[str, str]:
     return header, text
 
 
-def select_sources(resolution: Resolution, ranked: Sequence[Candidate], max_chunks: int) -> list[Candidate]:
-    """The resolver's as-of and current versions first, then the best-ranked others; one per chunk."""
+def select_sources(
+    resolution: Resolution, ranked: Sequence[Candidate], max_chunks: int, plan: QueryPlan | None = None
+) -> list[Candidate]:
+    """The resolver's as-of and current versions first, then the best-ranked others; one per chunk.
+
+    For an as-of question nothing dated after the window is shown: the model would otherwise answer
+    from a later version (dev: 5 of 12 "not yet decided" items). The later change still reaches the
+    user through ``resolution.changed`` and the timeline, not through the answer text.
+    """
+    cutoff = plan.window.end if plan is not None and plan.intent == "as_of" else None
     picked: dict[str, Candidate] = {}
     for c in [resolution.as_of, resolution.current, *ranked]:
-        if c is not None and c.chunk_id not in picked and len(picked) < max_chunks:
-            picked[c.chunk_id] = c
+        if c is None or c.chunk_id in picked or len(picked) >= max_chunks:
+            continue
+        if cutoff is not None and c.date > cutoff:
+            continue
+        picked[c.chunk_id] = c
     return list(picked.values())
 
 
@@ -132,7 +143,7 @@ class M3Answerer:
 
     def answer(self, plan: QueryPlan, resolution: Resolution, ranked: list[Candidate]) -> Answer:
         sources = [
-            c for c in select_sources(resolution, ranked, self.max_chunks) if c.chunk_id in self.chunks
+            c for c in select_sources(resolution, ranked, self.max_chunks, plan) if c.chunk_id in self.chunks
         ]
         if not sources:
             return Answer(found=False, sentences=[], resolution=resolution)
