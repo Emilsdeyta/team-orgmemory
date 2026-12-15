@@ -1,0 +1,9 @@
+# Training and GPU inference (M3, #18). Not installed by CI; the tests use fakes.
+# torch comes from the CUDA index that matches the Academy driver, before this file:
+#   pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+# Versions below are the ones the M3 code was tested with (CPU smoke run, 12 Dec 2026).
+-r requirements.txt
+transformers==5.27.1
+peft==0.22.0
+accelerate==1.16.0
+# bitsandbytes: only for the 7B zero-shot reference (--load-in-4bit); pin it when that run installs it.

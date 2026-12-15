@@ -188,8 +188,8 @@ exits portland general"). Joining groups by content does not fix this: TF-IDF ne
 | L2 subject→body | non-generic normalised subject | the body | in-batch | M1 (weak; at most as many as L1) |
 | L3 QMSum | query | chunk holding a gold relevant span | other chunks of the same meeting | M1, M2 |
 | L4 temporal | L1 query, window = [question date, +7 days] | the reply (inside the window) | same-group messages before the window (stale) and after it (not yet) | m2_time only |
-| L5 grounded QA | QMSum query + 4 numbered chunks (gold spans and distractors) | the gold answer + ids of the chunks holding gold spans | 15%: the query with chunks of another meeting → `NOT_FOUND` | M3 |
-| L6 summaries | MeetingBank segment | human summary | none | M3 (/summarize) |
+| L5 grounded QA | QMSum query + 4 numbered chunks (≤3 gold, the rest from the same meeting) | the gold answer with `[n]` after each sentence | 15%: the query with chunks of a meeting from another domain → `NOT_FOUND` | M3 |
+| L6 summaries | MeetingBank segment | human summary, only if the transcript supports it (DATA.md) | none | M3 (/summarize) |
 
 Count every set after filtering and record it in DATA.md (L1 + L2 must clear the brief's 10k
 labelled examples). Hand-check 200 L1 pairs and report the precision. The corpus audit estimates
@@ -457,11 +457,19 @@ m2_text + resolver and the paper reports H2a as a negative result.
 | Job | GPU-hours |
 |---|---:|
 | M1, 3 seeds | 2–3 |
-| Corpus encoding: zero-shot + 3 M1 seeds | ~1 |
+| Corpus encoding: zero-shot + 3 M1 seeds | ~0.3 (measured: 4.7 min per pass) |
 | M2, 2 variants × 3 seeds | 3–4 |
 | M3 LoRA 1.5B, 3 seeds | 5–6 |
 | 7B zero-shot generation + NLI scoring | 1–2 |
 | **Total** | **12–16** |
+
+Measured on the Academy slice (team15, 12 Dec): A100 80GB PCIe MIG `2g.20gb`, 19.5 GiB, torch
+2.11.0+cu128; bf16 matmul 40–50 TFLOPS. bge-base encodes 843 chunks/s in bf16 (the 237,712 chunks in
+4.7 min, peak 1.0 GiB) but only 113 chunks/s in fp32, the sentence-transformers default: **every
+GPU job runs in bf16** (`model_kwargs={"torch_dtype": torch.bfloat16}`, bf16 AMP for training).
+The team has 145 GPU-hours of this slice, one job at a time, at most 8 h per job, so the estimate
+above is about a tenth of the budget; the limit is the queue in the last week, not the hours.
+Training throughput is measured on the first run of each model and written here.
 
 ## 11. Code layout (additions to the current repo)
 
