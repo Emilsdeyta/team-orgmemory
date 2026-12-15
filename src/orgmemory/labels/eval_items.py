@@ -1,6 +1,6 @@
 """Question-set schema, JSONL I/O, validation, and cross-annotation agreement (issue #8).
 
-Supports the four hand-written evaluation question types defined for OrgMemory:
+Supports the four evaluation question types defined for OrgMemory:
   * ``standard``     - single-version fact or decision question (EvalItem)
   * ``changed``      - multi-version decision where an earlier version was superseded (EvalItem)
   * ``unanswerable`` - absent topic OR ``as_of`` dated before the first version (EvalItem)

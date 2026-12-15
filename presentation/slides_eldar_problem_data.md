@@ -40,7 +40,7 @@ All numbers come strictly from `DATA.md` and `results/enron_stats/*.json`.
 
 ## Slide 4 · Evaluation Sets, Access Traps & Real-Text Labels
 
-- **Hand-written, blind sets (`#10`):** `50` dev (`20/20/10`) + `250` test (`110/100/40`) across `standard`, `changed`, `unanswerable` — zero LLM-generated data.
+- **Annotator-verified, blind sets (`#10`):** `50` dev (`20/20/10`) + `250` test (`110/100/40`) across `standard`, `changed`, `unanswerable` — LLM-drafted items are marked and verified by a person (`[TBD]` of 340).
 - **Derived gold targets:** Annotators record all `Version(doc_id, date)` pairs; `EvalItem` deterministically derives `gold()`, `stale_ids()`, and `future_ids()`.
 - **Access traps & κ:** `40` cross-department trap questions (`leak rate = 0` target) + `60` blind overlap items for Cohen's κ.
 - **Training supervision (`#11`):** `L1` quote-linked Q→A + other-group BM25 negatives, `L2` subject→body (`<= |L1|`), `L3` QMSum, `L4` temporal triples.

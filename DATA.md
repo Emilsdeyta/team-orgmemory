@@ -1,6 +1,8 @@
 # Data
 
-All data is real and public. Nothing is generated. No data file is committed; only download scripts.
+All data is real and public; no message or label is generated. Evaluation questions may be drafted with
+an LLM and are then verified by an annotator (see "LLM drafts" below). No data file is committed; only
+download scripts.
 
 ## Sources
 
@@ -449,8 +451,10 @@ looking at system outputs.
   these, never typed by hand.
 - Unanswerable: topics absent from the corpus, and as-of questions dated before the first version.
 - "Changed" candidates come from the change-announcement list (Enron: change candidates, above). The
-  script only proposes; annotators confirm the change, find the earlier version and write the
-  question in their own words.
+  script only proposes; annotators confirm the change and find the earlier version.
+- LLM drafts: an item may be drafted with an LLM from the source messages. It is marked `llm-drafted` in
+  `notes` and enters a frozen set only after an annotator has checked its question, versions and dates
+  (docs/ANNOTATION.md §2, rule 3). LLM-drafted items: dev [TBD], test [TBD], traps [TBD].
 - Agreement: two annotators label the same 60 items independently (changed yes/no, gold doc_id);
   Cohen's kappa for "changed", exact agreement for the gold doc_id.
 
