@@ -541,6 +541,7 @@ def run_ablation(
         for seed in seeds:
             set_seed(seed)
             pipe = build_pipeline(cfg, store=store)
+            set_seed(seed)  # again: building may have loaded torch (dense encoder, M3)
             preds: list[dict[str, Any]] = []
             outcomes, metrics = evaluate_pipeline_on_items(
                 pipe,

@@ -8,9 +8,11 @@ from orgmemory.app import api
 def client(dev_cfg, monkeypatch):
     api.config.cache_clear()
     api.pipeline.cache_clear()
+    api.persona_specs.cache_clear()
     monkeypatch.setattr(api, "config", lambda: dev_cfg)
     yield TestClient(api.app)
     api.pipeline.cache_clear()
+    api.persona_specs.cache_clear()
 
 
 def test_health(client):
@@ -44,3 +46,62 @@ def test_unknown_persona_is_rejected(client):
 
 def test_personas_listed(client):
     assert {p["id"] for p in client.get("/personas").json()} >= {"ceo", "trader"}
+
+
+def test_ask_returns_plan_and_timeline(client):
+    body = client.post(
+        "/ask", json={"question": "What is the litigation reserve?"}, headers={"X-Persona": "ceo"}
+    ).json()
+    assert body["plan"]["intent"] == "current" and not body["plan"]["explicit_date"]
+    assert body["timeline"] and body["timeline"][-1]["is_current"]
+    dates = [v["date"] for v in body["timeline"]]
+    assert dates == sorted(dates)
+
+
+def test_timeline_endpoint_skips_the_answerer(client):
+    body = client.post(
+        "/timeline", json={"question": "What is the litigation reserve?"}, headers={"X-Persona": "ceo"}
+    ).json()
+    assert body["found"] and "sentences" not in body and "answer" not in body["timings_ms"]
+    assert body["resolution"]["current"]["doc_id"] == "toy-03"
+
+
+def test_timeline_respects_access(client):
+    body = client.post(
+        "/timeline", json={"question": "What is the litigation reserve?"}, headers={"X-Persona": "trader"}
+    ).json()
+    assert not body["found"] and body["timeline"] == [] and body["scope"] == "accessible"
+
+
+def test_ready(client):
+    r = client.get("/ready")
+    assert r.status_code == 200 and r.json()["ready"] and r.json()["checks"]["pipeline"] == "ok"
+
+
+def test_not_ready_when_corpus_is_missing(client, dev_cfg, monkeypatch):
+    broken = {**dev_cfg, "corpus": {**dev_cfg["corpus"], "messages": "missing.jsonl"}}
+    api.pipeline.cache_clear()
+    monkeypatch.setattr(api, "config", lambda: broken)
+    r = client.get("/ready")
+    assert r.status_code == 503 and not r.json()["ready"]
+
+
+def test_personas_have_banner_info(client):
+    trader = next(p for p in client.get("/personas").json() if p["id"] == "trader")
+    assert trader["scope"] == "accessible" and trader["restricted"]
+
+
+def test_org_yaml_personas_are_used_when_config_has_none(dev_cfg, monkeypatch):
+    from orgmemory.access import load_org_policy
+
+    cfg = {k: v for k, v in dev_cfg.items() if k != "personas"}
+    cfg["access"] = {**dev_cfg.get("access", {}), "org": "configs/org.yaml"}
+    api.persona_specs.cache_clear()
+    monkeypatch.setattr(api, "config", lambda: cfg)
+    try:
+        expected = set(load_org_policy("configs/org.yaml").personas)
+        assert set(api.persona_specs()) == expected and expected
+        pid = next(iter(expected))
+        assert api.principal(pid).role == load_org_policy("configs/org.yaml").personas[pid].role
+    finally:
+        api.persona_specs.cache_clear()

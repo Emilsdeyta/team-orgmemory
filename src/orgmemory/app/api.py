@@ -2,8 +2,15 @@
 
     ORGMEMORY_CONFIG=configs/dev.yaml uvicorn orgmemory.app.api:app
 
-The caller is identified by the `X-Persona` header (demo personas from the config). A real deployment
-replaces this with single sign-on; everything after the Principal stays the same.
+The caller is identified by the `X-Persona` header: inline `personas` in the config (dev/tests) or the
+personas in `access.org` (configs/org.yaml). A real deployment replaces this with single sign-on;
+everything after the Principal stays the same.
+
+    GET  /health    the process is up
+    GET  /ready     the corpus, indexes and models the config names are loaded (503 until then)
+    GET  /personas  persona switcher entries (#35)
+    POST /ask       answer with citations, the plan and the version timeline (#7)
+    POST /timeline  sources and versions only, no answerer: fast first paint (#34)
 """
 
 from __future__ import annotations
@@ -13,12 +20,13 @@ import logging
 import os
 from functools import lru_cache
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from orgmemory import __version__
+from orgmemory.access import PersonaSpec, load_org_policy
 from orgmemory.pipeline import Pipeline, build_pipeline
-from orgmemory.schemas import Candidate, Principal
+from orgmemory.schemas import Answer, Candidate, Principal
 from orgmemory.utils.config import load_config
 
 app = FastAPI(title="OrgMemory", version=__version__)
@@ -39,11 +47,31 @@ def pipeline() -> Pipeline:
     return build_pipeline(config(), audit=lambda event: audit_log.info(json.dumps(event)))
 
 
+@lru_cache(maxsize=1)
+def persona_specs() -> dict[str, PersonaSpec]:
+    """Inline config personas win (dev and tests); otherwise the org policy's demo personas."""
+    cfg = config()
+    inline = cfg.get("personas")
+    if inline:
+        return {
+            pid: PersonaSpec(
+                persona_id=pid,
+                user_id=p["user_id"],
+                role=p["role"],
+                departments=frozenset(p.get("departments", ())),
+                alias=p.get("alias", ""),
+            )
+            for pid, p in inline.items()
+        }
+    org = cfg.get("access", {}).get("org")
+    return load_org_policy(org).personas if org else {}
+
+
 def principal(persona: str | None) -> Principal:
-    p = config().get("personas", {}).get(persona or "")
-    if p is None:
+    spec = persona_specs().get(persona or "")
+    if spec is None:
         raise HTTPException(status_code=401, detail="unknown persona")
-    return Principal(user_id=p["user_id"], role=p["role"], departments=frozenset(p.get("departments", ())))
+    return spec.to_principal()
 
 
 def _source(pipe: Pipeline, c: Candidate | None) -> dict | None:
@@ -53,14 +81,65 @@ def _source(pipe: Pipeline, c: Candidate | None) -> dict | None:
     return {"doc_id": m.doc_id, "date": m.date.date().isoformat(), "sender": m.sender, "subject": m.subject}
 
 
+def _plan(answer: Answer) -> dict | None:
+    plan = answer.plan
+    if plan is None:
+        return None
+    return {
+        "window": [plan.window.start.isoformat(), plan.window.end.isoformat()],
+        "intent": plan.intent,
+        "explicit_date": plan.explicit_date,
+    }
+
+
+def _timeline(pipe: Pipeline, answer: Answer) -> list[dict]:
+    """Versions oldest first; the UI marks the one valid at the asked time and the latest one."""
+    res = answer.resolution
+    if res is None:
+        return []
+    as_of = res.as_of.doc_id if res.as_of else None
+    current = res.current.doc_id if res.current else None
+    versions = sorted({c.doc_id: c for c in res.timeline}.values(), key=lambda c: c.date)
+    return [
+        {**_source(pipe, c), "is_as_of": c.doc_id == as_of, "is_current": c.doc_id == current}
+        for c in versions
+    ]
+
+
+def _resolution(pipe: Pipeline, answer: Answer) -> dict | None:
+    res = answer.resolution
+    if res is None:
+        return None
+    return {"as_of": _source(pipe, res.as_of), "current": _source(pipe, res.current), "changed": res.changed}
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
 
 
+@app.get("/ready")
+def ready(response: Response) -> dict:
+    checks: dict[str, str] = {}
+    try:
+        n = len(pipeline().store)
+        checks["pipeline"] = "ok"
+        checks["messages"] = str(n)
+    except Exception as e:  # noqa: BLE001 - any load failure means "not ready", reported by type
+        checks["pipeline"] = f"{type(e).__name__}: {e}"
+    try:
+        checks["personas"] = str(len(persona_specs()))
+    except Exception as e:  # noqa: BLE001
+        checks["personas"] = f"{type(e).__name__}: {e}"
+    ok = checks["pipeline"] == "ok" and checks["personas"].isdigit() and checks["personas"] != "0"
+    if not ok:
+        response.status_code = 503
+    return {"ready": ok, "checks": checks, "stages": pipeline().names if ok else {}}
+
+
 @app.get("/personas")
 def personas() -> list[dict]:
-    return [{"id": k, "role": v["role"]} for k, v in config().get("personas", {}).items()]
+    return [spec.banner_info() for spec in persona_specs().values()]
 
 
 @app.post("/ask")
@@ -69,18 +148,28 @@ def ask(body: AskIn, x_persona: str | None = Header(default=None)) -> dict:
     pipe = pipeline()
     answer = pipe.ask(body.question, who)
     cited = sorted({d for _, ids in answer.sentences for d in ids})
-    res = answer.resolution
     return {
         "found": answer.found,
         "scope": answer.scope,
+        "plan": _plan(answer),
         "sentences": [{"text": text, "sources": list(ids)} for text, ids in answer.sentences],
         "sources": [_source(pipe, Candidate(d, "", pipe.store.messages[d].date, "")) for d in cited],
-        "resolution": None
-        if res is None
-        else {
-            "as_of": _source(pipe, res.as_of),
-            "current": _source(pipe, res.current),
-            "changed": res.changed,
-        },
+        "resolution": _resolution(pipe, answer),
+        "timeline": _timeline(pipe, answer),
+        "timings_ms": answer.timings_ms,
+    }
+
+
+@app.post("/timeline")
+def timeline(body: AskIn, x_persona: str | None = Header(default=None)) -> dict:
+    who = principal(x_persona)
+    pipe = pipeline()
+    answer = pipe.resolve(body.question, who)
+    return {
+        "found": answer.found,
+        "scope": answer.scope,
+        "plan": _plan(answer),
+        "resolution": _resolution(pipe, answer),
+        "timeline": _timeline(pipe, answer),
         "timings_ms": answer.timings_ms,
     }
