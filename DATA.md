@@ -491,6 +491,27 @@ miner's hints (1,378 of them the top hint of an announcement), weighted by TF-ID
   sharing most words with the question. On 200 random top-10 sets it added 7.5 on average (at most 26);
   expansion and resolution together took 0.3 ms at the median and under 1 ms at p95 on a laptop CPU.
 
+### Resolver
+
+On dev, keeping to the anchor's group failed both ways: later "Thanks!" replies and forwards from the
+same group became the "current" version, and real versions in another group (a new announcement with
+its own subject) never joined the chain. The chain now takes, from the first 20 candidates, messages
+linked to the anchor (group, thread, supersedes hint, or a subject with Jaccard >= 0.5 once "RE:",
+"FW:", "Updated" and similar prefixes are stripped) whose own text (no header, no forwarded chunks)
+holds at least half the anchor's question words. The anchor is the best own-text match among the
+first 3 candidates. `supersedes_min_cos` stays null: every value tried lowered the change flag's recall.
+
+Dev, 65 val items (Eldar, Emil, Orxan drafts), calendar planner, BM25 + graph, extractive answerer:
+
+| | TA@1 | Stale@1 | Future@1 | change flag P / R | false refusals | refusal accuracy |
+|---|---:|---:|---:|---:|---:|---:|
+| group only | 46.2 | 11.5 | 0.0 | 75.0 / 11.5 | 5.7 | 86.2 |
+| tuned chain | 57.7 | 3.8 | 0.0 | 100 / 26.9 | 1.9 | 89.2 |
+
+The four settings were picked from a 36-point grid on the same 65 items, so the dev numbers are
+optimistic. In the sweep, the neighbouring settings (ratio 0.5 with subject links, pool 10 or 20,
+anchor from 1 or 3) gave TA@1 between 57.7 and 61.5. The test set was not used.
+
 ## M3 training data (L5, L6)
 
 `make l5l6` (#12) downloads QMSum (GitHub, commit `83d7768`) and MeetingBank (HF, revision `5b4fb6f`)

@@ -8,6 +8,12 @@ Edges:
     top hint, and the resolver uses supersedes edges only at or above ``supersedes_min_cos`` (tuned
     on dev); without that threshold it keeps to the anchor's group (ARCHITECTURE §4, fallback).
 
+Which candidates form the chain (tuned on dev, DATA.md "Resolver"): a message joins when it is linked
+to the anchor (same group, same thread, a supersedes hint, or a subject that matches once "RE:",
+"FW:", "Updated", ... are stripped) and its own text, not the header or quoted text, shares at
+least ``own_text_ratio`` of the anchor's question words. That keeps out "Thanks!" replies and
+forwards whose subject matches but whose text says nothing new.
+
 Access (§4.1): the expander adds only messages in ``readable``; the resolver sees only what it is
 given, so its timeline holds only readable versions.
 """
@@ -23,10 +29,23 @@ from orgmemory.schemas import Candidate, QueryPlan, Resolution
 from orgmemory.store import Store
 
 _WORD = re.compile(r"[a-z0-9][a-z0-9'-]{2,}")
+_STOP = frozenset(
+    "the and for are was were what when where which who whom how why did does this that with from has have"
+    " had been will would should could about into after before over than then them they their there these"
+    " those our your you his her she him not but any all can may per via its it's".split()
+)
+_SUBJECT_PREFIX = re.compile(
+    r"^\s*((re|fw|fwd|updated?|revised|reminder|changes?|cancell?ed|postponed|amendment)\s*[:\-!]*\s*)+",
+    re.I,
+)
 
 
 def _words(text: str) -> set[str]:
     return set(_WORD.findall(text.lower()))
+
+
+def _content_words(text: str) -> set[str]:
+    return _words(text) - _STOP
 
 
 class TemporalGraph:
@@ -45,6 +64,17 @@ class TemporalGraph:
         self.chunks: dict[str, list] = defaultdict(list)
         for c in store.chunks:
             self.chunks[c.doc_id].append(c)
+        self._own: dict[str, set[str]] = {}
+
+    def own_words(self, doc_id: str) -> set[str]:
+        """Content words of the message's own text: no header line, no forwarded-text chunks (":f")."""
+        if doc_id not in self._own:
+            parts = [c.text.split("\n", 1)[-1] for c in self.chunks.get(doc_id, ()) if ":f" not in c.chunk_id]
+            self._own[doc_id] = _content_words(" ".join(parts))
+        return self._own[doc_id]
+
+    def subject_words(self, doc_id: str) -> set[str]:
+        return _content_words(_SUBJECT_PREFIX.sub("", self.store.messages[doc_id].subject or ""))
 
     @classmethod
     def from_config(cls, store: Store, cfg: dict) -> TemporalGraph:
@@ -128,12 +158,28 @@ class GraphExpander:
 
 
 class TemporalResolver:
-    """ARCHITECTURE §4: the latest relevant version on or before the window end, and the latest overall."""
+    """ARCHITECTURE §4: the latest relevant version on or before the window end, and the latest overall.
+
+    With the defaults the chain is the anchor (top candidate) and its group, plus supersedes neighbours
+    at or above ``min_sup``. The tuned config adds: the anchor is the best own-text match among the
+    first ``anchor_from`` candidates, only the first ``pool`` candidates are considered, thread and
+    subject links (Jaccard >= ``subject_link``) count, and ``own_text_ratio`` filters the chain.
+    """
 
     def __init__(
-        self, graph: TemporalGraph | None, min_rel: float | None = None, min_sup: float | None = None
+        self,
+        graph: TemporalGraph | None,
+        min_rel: float | None = None,
+        min_sup: float | None = None,
+        *,
+        own_text_ratio: float | None = None,
+        pool: int | None = None,
+        anchor_from: int = 1,
+        subject_link: float | None = None,
     ):
         self.graph, self.min_rel, self.min_sup = graph, min_rel, min_sup
+        self.own_text_ratio, self.pool, self.anchor_from = own_text_ratio, pool, max(1, anchor_from)
+        self.subject_link = subject_link
 
     def _component(self, start: str, members: set[str]) -> set[str]:
         """Candidates connected to start by supersedes edges at or above min_sup."""
@@ -159,17 +205,48 @@ class TemporalResolver:
                     todo.append(d)
         return False
 
+    def _linked(self, c: Candidate, anchor: Candidate, linked: set[str]) -> bool:
+        if c.group_id == anchor.group_id or c.doc_id in linked:
+            return True
+        if self.graph is None or self.own_text_ratio is None:
+            return False
+        msgs = self.graph.store.messages
+        if msgs[c.doc_id].thread_id == msgs[anchor.doc_id].thread_id:
+            return True
+        hints = self.graph.earlier[anchor.doc_id] + self.graph.later[anchor.doc_id]
+        if any(d == c.doc_id for d, _, _ in hints):
+            return True
+        if self.subject_link is not None:
+            a, b = self.graph.subject_words(anchor.doc_id), self.graph.subject_words(c.doc_id)
+            return bool(a) and len(a & b) / len(a | b) >= self.subject_link
+        return False
+
     def resolve(self, plan: QueryPlan, ranked: list[Candidate]) -> Resolution:
         rel = [c for c in ranked if self.min_rel is None or c.score >= self.min_rel]
+        if self.pool is not None:
+            rel = rel[: self.pool]
         if not rel:
             return Resolution(as_of=None, current=None, changed=False, timeline=[])
-        anchor = rel[0]
+
+        own = None
+        if self.graph is not None and self.own_text_ratio is not None:
+            query = _content_words(plan.text)
+
+            def own(c: Candidate) -> int:
+                return len(query & self.graph.own_words(c.doc_id))
+
+        head = rel[: self.anchor_from]
+        anchor = head[0] if own is None else max(head, key=lambda c: (own(c), -head.index(c)))
+        floor = 0.0 if own is None else max(1.0, self.own_text_ratio * own(anchor))
         linked = self._component(anchor.doc_id, {c.doc_id for c in rel})
         chain, seen = [], set()
         for c in rel:  # best-scored chunk per message
-            if c.doc_id not in seen and (c.group_id == anchor.group_id or c.doc_id in linked):
-                seen.add(c.doc_id)
-                chain.append(c)
+            if c.doc_id in seen or not self._linked(c, anchor, linked):
+                continue
+            if own is not None and c.doc_id != anchor.doc_id and own(c) < floor:
+                continue
+            seen.add(c.doc_id)
+            chain.append(c)
 
         def latest(cs: list[Candidate]) -> Candidate | None:
             return max(cs, key=lambda c: (c.date, c.score), default=None)
