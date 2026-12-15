@@ -522,6 +522,37 @@ The four settings were picked from a 36-point grid on the same 65 items, so the 
 optimistic. In the sweep, the neighbouring settings (ratio 0.5 with subject links, pool 10 or 20,
 anchor from 1 or 3) gave TA@1 between 57.7 and 61.5. The test set was not used.
 
+## Training labels (L1–L4)
+
+`python -m orgmemory.labels.build_labels --bm25-negatives data/interim/bm25_negatives.jsonl` (#11)
+reads the real corpus (`data/interim/messages.jsonl`), the frozen split mapping and
+`data/interim/guarded_doc_ids.txt`, then writes `data/labels/l1_*.jsonl`, `l2_*.jsonl`, `l4_*.jsonl`,
+`data/interim/handcheck_l1_200.md` and `results/enron_stats/label_counts.json`. Only train and val
+labels are built; no test label files are written. `data/raw/qmsum` is not present locally, so L3
+(QMSum) has 0 examples.
+
+| Label | train | val |
+|---|---:|---:|
+| L1 (question->reply) | 3,836 | 493 |
+| L2 (single reply) | 3,836 | 493 |
+| L3 QMSum | 0 | 0 |
+| L4 (time-as-of, with negatives) | 1,912 | 250 |
+
+- `include_requests` fallback is on; L1 + L2 train = 7,672, below the 10,000 brief minimum
+  (`clears_10k_brief_minimum: false`). L4 train negatives: 4,576 stale, 1,264 future, 7,544 other;
+  val: 250 rows.
+- **No leakage verified independently of the builder:** every cited doc in `l1_train`, `l2_train` and
+  `l4_train` is in the train split, every doc in `l1_val`, `l2_val` and `l4_val` is in val, and none
+  of the 6,674 guarded doc ids appears in any label file (`leakage_checks_passed: true`). File row
+  counts match `results/enron_stats/label_counts.json`; there are no `*test*` label files.
+- **L1 hand check (200 sampled train pairs, seed 42).** Each pair was checked against the source
+  messages in `data/interim/messages.jsonl`. All 400 cited doc ids exist; the reply matches the
+  positive message body exactly in 194 pairs and is a contained excerpt in 6 (0 missing). Query
+  strings are subject/body extracts: 65/200 do not occur verbatim in the query body (cleaned or
+  truncated), which caused ambiguity. Judgments: 132 yes, 51 no, 17 can't tell. Strict precision
+  (yes / 200) = **66.0%**; excluding can't tell (yes / (yes + no)) = **72.1%** (132/183).
+  No split or guard leakage found.
+
 ## M3 training data (L5, L6)
 
 `make l5l6` (#12) downloads QMSum (GitHub, commit `83d7768`) and MeetingBank (HF, revision `5b4fb6f`)
