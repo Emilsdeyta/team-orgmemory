@@ -55,7 +55,7 @@ retrieval:
   bm25: bm25s                # sparse-matrix BM25; rank_bm25 loops over every document in Python
   bm25_k1: 1.5
   bm25_b: 0.75
-  dense: BAAI/bge-base-en-v1.5   # or the M1 checkpoint path; "hashing" = no-model stand-in for tests
+  dense: BAAI/bge-base-en-v1.5   # or an M1 checkpoint (checkpoints/m1/seed42); "hashing" = no-model stand-in for tests
   dense_batch_size: 64
   dense_cache: data/index/dense  # encoded chunks + manifest (encoder, corpus hash); gitignored
   top_k_each: 100
@@ -74,6 +74,51 @@ graph:
 rerank:
   max_candidates: 30
   max_tokens: 256
+  graph_slots: 10            # of the 30 places, kept for versions the graph added (they have no retrieval score)
+  batch_size: 32
+  m2_text: checkpoints/m2_text/seed42   # or "overlap" = no-model stand-in for tests
+  m2_time: checkpoints/m2_time/seed42
+
+m1:                          # retriever (#14); training: python -m orgmemory.retrieval.train_m1
+  base: BAAI/bge-base-en-v1.5
+  train:
+    l1: data/labels/l1_train.jsonl
+    l2: data/labels/l2_train.jsonl
+    l3: data/labels/l3_train.jsonl
+    l1_val: data/labels/l1_val.jsonl
+    clusters: data/interim/near_dup_clusters.parquet
+    batch: 512               # in-batch negatives; batch and epochs are chosen on dev (retrieval.sbatch sweep)
+    mini_batch: 64           # encoded at once; changes memory, not the result
+    epochs: 2
+    lr: 2.0e-5
+    weight_decay: 0.01
+    warmup_steps: 5
+    scale: 20.0              # temperature 0.05
+    hard_negatives_top: 50
+    max_query_len: 64
+    max_len: 256
+    logging_steps: 1
+    save_steps: 50
+
+m2:                          # reranker (#15); training: python -m orgmemory.retrieval.train_m2
+  base: BAAI/bge-reranker-base
+  train:
+    l1: data/labels/l1_train.jsonl
+    l3: data/labels/l3_train.jsonl
+    l4: data/labels/l4_train.jsonl
+    l1_val: data/labels/l1_val.jsonl
+    l4_val: data/labels/l4_val.jsonl
+    mined: data/interim/hybrid_negatives.jsonl   # python -m orgmemory.retrieval.negatives --retriever hybrid
+    guarded: data/interim/guarded_doc_ids.txt
+    negatives: 7
+    current_share: 0.8       # L1 questions with no date, window [now, now]; 43 of 53 on dev
+    batch: 64                # (question, passage) pairs
+    epochs: 1
+    lr: 2.0e-5
+    weight_decay: 0.01
+    warmup_steps: 100
+    logging_steps: 20
+    save_steps: 500
 
 resolver:
   enabled: true              # rule: latest relevant version <= window.end (as_of) / latest (current)
