@@ -12,4 +12,7 @@ pipeline:
   answerer: m3
 
 retrieval:
-  dense: checkpoints/m1
+  dense: checkpoints/m1/seed{seed}
+
+rerank:
+  m2_time: checkpoints/m2_time/seed{seed}

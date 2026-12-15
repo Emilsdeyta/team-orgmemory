@@ -42,7 +42,7 @@ from orgmemory.labels.eval_items import load_eval_items, load_trap_items
 from orgmemory.pipeline import Pipeline, build_pipeline
 from orgmemory.schemas import Candidate, EvalItem, Principal
 from orgmemory.store import Store
-from orgmemory.utils.config import load_config
+from orgmemory.utils.config import for_seed, load_config
 from orgmemory.utils.seed import set_seed
 
 ABLATION_DIR = Path("configs/ablation")
@@ -540,7 +540,8 @@ def run_ablation(
 
         for seed in seeds:
             set_seed(seed)
-            pipe = build_pipeline(cfg, store=store)
+            seed_cfg = for_seed(cfg, seed)  # trained rows load the checkpoint of this seed
+            pipe = build_pipeline(seed_cfg, store=store)
             set_seed(seed)  # again: building may have loaded torch (dense encoder, M3)
             preds: list[dict[str, Any]] = []
             outcomes, metrics = evaluate_pipeline_on_items(
@@ -585,7 +586,7 @@ def run_ablation(
                 runs_dir,
                 row_id=row_id,
                 seed=seed,
-                cfg=cfg,
+                cfg=seed_cfg,
                 metrics=metrics,
                 mode=mode,
                 predictions=preds,
