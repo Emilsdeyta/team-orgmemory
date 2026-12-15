@@ -9,8 +9,8 @@ corpus:
   tenant: enron              # one organisation per index; MeetingBank is a separate tenant
   messages: data/interim/messages.jsonl   # Store JSONL written by the Data role (src/orgmemory/store.py)
   chunks: data/interim/chunks.jsonl       # `make chunks` (#4); null = one chunk per message
-  now: null                  # corpus clock for "last year" / "still valid": the last plausible message
-                             # date after `make stats`; freeze before anyone writes test questions
+  now: 2002-06-25T20:24:08+00:00   # corpus clock for "last year" / "still valid": the last message date
+                                   # in clean.parquet; the eval questions use the same value
 
 enron:
   maildir: data/raw/enron/maildir
@@ -19,7 +19,7 @@ enron:
   selected_users_file: results/enron_stats/selected_users.txt
 
 pipeline:                  # one implementation per stage, by registered name (src/orgmemory/registry.py)
-  planner: fixed_clock       # -> calendar (#6)
+  planner: calendar         # time window and intent on the corpus clock (#6)
   retriever: token_overlap   # -> bm25s / dense / hybrid (#5, #14)
   expander: none             # -> graph (#17)
   reranker: none             # -> m2_text / m2_time (#15)
