@@ -6,8 +6,8 @@ because the CI validator reads every JSONL there and blind rows have no qtype. A
 
 | Package | Items from | Labelled by | Labels file |
 |---|---|---|---|
-| `emil_blind_15.jsonl` / `.md` | `questions/drafts/emil.jsonl` (7 standard, 5 changed, 3 unanswerable) | Eldar | `eldar_labels_15.jsonl` |
-| `eldar_blind_15.jsonl` / `.md` | `questions/drafts/eldar.jsonl` | Orxan | `orxan_labels_15.jsonl` (not labelled yet) |
+| `emil_blind_15.jsonl` / `.md` | `annotation/drafts/emil.jsonl` (7 standard, 5 changed, 3 unanswerable) | Eldar | `eldar_labels_15.jsonl` |
+| `eldar_blind_15.jsonl` / `.md` | `annotation/drafts/eldar.jsonl` | Orxan | `orxan_labels_15.jsonl` (not labelled yet) |
 
 How to label: search the corpus from scratch for each item. Do not open the author's draft
 file for these qids. Write one EvalItem per line (format in docs/ANNOTATION.md) with your
@@ -16,11 +16,11 @@ file for these qids. Write one EvalItem per line (format in docs/ANNOTATION.md) 
 Score:
 
 ```bash
-python -m orgmemory.labels.cross_annotate score --ref questions/drafts/emil.jsonl \
+python -m orgmemory.labels.cross_annotate score --ref annotation/drafts/emil.jsonl \
     --second annotation/cross/eldar_labels_15.jsonl --splits splits/enron_groups.csv.gz \
     --messages data/interim/messages.jsonl
 ```
 
 The package was made with
-`python -m orgmemory.labels.cross_annotate prepare --input questions/drafts/emil.jsonl --blind-out annotation/cross/emil_blind_15.jsonl --sheet-out annotation/cross/emil_blind_15.md`
+`python -m orgmemory.labels.cross_annotate prepare --input annotation/drafts/emil.jsonl --blind-out annotation/cross/emil_blind_15.jsonl --sheet-out annotation/cross/emil_blind_15.md`
 (seed 42; trap items are skipped).
