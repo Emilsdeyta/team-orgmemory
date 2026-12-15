@@ -25,7 +25,14 @@ from orgmemory.labels.cross_annotate import (
     sample_for_cross_annotation,
     score_cross_annotation,
 )
-from orgmemory.labels.eval_items import ItemMeta, ParsedRecord, load_splits, validate_file, write_records
+from orgmemory.labels.eval_items import (
+    ItemMeta,
+    ParsedRecord,
+    TrapItem,
+    load_splits,
+    validate_file,
+    write_records,
+)
 from orgmemory.schemas import EvalItem, TimeWindow, Version
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -264,8 +271,12 @@ def test_cross_annotate_prepare_and_score(tmp_path: Path):
             )
         )
 
-    ref_path = tmp_path / "qesem.jsonl"
-    write_records(items, ref_path)
+    # Draft files mix in trap items; the blind package and the score skip them
+    trap = TrapItem(
+        "TRAP-01", "test", "Trap question?", now_win, "current", "trader", (Version("dt0", utc(2001, 1, 1)),)
+    )
+    ref_path = tmp_path / "emil.jsonl"
+    write_records([*items, ParsedRecord(trap, ItemMeta(group_ids=("g_test",)))], ref_path)
 
     sub = sample_for_cross_annotation([r.item for r in items], n=15, seed=42)
     assert len(sub) == 15
