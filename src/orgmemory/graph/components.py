@@ -36,3 +36,24 @@ def make_no_expander(store, cfg):
 @register("resolver", "top1")
 def make_top_one(store, cfg):
     return TopOneResolver()
+
+
+@register("expander", "graph")
+def make_graph_expander(store, cfg):
+    from orgmemory.graph.temporal import GraphExpander, TemporalGraph
+
+    g = cfg.get("graph", {})
+    return GraphExpander(
+        TemporalGraph.from_config(store, cfg), g.get("expand_from_top", 10), g.get("max_added", 30)
+    )
+
+
+@register("resolver", "temporal")
+def make_temporal_resolver(store, cfg):
+    from orgmemory.graph.temporal import TemporalGraph, TemporalResolver
+
+    return TemporalResolver(
+        TemporalGraph.from_config(store, cfg),
+        cfg.get("resolver", {}).get("min_rel_score"),
+        cfg.get("graph", {}).get("supersedes_min_cos"),
+    )
