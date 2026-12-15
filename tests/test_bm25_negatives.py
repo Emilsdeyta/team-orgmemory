@@ -335,3 +335,10 @@ def test_neighbours_of_a_reply_that_is_no_l1_positive_are_excluded_too():
         retriever, l1_queries(pairs, NEIGHBOURS, quote_replies(_threads_df())), _doc_groups(), SPLITS
     )
     assert row["neg_doc_ids"] == ["a", "b"]
+
+
+def test_hybrid_mining_requires_the_guard_list():
+    from orgmemory.retrieval import negatives
+
+    with pytest.raises(SystemExit):
+        negatives.main(["--retriever", "hybrid"])

@@ -62,8 +62,29 @@ class HashingEncoder:
         return self._vec.transform([text]).toarray()[0].astype(np.float32)
 
 
+def checkpoint_fingerprint(name: str) -> str | None:
+    """sha256 of a local checkpoint's weight files; None for a model name on the Hub."""
+    root = Path(name)
+    files = (
+        sorted(p for p in root.rglob("*") if p.suffix in {".safetensors", ".bin"}) if root.is_dir() else []
+    )
+    if not files:
+        return None
+    h = hashlib.sha256()
+    for path in files:
+        h.update(str(path.relative_to(root)).encode())
+        with open(path, "rb") as f:
+            for block in iter(lambda f=f: f.read(1 << 20), b""):
+                h.update(block)
+    return h.hexdigest()
+
+
 class SentenceTransformerEncoder:
-    """A sentence-transformers bi-encoder: the zero-shot B1 model or a fine-tuned M1 checkpoint."""
+    """A sentence-transformers bi-encoder: the zero-shot B1 model or a fine-tuned M1 checkpoint.
+
+    On a GPU it runs in bf16 (docs/ARCHITECTURE.md §10: fp32 is several times slower on the slice). M1
+    checkpoints store the query instruction they were trained with; a Hub bge model gets the default.
+    """
 
     def __init__(self, name: str, batch_size: int = 64, device: str | None = None) -> None:
         try:
@@ -72,10 +93,16 @@ class SentenceTransformerEncoder:
             raise ImportError(
                 f"dense encoder {name!r} needs sentence-transformers (pip install sentence-transformers)"
             ) from exc
+        import torch
+
         self.name = name
+        self.weights_sha256 = checkpoint_fingerprint(name)
         self.batch_size = batch_size
-        self.model = SentenceTransformer(name, device=device)
-        self.query_prefix = BGE_QUERY_PREFIX if "bge-" in name.lower() else ""
+        on_gpu = torch.cuda.is_available() if device is None else str(device).startswith("cuda")
+        kwargs = {"torch_dtype": torch.bfloat16} if on_gpu else {}
+        self.model = SentenceTransformer(name, device=device, model_kwargs=kwargs)
+        stored = (getattr(self.model, "prompts", None) or {}).get("query")
+        self.query_prefix = stored or (BGE_QUERY_PREFIX if "bge-" in name.lower() else "")
 
     def encode_corpus(self, texts: list[str]) -> np.ndarray:
         vecs = self.model.encode(
@@ -113,13 +140,15 @@ def build_faiss_index(vectors: np.ndarray) -> faiss.Index:
 def load_or_build_index(encoder: Encoder, chunks: ChunkIndex, cache_dir: str | Path | None) -> faiss.Index:
     """The FAISS index of `chunks`, read from `cache_dir` if this encoder already encoded these chunks.
 
-    Cache layout: `<key>.faiss` (the index) and `<key>.json` (manifest: encoder name, corpus hash,
-    size, dimension). The key covers the encoder and the corpus, so changing either re-encodes.
+    Cache layout: `<key>.faiss` (the index) and `<key>.json` (manifest: encoder name and weights hash,
+    corpus hash, size, dimension). The key covers the encoder and the corpus, so changing either
+    re-encodes, also when a checkpoint is trained again under the same path.
     """
     if cache_dir is None or encoder.name == HASHING:
         return build_faiss_index(encoder.encode_corpus(chunks.texts))
     fingerprint = corpus_fingerprint(chunks.chunk_ids, chunks.texts)
-    key = hashlib.sha256(f"{encoder.name}\n{fingerprint}".encode()).hexdigest()[:16]
+    weights = getattr(encoder, "weights_sha256", None)
+    key = hashlib.sha256(f"{encoder.name}\n{weights or ''}\n{fingerprint}".encode()).hexdigest()[:16]
     root = Path(cache_dir)
     index_path, manifest_path = root / f"{key}.faiss", root / f"{key}.json"
     if index_path.exists() and manifest_path.exists():
@@ -133,6 +162,7 @@ def load_or_build_index(encoder: Encoder, chunks: ChunkIndex, cache_dir: str | P
     faiss.write_index(index, str(index_path))
     manifest = {
         "encoder": encoder.name,
+        "encoder_sha256": weights,
         "corpus_sha256": fingerprint,
         "chunks": len(chunks),
         "dim": int(index.d),
@@ -166,13 +196,16 @@ class DenseRetriever:
         self.faiss = load_or_build_index(encoder, self.index, cache_dir) if len(self.index) else None
 
     def search_chunks(self, text: str, readable: frozenset[str], k: int) -> np.ndarray:
-        """Chunk scores, -inf except for the readable chunks FAISS returned for the k best messages.
+        """`search_masked` over the chunks the asker may read."""
+        return self.search_masked(text, self.index.readable_mask(readable), k)
+
+    def search_masked(self, text: str, mask: np.ndarray, k: int) -> np.ndarray:
+        """Chunk scores, -inf except for the allowed chunks FAISS returned for the k best messages.
 
         FAISS only ever visits chunks the selector admits. A message can own several chunks, so the
-        search depth doubles until it covers k distinct messages or every readable chunk.
+        search depth doubles until it covers k distinct messages or every allowed chunk.
         """
         scores = np.full(len(self.index), -np.inf)
-        mask = self.index.readable_mask(readable)
         n_readable = int(mask.sum())
         if self.faiss is None or n_readable == 0 or k <= 0:
             return scores

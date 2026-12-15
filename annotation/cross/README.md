@@ -7,6 +7,7 @@ because the CI validator reads every JSONL there and blind rows have no qtype. A
 | Package | Items from | Labelled by | Labels file |
 |---|---|---|---|
 | `emil_blind_15.jsonl` / `.md` | `questions/drafts/emil.jsonl` (7 standard, 5 changed, 3 unanswerable) | Eldar | `eldar_labels_15.jsonl` |
+| `eldar_blind_15.jsonl` / `.md` | `questions/drafts/eldar.jsonl` | Orxan | `orxan_labels_15.jsonl` (not labelled yet) |
 
 How to label: search the corpus from scratch for each item. Do not open the author's draft
 file for these qids. Write one EvalItem per line (format in docs/ANNOTATION.md) with your
