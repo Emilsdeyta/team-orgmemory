@@ -1,0 +1,27 @@
+{
+  "guarded_doc_ids": 6674,
+  "include_requests": true,
+  "L1": {
+    "train": 3836,
+    "val": 493
+  },
+  "L2": {
+    "train": 3836,
+    "val": 493
+  },
+  "L3_qmsum": {
+    "available": false,
+    "train": 0,
+    "val": 0
+  },
+  "L4": {
+    "train": 1912,
+    "val": 250,
+    "train_stale_negatives": 4576,
+    "train_future_negatives": 1264,
+    "train_other_negatives": 7544
+  },
+  "L1_plus_L2_train": 7672,
+  "clears_10k_brief_minimum": false,
+  "leakage_checks_passed": true
+}
