@@ -6,7 +6,7 @@ TOP_N ?= 30
 ENRON_TAR ?= data/raw/enron/enron_mail_20150507.tar.gz
 NEGATIVES ?= data/interim/bm25_negatives.jsonl
 
-.PHONY: setup data stats interim clean-data threads changes split messages chunks guard negatives labels bench test lint dev api docker reproduce
+.PHONY: setup data stats interim clean-data threads changes split messages chunks guard negatives labels l5l6 bench test lint dev api docker reproduce
 
 setup:            ## install pinned dependencies + this package
 	$(PY) -m pip install -r requirements-dev.txt
@@ -46,6 +46,11 @@ negatives:        ## BM25 hard negatives for the L1 questions (#5 -> #11) -> dat
 
 labels:           ## build train/val L1-L4 labels with guard enforcement -> data/labels/
 	$(PY) -m orgmemory.labels.build_labels $(if $(wildcard $(NEGATIVES)),--bm25-negatives $(NEGATIVES))
+
+l5l6:             ## M3 training data (#12): pinned QMSum + MeetingBank, L5 grounded QA and L6 summaries -> data/labels/l5_*, l6_*
+	$(PY) -m orgmemory.ingest.download_meetings
+	$(PY) -m orgmemory.labels.grounded_qa
+	$(PY) -m orgmemory.labels.meetingbank
 
 bench:            ## run CPU-only deployment benchmark -> results/bench/
 	$(PY) -m orgmemory.deploy.bench_cpu

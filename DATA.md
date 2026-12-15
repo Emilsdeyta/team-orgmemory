@@ -491,6 +491,62 @@ miner's hints (1,378 of them the top hint of an announcement), weighted by TF-ID
   sharing most words with the question. On 200 random top-10 sets it added 7.5 on average (at most 26);
   expansion and resolution together took 0.3 ms at the median and under 1 ms at p95 on a laptop CPU.
 
+## M3 training data (L5, L6)
+
+`make l5l6` (#12) downloads QMSum (GitHub, commit `83d7768`) and MeetingBank (HF, revision `5b4fb6f`)
+to `data/raw/` with sha256 in `data/raw/meetings_manifest.json`, then writes `data/labels/l5_*.jsonl`,
+`l6_*.jsonl` and the counts in `results/meetings/`. Only the official train and validation splits are
+used; QMSum and MeetingBank test stay for the summary evaluation. Every example is a chat in the
+prompt of `summarize/prompt.py`, the same one M3 gets in the product. A rebuild gives the same files
+byte for byte.
+
+**L5 grounded QA (QMSum specific queries).**
+
+| | train | val |
+|---|---:|---:|
+| queries | 1,095 | 237 |
+| dropped: evidence does not fit in 3 chunks | 207 | 45 |
+| dropped: too few other chunks | 3 | 0 |
+| answered (target with `[n]` citations) | 885 | 192 |
+| `NOT_FOUND` | 156 (15.0%) | 34 (15.0%) |
+| examples | 1,041 | 226 |
+
+- Sources are transcript chunks built like the e-mail chunks: ≤256 bge tokens with the header
+  `meeting | speaker | topic`, one line per turn, annotation marks (`{disfmarker}`, `{vocalsound}`,
+  `@ @`) removed. Every source is ≤256 tokens (re-counted).
+- Gold: at most 3 chunks overlapping the query's relevant span, the ones covering most of the answer's
+  content words, kept only if they cover ≥90% of what the whole span covers and ≥20% of the answer.
+  Other sources: the chunks of the same meeting closest to the query, outside the span. Every answer
+  sentence cites the gold chunk sharing most of its words. Source order is shuffled.
+- QMSum answers paraphrase, so gold covers a median 62% of the answer's content words (val 58%); the
+  best other source covers 16%.
+- `NOT_FOUND`: the query with the four closest chunks from meetings of another domain (product design /
+  academic / committee, from the speaker labels). Another meeting of the same domain could hold the
+  answer (many AMI meetings design the same remote control).
+- Length with the Qwen2.5 chat template, target included: median 1,146 tokens, p99 1,248, max 1,319,
+  within the 2,048-token training window.
+- Hand check, 20 random val examples (source openings) and 5 in full: the gold chunks hold the answer's
+  content in all 5 full reads; 2 of their 18 sentences cite a weaker chunk than the best one. Some
+  QMSum answers name the wrong speaker; they are kept as written.
+
+**L6 summaries (MeetingBank agenda items).**
+
+| | train | validation |
+|---|---:|---:|
+| items | 5,169 | 861 |
+| dropped: prompt > 1,700 or summary > 300 Qwen tokens | 2,275 | 337 |
+| dropped: summary not supported by the transcript | 2,255 | 395 |
+| examples | 639 | 129 |
+
+- MeetingBank summaries are the agenda text, written before the meeting: many hold contract numbers,
+  dates or file ids the transcript never says, and some segments are cut from a different item.
+  Training on them teaches the answerer to add facts. An item is kept only if its transcript holds
+  ≥70% of the summary's content words and every number in it. That leaves 639 train examples, about
+  0.7 × L5; the M3 mix decides how much L6 to use (#18).
+- Full sequence median 685 Qwen tokens, max 1,767; summary median 32 words.
+- MeetingBank's splits are by agenda item, not by meeting: 535 meetings have items in both train and
+  validation, 529 in train and test. The summary evaluation on MeetingBank test reports this.
+
 ## Question sets
 
 Frozen at the *Evaluation sets* milestone. Written by the team before any model is trained, without
