@@ -1,0 +1,98 @@
+{
+  "confirmed": true,
+  "sets": {
+    "dev": {
+      "total": 50,
+      "by_type": {
+        "changed": 20,
+        "standard": 20,
+        "unanswerable": 10
+      },
+      "below_target": {},
+      "llm_drafted": 11,
+      "by_author": {
+        "eldar": {
+          "unmarked": 12
+        },
+        "emil": {
+          "unmarked": 27
+        },
+        "orxan": {
+          "llm_verified": 11
+        }
+      },
+      "by_department": {
+        "executive": 7,
+        "government_affairs": 7,
+        "legal": 11,
+        "pipelines": 8,
+        "risk_operations_research": 8,
+        "trading": 9
+      }
+    },
+    "test": {
+      "total": 250,
+      "by_type": {
+        "changed": 100,
+        "standard": 110,
+        "unanswerable": 40
+      },
+      "below_target": {},
+      "llm_drafted": 51,
+      "by_author": {
+        "eldar": {
+          "unmarked": 63
+        },
+        "emil": {
+          "unmarked": 116
+        },
+        "orxan": {
+          "llm_verified": 51
+        },
+        "qesem": {
+          "unmarked": 20
+        }
+      },
+      "by_department": {
+        "executive": 42,
+        "government_affairs": 40,
+        "legal": 50,
+        "pipelines": 38,
+        "risk_operations_research": 41,
+        "trading": 39
+      }
+    },
+    "traps": {
+      "total": 40,
+      "by_type": {
+        "trap": 40
+      },
+      "below_target": {},
+      "llm_drafted": 10,
+      "by_author": {
+        "eldar": {
+          "unmarked": 9
+        },
+        "emil": {
+          "unmarked": 21
+        },
+        "orxan": {
+          "llm_verified": 10
+        }
+      },
+      "by_department": {
+        "executive": 8,
+        "government_affairs": 6,
+        "legal": 8,
+        "pipelines": 7,
+        "risk_operations_research": 3,
+        "trading": 8
+      }
+    }
+  },
+  "sha256": {
+    "dev.jsonl": "a7da17c2883891ea05016a6f9195069bd0ff916d141065dfb1d0fdc963391364",
+    "test.jsonl": "a0527399fc49e193d8831aee4cbcbe7e661b93e2f5a7a9820dbd45e966970d24",
+    "traps.jsonl": "26de28937368de785db59bf2c5e4823968f22a2629f0980ebefb4eb78262c654"
+  }
+}
