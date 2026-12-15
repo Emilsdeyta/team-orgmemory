@@ -107,3 +107,21 @@ def test_graph_from_config_reads_miner_hints_and_requires_the_file(store, tmp_pa
     assert TemporalGraph.from_config(store, {}) is g  # built once per store
     with pytest.raises(FileNotFoundError, match="make changes"):
         TemporalGraph.from_config(Store([]), {"graph": {"change_candidates": str(tmp_path / "missing")}})
+
+
+def test_tuned_chain_drops_replies_and_links_by_subject(store):
+    g = TemporalGraph(store)  # no supersedes edges: "jun" can only join through its subject
+    plan = QueryPlan(
+        "When does the garage open, March or June?", _d(12), TimeWindow(_d(4), _d(4)), "as_of", True
+    )
+    ranked = [_cand(store, d, s) for d, s in (("apr", 0.9), ("mar", 0.8), ("jun", 0.7))]
+
+    legacy = TemporalResolver(g).resolve(plan, ranked)
+    assert legacy.as_of.doc_id == "apr" and legacy.current.doc_id == "apr"  # the "Thanks" reply wins
+
+    tuned = TemporalResolver(g, own_text_ratio=0.75, anchor_from=2, subject_link=0.5).resolve(plan, ranked)
+    assert tuned.as_of.doc_id == "mar" and tuned.current.doc_id == "jun" and tuned.changed
+    assert [c.doc_id for c in tuned.timeline] == ["mar", "jun"]
+
+    no_subject = TemporalResolver(g, own_text_ratio=0.75, anchor_from=2).resolve(plan, ranked)
+    assert [c.doc_id for c in no_subject.timeline] == ["mar"]  # other group, no edge, no subject link
