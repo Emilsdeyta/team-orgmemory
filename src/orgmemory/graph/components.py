@@ -52,8 +52,13 @@ def make_graph_expander(store, cfg):
 def make_temporal_resolver(store, cfg):
     from orgmemory.graph.temporal import TemporalGraph, TemporalResolver
 
+    r = cfg.get("resolver", {})
     return TemporalResolver(
         TemporalGraph.from_config(store, cfg),
-        cfg.get("resolver", {}).get("min_rel_score"),
+        r.get("min_rel_score"),
         cfg.get("graph", {}).get("supersedes_min_cos"),
+        own_text_ratio=r.get("own_text_ratio"),
+        pool=r.get("pool"),
+        anchor_from=r.get("anchor_from", 1),
+        subject_link=r.get("subject_link"),
     )
