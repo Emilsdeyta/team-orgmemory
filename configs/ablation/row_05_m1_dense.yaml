@@ -12,4 +12,4 @@ pipeline:
   answerer: m3
 
 retrieval:
-  dense: checkpoints/m1
+  dense: checkpoints/m1/seed{seed}
