@@ -475,6 +475,20 @@ the same file byte for byte.
 - A message with an empty body is one chunk, its header. A header over 64 tokens (a very long
   subject) is shortened, so every chunk keeps room for its body.
 
+## Graph
+
+`graph/temporal.py` (#17) builds the graph when the pipeline loads (2.7 s on the full corpus): 89,824
+threads (12,998 with more than one message, the longest 22) and 3,531 supersedes edges from the change
+miner's hints (1,378 of them the top hint of an announcement), weighted by TF-IDF cosine.
+
+- The hints are weak (see *change candidates*: the earlier version is among them in about one case in
+  six, one in three at the top). So the expander follows only the top hint, where a wrong edge costs
+  one extra candidate for the reranker, and the resolver uses supersedes edges only at or above
+  `graph.supersedes_min_cos`, chosen on dev; until then it keeps to the anchor's group.
+- Expansion adds readable thread neighbours and top-hint neighbours of the top 10, at most 30, those
+  sharing most words with the question. On 200 random top-10 sets it added 7.5 on average (at most 26);
+  expansion and resolution together took 0.3 ms at the median and under 1 ms at p95 on a laptop CPU.
+
 ## Question sets
 
 Frozen at the *Evaluation sets* milestone. Written by the team before any model is trained, without

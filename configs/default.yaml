@@ -67,8 +67,8 @@ graph:
   expand_from_top: 10
   max_added: 30              # hard cap: "same participants" expansion explodes on Enron
   edges: [reply_to, in_thread, supersedes]
-  supersedes_encoder: BAAI/bge-base-en-v1.5   # frozen, so ablating M1 does not change the graph
-  supersedes_min_cos: null   # tune on dev
+  change_candidates: data/interim/change_candidates.parquet  # supersedes edges: miner hints (#9), TF-IDF cosine
+  supersedes_min_cos: null   # tune on dev; null: the resolver keeps to the group (ARCHITECTURE §4)
   min_tokens_non_ack: 15     # "thanks!" never supersedes a decision
 
 rerank:
