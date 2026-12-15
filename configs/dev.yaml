@@ -8,6 +8,14 @@ corpus:
   chunks: null               # one chunk per message on the toy corpus
   now: 2000-12-31
 
+pipeline:                    # pinned: default.yaml moves to the real stages, the toy tests stay on these
+  planner: calendar
+  retriever: token_overlap
+  expander: none
+  reranker: none
+  resolver: top1
+  answerer: extractive
+
 graph:
   change_candidates: null   # the toy corpus has no change candidates
 

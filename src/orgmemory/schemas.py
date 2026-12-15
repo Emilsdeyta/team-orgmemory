@@ -113,6 +113,7 @@ class Answer:
     resolution: Resolution | None
     scope: Literal["all", "accessible"] = "all"  # "accessible": built only from what the asker may read
     timings_ms: dict[str, float] = field(default_factory=dict)
+    plan: QueryPlan | None = None  # how the question was read: window, intent (shown in the UI)
 
 
 # ----------------------------------------------------------------------------- dev / test items
