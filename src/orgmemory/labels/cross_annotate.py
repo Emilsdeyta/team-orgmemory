@@ -1,4 +1,6 @@
-"""Blind cross-annotation & Cohen's kappa helper for #10 (Eldar <-> Qesem 15-item overlap).
+"""Blind cross-annotation & Cohen's kappa helper for #10 (15-item overlaps in the review ring).
+
+Trap items in a draft file are skipped: the overlap is about qtype and the gold version.
 
 Prepare a blind 15-item subset (hiding qtype, versions, support_ids, and notes):
 
@@ -25,11 +27,17 @@ from orgmemory.labels.eval_items import (
     cross_annotation_agreement,
     export_blind_items,
     load_eval_items,
+    load_records,
     load_splits,
     validate_file,
 )
 from orgmemory.schemas import EvalItem
 from orgmemory.store import Store
+
+
+def answerable_items(path: str | Path) -> list[EvalItem]:
+    """The standard / changed / unanswerable items of a draft file; trap items are left out."""
+    return [rec.item for rec in load_records(path) if isinstance(rec.item, EvalItem)]
 
 
 def sample_for_cross_annotation(
@@ -101,7 +109,7 @@ def prepare_blind_package(
     seed: int = 42,
 ) -> list[EvalItem]:
     """Sample ``n`` items and export blind JSONL + optional Markdown worksheet."""
-    items = load_eval_items(input_path)
+    items = answerable_items(input_path)
     subset = sample_for_cross_annotation(items, n=n, seed=seed)
     export_blind_items(subset, blind_jsonl_path)
     if worksheet_md_path is not None:
@@ -131,7 +139,7 @@ def score_cross_annotation(
             joined = "; ".join(rep.errors)
             raise ValueError(f"{label} file {path} failed validation: {joined}")
 
-    ref_items = load_eval_items(ref_path)
+    ref_items = answerable_items(ref_path)
     sec_items = load_eval_items(second_path)
     summary = cross_annotation_agreement(ref_items, sec_items)
 
