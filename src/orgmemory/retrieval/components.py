@@ -55,7 +55,7 @@ class TokenOverlapRetriever:
 
 
 class NoReranker:
-    """Keeps the retrieval order. The m2_text / m2_time rerankers replace it (issue #15)."""
+    """Keeps the retrieval order: the rows without M2 (`m2_text` / `m2_time` are in retrieval/rerank.py)."""
 
     def rerank(self, plan: QueryPlan, candidates: list[Candidate]) -> list[Candidate]:
         return sorted(candidates, key=lambda c: -c.score)
@@ -113,3 +113,17 @@ def make_hybrid(store, cfg):
 @register("reranker", "none")
 def make_no_reranker(store, cfg):
     return NoReranker()
+
+
+@register("reranker", "m2_text")
+def make_m2_text(store, cfg):
+    from orgmemory.retrieval.rerank import make_m2
+
+    return make_m2(store, cfg, "m2_text")
+
+
+@register("reranker", "m2_time")
+def make_m2_time(store, cfg):
+    from orgmemory.retrieval.rerank import make_m2
+
+    return make_m2(store, cfg, "m2_time")

@@ -52,6 +52,16 @@ l5l6:             ## M3 training data (#12): pinned QMSum + MeetingBank, L5 grou
 	$(PY) -m orgmemory.labels.grounded_qa
 	$(PY) -m orgmemory.labels.meetingbank
 
+freeze:           ## merge the question drafts into questions/{dev,test,traps}.jsonl (#10); see labels/freeze.py
+	$(PY) -m orgmemory.labels.freeze $(FREEZE_ARGS)
+
+hybrid-negatives: ## zero-shot hybrid negatives for M2 (#15); needs the encoder, run it on the GPU
+	$(PY) -m orgmemory.retrieval.negatives --retriever hybrid --guarded data/interim/guarded_doc_ids.txt \
+		--out data/interim/hybrid_negatives.jsonl
+
+access-eval:      ## leak rate, refusal accuracy, executive change (#33) -> results/access/
+	$(PY) -m orgmemory.eval.access_eval
+
 bench:            ## run CPU-only deployment benchmark -> results/bench/
 	$(PY) -m orgmemory.deploy.bench_cpu
 

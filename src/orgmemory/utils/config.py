@@ -25,3 +25,16 @@ def load_config(path: str | Path | None = None, default: str | Path = DEFAULT) -
         with open(path, encoding="utf-8") as f:
             cfg = merge(cfg, yaml.safe_load(f) or {})
     return cfg
+
+
+def for_seed(cfg: dict, seed: int) -> dict:
+    """A copy of `cfg` with "{seed}" filled in: ablation rows name one checkpoint per seed."""
+
+    def fill(value):
+        if isinstance(value, dict):
+            return {k: fill(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [fill(v) for v in value]
+        return value.replace("{seed}", str(seed)) if isinstance(value, str) else value
+
+    return fill(cfg)
