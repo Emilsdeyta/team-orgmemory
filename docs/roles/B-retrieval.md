@@ -110,7 +110,8 @@ you review **A**.
 6. **Time is written as words, not raw numbers** (tokenisers split numbers arbitrarily).
 7. **Metrics use `EvalItem.gold()`, `stale_ids()`, `future_ids()`;** nobody re-implements "the valid
    version" anywhere else.
-8. **Mining proposes, people decide.** No candidate becomes a question without a human writing it.
+8. **Mining proposes, people decide.** No candidate becomes a question until a person
+   has verified it against the source messages.
 9. **The query encoder must match the index encoder;** the manifest records the hash, and changing
    M1 means re-encoding the corpus.
 10. **Every run** has a config file, a seed and exported metrics in `runs/`; checkpoints stay out of git.
@@ -262,7 +263,8 @@ kodundakı bug paperin hər cədvəlindəki bug-dır.
 6. **Tarix xam rəqəm kimi yox, sözlə yazılır** (tokenizer rəqəmləri təsadüfi hissələrə bölür).
 7. **Metrikalar `EvalItem.gold()`, `stale_ids()`, `future_ids()`-dən istifadə edir;** "düzgün versiya"
    başqa heç yerdə yenidən yazılmır.
-8. **Skript təklif edir, insan qərar verir.** İnsan yazmadan heç bir namizəd suala çevrilmir.
+8. **Skript təklif edir, insan qərar verir.** İnsan mənbə məktubla
+   yoxlamadan heç bir namizəd suala çevrilmir.
 9. **Sorğu encoder-i indeksin encoder-i ilə eyni olmalıdır;** manifest hash-i saxlayır, M1 dəyişəndə
    korpus yenidən kodlanır.
 10. **Hər run-ın** config faylı, seed-i və `runs/`-a eksport olunmuş metrikaları var; checkpoint-lər git-ə getmir.

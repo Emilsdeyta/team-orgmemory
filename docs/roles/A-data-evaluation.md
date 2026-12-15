@@ -107,7 +107,8 @@ Introduction and Data, 3–4 slides, contribution statement). Your PRs are revie
    No re-split after any question is written. Versions of one decision never straddle splits.
 4. **The index holds all selected messages; labels come only from train groups;** dev questions
    only from val groups, test questions only from test groups.
-5. **Nothing is generated.** No LLM-written questions, labels or data, anywhere.
+5. **No generated data or labels.** LLM-drafted questions are allowed only when marked and verified by
+   an annotator (docs/ANNOTATION.md §2, rule 3).
 6. **Missing access metadata means private** (default deny). E-mail is never department-visible.
 7. **The test set runs once,** after every threshold and model choice is frozen on dev.
 8. **Statistics:** 3 seeds (13, 42, 2026), mean ± sd; paired bootstrap (10,000 resamples) for every
@@ -269,7 +270,8 @@ contribution bəyanatı). Sənin PR-larını **B** yoxlayır, sən **D**-nin PR-
    hissələrə düşmür.
 4. **İndeksdə bütün seçilmiş məktublar var; etiketlər yalnız train qruplarından;** dev sualları
    yalnız val, test sualları yalnız test qruplarından.
-5. **Heç nə generasiya olunmur.** Heç yerdə LLM ilə yazılmış sual, etiket və ya data yoxdur.
+5. **Data və etiketlər generasiya olunmur.** LLM ilə yazılmış sual qaralamasına yalnız işarələnəndə və
+   annotator yoxlayanda icazə var (docs/ANNOTATION.md §2, 3-cü qayda).
 6. **Metadata yoxdursa, məktub məxfidir** (default olaraq qadağan). E-poçt heç vaxt şöbəyə açıq deyil.
 7. **Test dəsti bir dəfə işlədilir,** bütün hədlər və model seçimləri dev-də dondurulandan sonra.
 8. **Statistika:** 3 seed (13, 42, 2026), orta ± sd; hər müqayisə üçün paired bootstrap (10 000);

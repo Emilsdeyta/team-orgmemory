@@ -5,7 +5,7 @@
 ## Highlights
 
 - **Time-aware corporate memory over real mail:** 111,539 cleaned, deduplicated Enron messages (1997–2002) across 30 mailboxes, 89,824 threads, 68,578 groups, and 1,378 mined change announcements.
-- **Leakage-free evaluation protocol:** Frozen stratified split (`splits/enron_groups.csv.gz`, SHA-256 `88e713e78475f8035c4385afc8dfdf45a3436c61a7a0d0bd220ae4ce9746cfe9`), post-annotation `split.guard`, 300 hand-written questions (50 dev / 250 test) + 40 access traps, 60-item blind Cohen's κ = `[TBD]`.
+- **Leakage-free evaluation protocol:** Frozen stratified split (`splits/enron_groups.csv.gz`, SHA-256 `88e713e78475f8035c4385afc8dfdf45a3436c61a7a0d0bd220ae4ce9746cfe9`), post-annotation `split.guard`, 300 annotator-verified questions (50 dev / 250 test) + 40 access traps, 60-item blind Cohen's κ = `[TBD]`.
 - **Headline ablation (`make reproduce`, 3 seeds):**
   - `Stale@1` (100 changed test questions): `[TBD]` vs plain RAG `B2` `[TBD]` and heuristic `B3` `[TBD]`
   - `TA@1` / `Recall@5` / `MRR@10`: `[TBD]`

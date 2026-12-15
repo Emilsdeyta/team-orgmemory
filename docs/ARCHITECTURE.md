@@ -320,7 +320,7 @@ All on the same corpus, chunks and index.
 
 ## 7. Evaluation
 
-### 7.1 Question sets (hand-written; frozen at the *Evaluation sets* milestone)
+### 7.1 Question sets (verified by annotators; frozen at the *Evaluation sets* milestone)
 
 | Set | Written from | standard | changed | unanswerable | total |
 |---|---|---:|---:|---:|---:|
@@ -339,8 +339,9 @@ All on the same corpus, chunks and index.
   messages before the split; a group is flagged when it holds an announcement, and the split is
   stratified by that flag (§3.3). In hand checks about two in three announcements are real changes,
   but the hint is the earlier version in only about one in six (DATA.md), so annotators confirm the
-  change, search for the earlier version and write the question in their own words. The script
-  proposes, people decide; no text is generated.
+  change and search for the earlier version. The script proposes, people decide.
+- An LLM may draft items from the source messages. Drafts are marked, checked by an annotator against
+  those messages before the freeze, and counted in DATA.md and the paper (docs/ANNOTATION.md §2).
 - Written before any model is trained, without looking at system outputs.
 - Agreement: two annotators label 60 shared items independently (changed yes/no, gold doc). Report
   Cohen's κ for "changed" and exact agreement on the gold doc. A second person checking the first
@@ -498,3 +499,4 @@ Each row: the decision, the alternative it replaces, and why.
 | 17 | Contamination stated as a limitation | silence | Enron is part of The Pile, so pretrained models may have seen it; faithfulness is judged against the given context and unanswerable items probe memorisation |
 | 18 | Split stratified by the change-candidate flag: flagged units 30/15/55, other units 80/10/10 (first planned 50/10/40) | a plain 80/10/10 split; 50/10/40 | ~1,300 flagged groups, ~270 usable changed decisions (only one real change in three has its earlier version in the corpus); 50/10/40 reaches 100 test questions with probability 0.65, 30/15/55 with 0.92 |
 | 19 | Access filter before retrieval, per-principal readable set, guard after every stage; refusal looks like "not found" | filtering results or LLM output afterwards; per-department indexes; a vector database with filters | an LLM that saw a secret can paraphrase it; per-department indexes do not fit participant-level e-mail access; a masked flat index is exact at this size and adds no service |
+| 20 | Evaluation items may be LLM-drafted from real messages, if marked and verified by an annotator; cross-annotation by people only | human-written items only | 340 items from four people in the time left; marking, human verification and a reported count keep the claim honest, and the drafting model is not part of the evaluated system |

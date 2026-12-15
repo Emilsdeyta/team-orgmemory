@@ -48,12 +48,12 @@ version valid at the question's time. Design, data contracts, evaluation protoco
 
 ## Data
 
-Real, public data only; nothing generated; nothing committed (download scripts only). Sources,
+Real, public data only; no generated messages or labels; nothing committed (download scripts only). Sources,
 licences and statistics: [DATA.md](DATA.md).
 
 | Dataset | Role |
 |---|---|
-| Enron e-mail (CMU, 2015 release) | main corpus: retrieval, temporal graph, hand-written dev/test questions |
+| Enron e-mail (CMU, 2015 release) | main corpus: retrieval, temporal graph, annotator-verified dev/test questions |
 | QMSum | query-focused meeting QA with relevant-span labels: retrieval training, grounded answer training |
 | MeetingBank | meeting segment summaries: summarisation, second organisation (tenant) |
 
