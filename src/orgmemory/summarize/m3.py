@@ -148,8 +148,21 @@ class M3Answerer:
 
 def make_m3(store: Store, cfg: dict) -> M3Answerer:
     m3, ans = cfg.get("m3", {}), cfg.get("answer", {})
-    if m3.get("generator", "hf") == "extractive":
+    generator_name = str(m3.get("generator", "hf"))
+    answer_model = ans.get("model")
+    if generator_name == "extractive":
         generator: Generator = ExtractiveGenerator()
+    elif generator_name in {"llama", "llama.cpp", "llamacpp"} or str(answer_model or "").lower().endswith(
+        ".gguf"
+    ):
+        from orgmemory.llm import LlamaServerClient
+
+        llm = cfg.get("llm", {}) or {}
+        generator = LlamaServerClient(
+            base_url=m3.get("llm_url") or ans.get("llm_url") or llm.get("url"),
+            timeout=float(m3.get("llm_timeout", ans.get("llm_timeout", llm.get("timeout", 120.0)))),
+            model=str(m3.get("llm_model") or ans.get("llm_model") or llm.get("model") or "m3"),
+        )
     else:
         generator = HFGenerator(m3.get("base", BASE_MODEL), m3.get("adapter"))
     return M3Answerer(
