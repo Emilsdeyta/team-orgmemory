@@ -609,6 +609,25 @@ byte for byte.
 - MeetingBank's splits are by agenda item, not by meeting: 535 meetings have items in both train and
   validation, 529 in train and test. The summary evaluation on MeetingBank test reports this.
 
+### M3 on the Enron dev questions
+
+The seed-42 adapter answered the 65 dev items behind the tuned pipeline (calendar planner, BM25,
+graph, temporal resolver); generation ran once on the Academy GPU (bf16, greedy, 150 new tokens).
+The first run showed a leak in time: for as-of questions the prompt also held the current version,
+and on 9 answers the model cited a message dated after the question's date (5 of them on "nothing
+decided yet" items). The answerer now shows only sources dated within the window for as-of
+questions; a later change still reaches the user through the change flag and the timeline.
+
+| answerer | cites a later message | refuses unanswerable | false refusals | answerable citing gold | TA@1 |
+|---|---:|---:|---:|---:|---:|
+| extractive (first sentence of [1]) | 0 | 50.0% | 1.9% | 31 / 53 | 57.7 |
+| M3, first run | 9 | 41.7% | 17.0% | 25 / 53 | 38.5 |
+| M3, window-limited sources | 0 | 83.3% | 15.1% | 28 / 53 | 46.2 |
+
+Every answerable item M3 refused in the first run was one where the resolver's version was not the
+gold one, so the sources it saw did not hold the answer: the remaining false refusals are retrieval
+and resolver errors that M3 declines to paper over. Dev numbers, one seed; the test set was not used.
+
 ## Question sets
 
 Frozen at the *Evaluation sets* milestone. Written by the team before any model is trained, without
