@@ -22,6 +22,10 @@ graph:
 retrieval:
   dense: hashing             # no model download on the toy corpus (make dev, CI); real runs use default.yaml
 
+rerank:
+  m2_text: overlap           # word overlap, no model: the toy corpus only checks the plumbing
+  m2_time: overlap
+
 m3:
   generator: extractive      # no model on the toy corpus: first sentence of source [1], cited
 
