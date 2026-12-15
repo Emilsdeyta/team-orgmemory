@@ -1,6 +1,6 @@
 """M3 answerer, citation alignment, training data and L5 scoring (#18). No model is loaded."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -54,6 +54,21 @@ def test_select_sources_puts_resolver_versions_first_without_repeats():
     res = Resolution(as_of=old, current=new, changed=True)
     assert [c.doc_id for c in select_sources(res, ranked, 4)] == ["old", "new", "x", "y"]
     assert [c.doc_id for c in select_sources(Resolution(None, None, False), ranked, 2)] == ["x", "new"]
+
+
+def test_select_sources_hides_later_versions_from_as_of_questions():
+    def at(doc, day):
+        return Candidate(doc_id=doc, chunk_id=f"{doc}:0", date=T + timedelta(days=day), group_id="g")
+
+    old, new, later_x = at("old", -5), at("new", 5), at("x", 3)
+    ranked = [later_x, new, at("y", -1), old]
+    res = Resolution(as_of=old, current=new, changed=True)
+    as_of = QueryPlan(text="q", now=T, window=TimeWindow(T, T), intent="as_of", explicit_date=True)
+    assert [c.doc_id for c in select_sources(res, ranked, 4, as_of)] == ["old", "y"]
+    current = QueryPlan(text="q", now=T, window=TimeWindow(T, T), intent="current", explicit_date=False)
+    assert [c.doc_id for c in select_sources(res, ranked, 4, current)] == ["old", "new", "x", "y"]
+    nothing_yet = Resolution(as_of=None, current=new, changed=False)
+    assert select_sources(nothing_yet, [later_x, new], 4, as_of) == []  # answerer then says not found
 
 
 class FakeStore:
