@@ -20,10 +20,10 @@ enron:
 
 pipeline:                  # one implementation per stage, by registered name (src/orgmemory/registry.py)
   planner: calendar         # time window and intent on the corpus clock (#6)
-  retriever: token_overlap   # -> bm25s / dense / hybrid (#5, #14)
-  expander: none             # -> graph (#17)
+  retriever: bm25s           # dense / hybrid (#5, #14) once their dev numbers beat BM25
+  expander: graph            # supersedes chains from change_candidates (#17)
   reranker: none             # -> m2_text / m2_time (#15)
-  resolver: top1             # -> temporal (#16)
+  resolver: temporal         # as-of and current version on the chain (#16)
   answerer: extractive       # -> m3 (#18)
   candidates: 50
 
