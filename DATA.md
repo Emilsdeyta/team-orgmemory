@@ -428,6 +428,16 @@ clusters `data/interim/near_dup_clusters.parquet` (doc_id, cluster_id, size) and
   the threads and groups of those messages, their content neighbours (earlier ones, and later
   messages that list them as a neighbour) and every near copy of all of these are removed from all
   training labels. The number removed is recorded here.
+
+<!-- guard-stats:start -->
+- **Leakage guard run result:** `513` cited `doc_id`s expanded to `6,674` guarded messages; **`4,468`** of `87,153` training messages (`5.13%`, covering `3,762` train groups and `4,154` train threads) were removed from all training labels, leaving `82,685` clean training messages (leakage check: `passed`).
+
+| Frozen set | standard | changed | unanswerable | trap | total |
+|---|---:|---:|---:|---:|---:|
+| dev | 20 | 20 | 10 | 0 | 50 |
+| test | 110 | 100 | 40 | 0 | 250 |
+| traps | 0 | 0 | 0 | 40 | 40 |
+<!-- guard-stats:end -->
 - Metrics count a near copy of a gold message as a hit (the near-duplicate clusters), so retrieving
   the copy that sits in another mailbox is not scored as a miss.
 - The search index holds all selected messages. Training labels come only from train units; dev
