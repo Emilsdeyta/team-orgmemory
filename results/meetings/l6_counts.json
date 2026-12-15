@@ -1,0 +1,14 @@
+{
+  "train": {
+    "items": 5169,
+    "dropped_too_long": 2275,
+    "dropped_summary_not_in_transcript": 2255,
+    "examples": 639
+  },
+  "validation": {
+    "items": 861,
+    "dropped_summary_not_in_transcript": 395,
+    "dropped_too_long": 337,
+    "examples": 129
+  }
+}

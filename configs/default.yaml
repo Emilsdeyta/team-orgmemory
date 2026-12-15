@@ -86,6 +86,26 @@ answer:
   max_new_tokens: 150
   stream: true
 
+m3:                          # answerer (#18); training: python -m orgmemory.summarize.train_lora
+  generator: hf              # hf | extractive (no model, toy corpus)
+  base: Qwen/Qwen2.5-1.5B-Instruct
+  adapter: checkpoints/m3    # LoRA adapter of the chosen seed
+  tau_cite: 0.3              # sentence words its source must hold; L5 train: 87% of gold sentences pass
+  train:
+    l5: data/labels/l5_train.jsonl
+    l6: data/labels/l6_train.jsonl
+    l6_per_l5: 0.5           # at most 0.5 x |L5| summaries per epoch
+    eval: data/labels/l5_val.jsonl
+    max_len: 2048
+    lora: {r: 16, alpha: 32, dropout: 0.05}
+    lr: 2.0e-4
+    epochs: 2
+    batch: 2
+    grad_accum: 8            # 16 sequences per step; batch 2 keeps 2,048-token rows in 20 GB
+    warmup_steps: 10
+    logging_steps: 10
+    eval_steps: 50
+
 eval:
   bootstrap_resamples: 10000 # paired, over questions
   ci: 0.95
