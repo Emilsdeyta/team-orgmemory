@@ -26,6 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from orgmemory.retrieval.dense import checkpoint_fingerprint
 from orgmemory.utils.runs import file_sha256
 
 DEFAULT_OUT_DIR = Path("artifacts/current/models")
@@ -217,6 +218,7 @@ def _finish_export(
         raise RuntimeError(f"export did not write tokenizer sidecar {tokenizer_sidecar}")
     result = {
         **meta,
+        "source_sha256": checkpoint_fingerprint(str(checkpoint)),
         "format": "onnx_int8",
         "artifact": out_path.name,
         "sha256": file_sha256(out_path),

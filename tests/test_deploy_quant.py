@@ -219,6 +219,7 @@ def test_export_onnx_flow_with_mocked_writers(tmp_path: Path):
     assert (out_dir / "m1.onnx").read_bytes() == b"fp32-m1:int8"
     assert (out_dir / "m2.onnx").read_bytes() == b"fp32-m2:int8"
     m1_meta = json.loads((out_dir / "m1.json").read_text(encoding="utf-8"))
+    assert m1_meta["source_sha256"] == checkpoint_fingerprint(str(m1_ckpt))
     m2_meta = json.loads((out_dir / "m2.json").read_text(encoding="utf-8"))
     assert m1_meta["format"] == "onnx_int8" and m1_meta["query_prefix"] == "Q: "
     assert m2_meta["format"] == "onnx_int8" and m2_meta["max_tokens"] == 64
