@@ -20,8 +20,11 @@ import json
 import logging
 import os
 from functools import lru_cache
+from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Response
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from orgmemory import __version__
@@ -30,6 +33,8 @@ from orgmemory.app.summarize import make_router
 from orgmemory.pipeline import Pipeline, build_pipeline
 from orgmemory.schemas import Answer, Candidate, Principal
 from orgmemory.utils.config import for_seed, load_config
+
+WEB_DIR = Path(__file__).resolve().parent / "web"
 
 app = FastAPI(title="OrgMemory", version=__version__)
 audit_log = logging.getLogger("orgmemory.audit")
@@ -122,6 +127,29 @@ def health() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
 
 
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    return FileResponse(
+        WEB_DIR / "index.html", media_type="text/html", headers={"Cache-Control": "no-cache"}
+    )
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def web_manifest() -> FileResponse:
+    return FileResponse(
+        WEB_DIR / "manifest.webmanifest", media_type="application/manifest+json"
+    )
+
+
+@app.get("/sw.js", include_in_schema=False)
+def service_worker() -> FileResponse:
+    return FileResponse(
+        WEB_DIR / "sw.js",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
+    )
+
+
 @app.get("/ready")
 def ready(response: Response) -> dict:
     checks: dict[str, str] = {}
@@ -188,3 +216,5 @@ app.include_router(
         audit=lambda event: audit_log.info(json.dumps(event)),
     )
 )
+
+app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
