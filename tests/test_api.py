@@ -105,3 +105,14 @@ def test_org_yaml_personas_are_used_when_config_has_none(dev_cfg, monkeypatch):
         assert api.principal(pid).role == load_org_policy("configs/org.yaml").personas[pid].role
     finally:
         api.persona_specs.cache_clear()
+
+
+def test_config_fills_seed_paths(monkeypatch, tmp_path):
+    cfg_file = tmp_path / "c.yaml"
+    cfg_file.write_text("seed: 13\nm3:\n  adapter: checkpoints/m3/seed{seed}\n", encoding="utf-8")
+    monkeypatch.setenv("ORGMEMORY_CONFIG", str(cfg_file))
+    api.config.cache_clear()
+    try:
+        assert api.config()["m3"]["adapter"] == "checkpoints/m3/seed13"
+    finally:
+        api.config.cache_clear()

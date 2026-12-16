@@ -31,11 +31,13 @@ OrgMemory answers time-sensitive organisational questions from real corporate e-
 \input{sections/01_intro}
 \input{sections/02_data}
 
+% Role C (Emil): Related Work and Method
+\input{sections/03_method}
+
 % Role D (Gasham): System, Deployment & Access Control (draft prepared by Role A for #27)
 \input{sections/05_system}
 
 % Pending sections from other roles (do not edit here to avoid PR conflicts):
-% - Related Work & Method (Role C: Emil)
 % - Experimental Setup & Results (Role B: Orkhan)
 % - Conclusion (Role D: Gasham)
 
@@ -43,12 +45,36 @@ OrgMemory answers time-sensitive organisational questions from real corporate e-
 AI coding/writing assistance used during planning, tooling, and manuscript drafting is disclosed here per course policy. Part of the evaluation questions were drafted with an LLM and verified by annotators (Section~\ref{sec:data}).
 
 \bibliographystyle{IEEEtran}
-\begin{thebibliography}{7}
+\begin{thebibliography}{99}
 \bibitem{zhong2021qmsum}
 M.~Zhong, D.~Yin, T.~Yu, A.~Zaidi, M.~Mutuma, R.~Jha, A.~H.~Awadallah, A.~Celikyilmaz, Y.~Liu, X.~Qiu, and D.~Radev, ``{QMSum}: A new benchmark for query-based multi-domain meeting summarization,'' in \emph{Proc. NAACL-HLT}, 2021.
 
 \bibitem{hu2023meetingbank}
 Y.~Hu, T.~Ganter, H.~Deilamsalehy, F.~Dernoncourt, H.~Foroosh, and F.~Liu, ``{MeetingBank}: A benchmark dataset for meeting summarization,'' in \emph{Proc. ACL}, 2023.
+
+\bibitem{lewis2020rag}
+P.~Lewis, E.~Perez, A.~Piktus, F.~Petroni, V.~Karpukhin, N.~Goyal, H.~K{\"u}ttler, M.~Lewis, W.~Yih, T.~Rockt{\"a}schel, S.~Riedel, and D.~Kiela, ``Retrieval-augmented generation for knowledge-intensive {NLP} tasks,'' in \emph{Proc. NeurIPS}, 2020.
+
+\bibitem{gao2023alce}
+T.~Gao, H.~Yen, J.~Yu, and D.~Chen, ``Enabling large language models to generate text with citations,'' in \emph{Proc. EMNLP}, 2023.
+
+\bibitem{chen2021timeqa}
+W.~Chen, X.~Wang, and W.~Y.~Wang, ``A dataset for answering time-sensitive questions,'' in \emph{Proc. NeurIPS Datasets and Benchmarks Track}, 2021.
+
+\bibitem{zhang2021situatedqa}
+M.~J.~Q.~Zhang and E.~Choi, ``{SituatedQA}: Incorporating extra-linguistic contexts into {QA},'' in \emph{Proc. EMNLP}, 2021.
+
+\bibitem{dhingra2022timeaware}
+B.~Dhingra, J.~R.~Cole, J.~M.~Eisenschlos, D.~Gillick, J.~Eisenstein, and W.~W.~Cohen, ``Time-aware language models as temporal knowledge bases,'' \emph{Trans. Assoc. Comput. Linguist.}, vol.~10, pp.~257--273, 2022.
+
+\bibitem{kasai2023realtimeqa}
+J.~Kasai, K.~Sakaguchi, Y.~Takahashi, R.~Le~Bras, A.~Asai, X.~Yu, D.~Radev, N.~A.~Smith, Y.~Choi, and K.~Inui, ``{RealTime QA}: What's the answer right now?'' in \emph{Proc. NeurIPS Datasets and Benchmarks Track}, 2023.
+
+\bibitem{vu2023freshllms}
+T.~Vu, M.~Iyyer, X.~Wang, N.~Constant, J.~Wei, J.~Wei, C.~Tar, Y.-H.~Sung, D.~Zhou, Q.~Le, and T.~Luong, ``{FreshLLMs}: Refreshing large language models with search engine augmentation,'' arXiv:2310.03214, 2023.
+
+\bibitem{klimt2004enron}
+B.~Klimt and Y.~Yang, ``The {Enron} corpus: A new dataset for email classification research,'' in \emph{Proc. ECML}, 2004.
 
 \bibitem{robertson2009bm25}
 S.~Robertson and H.~Zaragoza, ``The probabilistic relevance framework: {BM25} and beyond,'' \emph{Foundations and Trends in Information Retrieval}, vol.~3, no.~4, pp.~333--389, 2009.
@@ -63,7 +89,10 @@ Microsoft, ``{ONNX Runtime},'' GitHub repository, 2019. [Online]. Available: \ur
 G.~Gerganov, ``{llama.cpp}: {LLM} inference in {C/C++},'' GitHub repository, 2023. [Online]. Available: \url{https://github.com/ggml-org/llama.cpp}
 
 \bibitem{qwen25}
-Qwen Team, ``{Qwen2.5} technical report,'' \emph{arXiv preprint arXiv:2412.15115}, 2024.
+{Qwen Team}, ``{Qwen2.5} technical report,'' arXiv:2412.15115, 2024.
+
+\bibitem{hu2022lora}
+E.~J.~Hu, Y.~Shen, P.~Wallis, Z.~Allen-Zhu, Y.~Li, S.~Wang, L.~Wang, and W.~Chen, ``{LoRA}: Low-rank adaptation of large language models,'' in \emph{Proc. ICLR}, 2022.
 \end{thebibliography}
 
 \end{document}
