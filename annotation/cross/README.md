@@ -7,7 +7,13 @@ because the CI validator reads every JSONL there and blind rows have no qtype. A
 | Package | Items from | Labelled by | Labels file |
 |---|---|---|---|
 | `emil_blind_15.jsonl` / `.md` | `annotation/drafts/emil.jsonl` (7 standard, 5 changed, 3 unanswerable) | Eldar | `eldar_labels_15.jsonl` |
-| `eldar_blind_15.jsonl` / `.md` | `annotation/drafts/eldar.jsonl` | Orxan | `orxan_labels_15.jsonl` (not labelled yet) |
+| `eldar_blind_15.jsonl` / `.md` | `annotation/drafts/eldar.jsonl` | **a language model, not a person** | `model_labels_15.jsonl` |
+
+**`model_labels_15.jsonl` holds model labels, not human labels.** A language model set them from the blind
+package, `docs/ANNOTATION.md` and the corpus, without access to the author's draft file. Every row says so
+(`author: "model"` and the start of `notes`). Agreement with them is model-human agreement: report it on its
+own, never as the human κ and never pooled with Eldar's labels (docs/ANNOTATION.md §2 rule 3 and §6 ask for
+people). The human label of this package by Orxan does not exist.
 
 How to label: search the corpus from scratch for each item. Do not open the author's draft
 file for these qids. Write one EvalItem per line (format in docs/ANNOTATION.md) with your
