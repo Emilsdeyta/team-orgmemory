@@ -139,7 +139,7 @@ answer:
 m3:                          # answerer (#18); training: python -m orgmemory.summarize.train_lora
   generator: hf              # hf | extractive (no model, toy corpus)
   base: Qwen/Qwen2.5-1.5B-Instruct
-  adapter: checkpoints/m3    # LoRA adapter of the chosen seed
+  adapter: checkpoints/m3/seed{seed}   # one adapter per seed (13, 42, 2026); the ablation fills {seed}, the API uses `seed`
   tau_cite: 0.3              # sentence words its source must hold; L5 train: 87% of gold sentences pass
   train:
     l5: data/labels/l5_train.jsonl
