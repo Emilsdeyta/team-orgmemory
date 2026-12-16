@@ -628,6 +628,19 @@ Every answerable item M3 refused in the first run was one where the resolver's v
 gold one, so the sources it saw did not hold the answer: the remaining false refusals are retrieval
 and resolver errors that M3 declines to paper over. Dev numbers, one seed; the test set was not used.
 
+**All three seeds** (same 65 dev items, window-limited sources, prompts identical across seeds):
+
+| seed | cites a later message | refuses unanswerable | false refusals | refusal accuracy | answerable citing gold | TA@1 |
+|---|---:|---:|---:|---:|---:|---:|
+| 42 | 0 | 83.3% | 15.1% | 84.6% | 52.8% | 46.2 |
+| 13 | 0 | 91.7% | 43.4% | 63.1% | 35.8% | 38.5 |
+| 2026 | 0 | 83.3% | 13.2% | 86.2% | 50.9% | 50.0 |
+| mean ± sd | 0 | 86.1 ± 4.8% | 23.9 ± 16.9% | 78.0 ± 12.9% | 46.5 ± 9.3% | 44.9 ± 5.9 |
+
+Seed 13 refuses far more often; it was also the most cautious seed on L5 val (false refusals 0.109
+against 0.042 and 0.031), so the spread comes from training, not from these 65 items. No seed cites a
+message dated after an as-of question's window. The deployed GGUF is seed 42.
+
 **Abstain gate.** `answer.abstain_min_score` answers "not found" without calling M3 when the best
 retrieval score is below it. On the same 65 dev items the BM25 top-1 score does not separate the
 unanswerable items (7.9–24.3) from the answerable ones (8.6–36.0), so every threshold only adds
