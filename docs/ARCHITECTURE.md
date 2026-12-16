@@ -295,8 +295,8 @@ message.
 
 | | Backbone (licence) | Data | Training | Notes |
 |---|---|---|---|---|
-| **M1** retriever | BAAI/bge-base-en-v1.5, 110M (MIT) | L1, L2, L3 | CachedMultipleNegativesRankingLoss (effective batch 512, mini-batch 64); no-duplicates batch sampler; proportional multi-dataset sampling; BM25 hard negatives from other groups; 1–2 epochs; bf16; query 64 / document 256 tokens | Never same-group negatives (principle 3). Near-duplicates in a batch are false negatives: dedup by doc_id plus the no-duplicates sampler. |
-| **M2** reranker | BAAI/bge-reranker-base, 278M (MIT); fallback MiniLM-L-12 | L1, L3; + L4 for m2_time | binary cross-entropy, 1 positive : 7 negatives, 256 tokens; negatives mined with the zero-shot hybrid B2, so M2 does not wait for M1 | Two variants on identical data: **m2_text** (no time) and **m2_time** (time tokens). |
+| **M1** retriever | BAAI/bge-base-en-v1.5, 110M (MIT) | L1, L2, L3 | CachedMultipleNegativesRankingLoss (effective batch 128, chosen on dev; mini-batch 64); no-duplicates batch sampler; proportional multi-dataset sampling; BM25 hard negatives from other groups; 1 epoch; bf16; weights averaged 0.5/0.5 with the zero-shot model; query 64 / document 256 tokens | Never same-group negatives (principle 3). Near-duplicates in a batch are false negatives: dedup by doc_id plus the no-duplicates sampler. |
+| **M2** reranker | BAAI/bge-reranker-base, 278M (MIT); fallback MiniLM-L-12 | L1, L3; + L4 for m2_time | binary cross-entropy, 1 positive : 7 negatives, 256 tokens; negatives mined with the zero-shot hybrid B2, so M2 does not wait for M1; weights averaged 0.5/0.5 with the zero-shot model | Two variants on identical data: **m2_text** (no time) and **m2_time** (time tokens). |
 | **M3** answerer | Qwen2.5-1.5B-Instruct (Apache-2.0) | L5, L6 | LoRA r = 16, α = 32, all linear projections; bf16; 2,048 tokens; loss on answer tokens only; 15% `NOT_FOUND` | Merge → GGUF Q4_K_M → llama.cpp. 7B zero-shot (Apache-2.0) as reference. No 3B run: budget, and Qwen2.5-3B is under the non-commercial Qwen Research licence. |
 | M4 commitments | M3 + prompt | 200 hand-labelled sentences (evaluation only) | none | Tier 2 |
 
