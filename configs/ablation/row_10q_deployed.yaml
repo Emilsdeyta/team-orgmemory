@@ -17,6 +17,7 @@ retrieval:
 
 rerank:
   model: artifacts/current/models/m2.onnx
+  max_candidates: 10   # CPU: M2 int8 takes 1.8 s at 10 and 5.3 s at 30 (p95); dev MRR 91.67 vs 89.17
 
 answer:
   model: artifacts/current/models/m3.gguf
