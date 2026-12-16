@@ -201,6 +201,8 @@ def quantize_int8(
                 model_input=str(model_input),
                 model_output=str(model_output),
                 weight_type=QuantType.QInt8,
+                # 7-bit weights: 8-bit ones overflow on x86 CPUs without VNNI and change the ranking.
+                reduce_range=True,
             )
 
         quantizer = run_quantizer
