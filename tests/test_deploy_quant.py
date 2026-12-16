@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import types
 import urllib.error
 from datetime import datetime, timezone
 from pathlib import Path
@@ -219,6 +220,7 @@ def test_export_onnx_flow_with_mocked_writers(tmp_path: Path):
     assert (out_dir / "m1.onnx").read_bytes() == b"fp32-m1:int8"
     assert (out_dir / "m2.onnx").read_bytes() == b"fp32-m2:int8"
     m1_meta = json.loads((out_dir / "m1.json").read_text(encoding="utf-8"))
+    assert m1_meta["source_sha256"] == checkpoint_fingerprint(str(m1_ckpt))
     m2_meta = json.loads((out_dir / "m2.json").read_text(encoding="utf-8"))
     assert m1_meta["format"] == "onnx_int8" and m1_meta["query_prefix"] == "Q: "
     assert m2_meta["format"] == "onnx_int8" and m2_meta["max_tokens"] == 64
@@ -250,6 +252,22 @@ def test_export_onnx_quantizer_without_output_fails(tmp_path: Path):
     src.write_bytes(b"float")
     with pytest.raises(RuntimeError, match="produced no file"):
         export_onnx.quantize_int8(src, tmp_path / "int8.onnx", quantizer=lambda _s, _d: None)
+
+
+def test_int8_export_keeps_weights_in_the_reduced_range(tmp_path: Path, monkeypatch):
+    seen = {}
+
+    def quantize_dynamic(*, model_output, **options):
+        seen.update(options)
+        Path(model_output).write_bytes(b"int8")
+
+    fake = types.SimpleNamespace(
+        QuantType=types.SimpleNamespace(QInt8="QInt8"), quantize_dynamic=quantize_dynamic
+    )
+    monkeypatch.setitem(sys.modules, "onnxruntime", types.SimpleNamespace(quantization=fake))
+    monkeypatch.setitem(sys.modules, "onnxruntime.quantization", fake)
+    export_onnx.quantize_int8(tmp_path / "float.onnx", tmp_path / "int8.onnx")
+    assert seen["reduce_range"] is True and seen["weight_type"] == "QInt8"
 
 
 def test_quantize_resolves_llama_cpp_tools_and_builds_commands(tmp_path: Path):
