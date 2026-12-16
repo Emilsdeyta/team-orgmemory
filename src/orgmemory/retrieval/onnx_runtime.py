@@ -14,6 +14,7 @@ or tokenizers until an `.onnx` model is actually selected.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -65,12 +66,23 @@ def load_tokenizer(model_path: str | Path, max_length: int) -> Any:
     return tokenizer
 
 
+def allowed_cpus() -> int:
+    """CPUs this process may use: fewer than the machine has inside a Slurm job or a pinned container."""
+    if hasattr(os, "sched_getaffinity"):
+        return len(os.sched_getaffinity(0))
+    return os.cpu_count() or 1
+
+
 def load_session(model_path: str | Path) -> Any:
     try:
         import onnxruntime as ort
     except ImportError as exc:  # pragma: no cover - depends on the environment
         raise ImportError("ONNX models need onnxruntime (pip install -r requirements.txt)") from exc
-    return ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+    options = ort.SessionOptions()
+    if allowed_cpus() < (os.cpu_count() or 1):
+        # the default is a thread per core of the machine; on 4 allowed CPUs they only wait for each other
+        options.intra_op_num_threads = allowed_cpus()
+    return ort.InferenceSession(str(model_path), options, providers=["CPUExecutionProvider"])
 
 
 def input_names(session: Any) -> set[str]:
