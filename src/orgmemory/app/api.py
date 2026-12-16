@@ -29,7 +29,7 @@ from orgmemory.access import PersonaSpec, load_org_policy
 from orgmemory.app.summarize import make_router
 from orgmemory.pipeline import Pipeline, build_pipeline
 from orgmemory.schemas import Answer, Candidate, Principal
-from orgmemory.utils.config import load_config
+from orgmemory.utils.config import for_seed, load_config
 
 app = FastAPI(title="OrgMemory", version=__version__)
 audit_log = logging.getLogger("orgmemory.audit")
@@ -41,7 +41,9 @@ class AskIn(BaseModel):
 
 @lru_cache(maxsize=1)
 def config() -> dict:
-    return load_config(os.environ.get("ORGMEMORY_CONFIG", "configs/dev.yaml"))
+    """The config with "{seed}" paths filled with its own `seed`: the API serves one trained seed."""
+    cfg = load_config(os.environ.get("ORGMEMORY_CONFIG", "configs/dev.yaml"))
+    return for_seed(cfg, int(cfg.get("seed", 42)))
 
 
 @lru_cache(maxsize=1)
