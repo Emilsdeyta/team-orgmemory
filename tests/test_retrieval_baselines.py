@@ -186,3 +186,25 @@ def test_dense_index_is_cached_with_manifest_and_rebuilt_when_the_corpus_changes
     smaller, _, _, _ = _random_store(n_docs=4, chunks_per_doc=2, dim=8)
     DenseRetriever(smaller, encoder, cache_dir=tmp_path)
     assert encoder.corpus_calls == 2, "a different corpus must be re-encoded"
+
+
+def test_int8_export_reads_the_index_of_the_checkpoint_it_came_from(tmp_path):
+    from orgmemory.retrieval.dense import DenseRetriever
+
+    def encoder(name, weights, source=None):
+        e = FixedEncoder(vecs, query)
+        e.name, e.weights_sha256, e.source_sha256 = name, weights, source
+        return e
+
+    store, _, vecs, query = _random_store(n_docs=5, chunks_per_doc=2, dim=8)
+    DenseRetriever(store, encoder("m1", "full"), cache_dir=tmp_path)
+    int8 = encoder("m1.onnx", "int8", source="full")
+    DenseRetriever(store, int8, cache_dir=tmp_path)
+    assert int8.corpus_calls == 0
+    other = encoder("other.onnx", "int8b", source="another checkpoint")
+    DenseRetriever(store, other, cache_dir=tmp_path)
+    assert other.corpus_calls == 1, "the index of a different model must never be used"
+
+    smaller, _, _, _ = _random_store(n_docs=4, chunks_per_doc=2, dim=8)
+    DenseRetriever(smaller, int8, cache_dir=tmp_path)
+    assert int8.corpus_calls == 1, "a different corpus must be re-encoded"
