@@ -87,9 +87,9 @@ m1:                          # retriever (#14); training: python -m orgmemory.re
     l3: data/labels/l3_train.jsonl
     l1_val: data/labels/l1_val.jsonl
     clusters: data/interim/near_dup_clusters.parquet
-    batch: 512               # in-batch negatives; batch and epochs are chosen on dev (retrieval.sbatch sweep)
+    batch: 128               # in-batch negatives; batch and epochs chosen on dev (results/retrieval_dev)
     mini_batch: 64           # encoded at once; changes memory, not the result
-    epochs: 2
+    epochs: 1
     lr: 2.0e-5
     weight_decay: 0.01
     warmup_steps: 5
