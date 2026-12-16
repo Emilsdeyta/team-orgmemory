@@ -12,6 +12,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY pyproject.toml .
+COPY configs ./configs
 COPY src ./src
 RUN pip install --no-deps .
 
