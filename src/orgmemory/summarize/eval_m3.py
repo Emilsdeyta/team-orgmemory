@@ -2,6 +2,7 @@
 
     python -m orgmemory.summarize.eval_m3 --adapter runs/m3_seed42/adapter --out runs/m3_seed42/l5_val
     python -m orgmemory.summarize.eval_m3 --out runs/zs_1p5b/l5_val                     # 1.5B zero-shot
+    python -m orgmemory.summarize.eval_m3 --server http://127.0.0.1:8080 --out runs/m3_q4/l5_val  # GGUF
     python -m orgmemory.summarize.eval_m3 --base Qwen/Qwen2.5-7B-Instruct --load-in-4bit \\
         --out runs/zs_7b/l5_val
 
@@ -98,6 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--base", default=None, help="default: m3.base")
     ap.add_argument("--adapter", default=None, help="LoRA adapter; none = zero-shot")
     ap.add_argument("--load-in-4bit", action="store_true")
+    ap.add_argument("--server", default=None, help="llama-server URL: score the GGUF it serves instead (#22)")
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--out", required=True, help="writes <out>/predictions.jsonl and <out>/metrics.json")
@@ -108,7 +110,12 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_config(args.config)
     m3 = cfg["m3"]
     rows = subsample(read_jsonl(args.data or m3["train"]["eval"]), args.limit)
-    gen = HFGenerator(args.base or m3["base"], args.adapter, load_in_4bit=args.load_in_4bit)
+    if args.server:
+        from orgmemory.llm import LlamaServerClient
+
+        gen = LlamaServerClient(args.server, timeout=300.0)
+    else:
+        gen = HFGenerator(args.base or m3["base"], args.adapter, load_in_4bit=args.load_in_4bit)
     max_new = cfg["answer"]["max_new_tokens"]
     outputs: list[str] = []
     for i in range(0, len(rows), args.batch):
@@ -124,6 +131,7 @@ def main(argv: list[str] | None = None) -> int:
         "base": args.base or m3["base"],
         "adapter": args.adapter,
         "load_in_4bit": args.load_in_4bit,
+        "server": args.server,
     }
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(metrics, indent=1))

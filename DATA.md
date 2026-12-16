@@ -641,6 +641,20 @@ Seed 13 refuses far more often; it was also the most cautious seed on L5 val (fa
 against 0.042 and 0.031), so the spread comes from training, not from these 65 items. No seed cites a
 message dated after an as-of question's window. The deployed GGUF is seed 42.
 
+**Quantised M3 (#22).** The seed-42 adapter merged into the base model, converted to GGUF and
+quantised to Q4_K_M with llama.cpp (build b13335): 2,950 MB in f16, 940 MB quantised (sha256
+`4fb8fc16…d019f0`). Served by `llama-server` on a laptop CPU and scored on the same 226 L5 val examples
+(`eval_m3 --server`), against the bf16 adapter on the GPU:
+
+| seed 42, L5 val | false refusals | refusal precision / recall | citation precision | supported | ROUGE-L |
+|---|---:|---:|---:|---:|---:|
+| bf16 (GPU) | 0.042 | 0.790 / 0.882 | 0.871 | 0.775 | 0.225 |
+| GGUF Q4_K_M (CPU) | 0.010 | 0.931 / 0.794 | 0.805 | 0.945 | 0.234 |
+
+Quantisation keeps the quality but shifts the behaviour: the Q4 model refuses less (3 fewer of the 34
+`NOT_FOUND` examples refused), and its citations are less often the gold chunk (−6.6 points), while
+more of its sentences pass citation alignment. One seed, one run each.
+
 **Abstain gate.** `answer.abstain_min_score` answers "not found" without calling M3 when the best
 retrieval score is below it. On the same 65 dev items the BM25 top-1 score does not separate the
 unanswerable items (7.9–24.3) from the answerable ones (8.6–36.0), so every threshold only adds
