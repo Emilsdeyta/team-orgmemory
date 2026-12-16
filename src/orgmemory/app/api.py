@@ -11,6 +11,7 @@ everything after the Principal stays the same.
     GET  /personas  persona switcher entries (#35)
     POST /ask       answer with citations, the plan and the version timeline (#7)
     POST /timeline  sources and versions only, no answerer: fast first paint (#34)
+    POST /summarize summary, decisions and tasks of an uploaded text (#25, app/summarize.py)
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from pydantic import BaseModel, Field
 
 from orgmemory import __version__
 from orgmemory.access import PersonaSpec, load_org_policy
+from orgmemory.app.summarize import make_router
 from orgmemory.pipeline import Pipeline, build_pipeline
 from orgmemory.schemas import Answer, Candidate, Principal
 from orgmemory.utils.config import load_config
@@ -173,3 +175,14 @@ def timeline(body: AskIn, x_persona: str | None = Header(default=None)) -> dict:
         "timeline": _timeline(pipe, answer),
         "timings_ms": answer.timings_ms,
     }
+
+
+# The lambdas look the functions up at request time, so tests can replace them.
+app.include_router(
+    make_router(
+        principal=lambda persona: principal(persona),
+        pipeline=lambda: pipeline(),
+        config=lambda: config(),
+        audit=lambda event: audit_log.info(json.dumps(event)),
+    )
+)
