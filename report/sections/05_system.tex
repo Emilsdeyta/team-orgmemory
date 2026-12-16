@@ -15,7 +15,7 @@ OrgMemory answers every query through a single configurable \texttt{Pipeline} sh
 \subsection{CPU API}
 \label{sec:system-api}
 
-The FastAPI service exposes health, readiness, persona-list, question, and timeline routes (\texttt{GET /health}, \texttt{GET /ready}, \texttt{GET /personas}, \texttt{POST /ask}, \texttt{POST /timeline}) under a single configuration loaded from \texttt{ORGMEMORY\_CONFIG}; an unknown \texttt{X-Persona} is rejected with HTTP 401.
+The FastAPI service exposes health, readiness, persona-list, question, timeline, and summarisation routes (\texttt{GET /health}, \texttt{GET /ready}, \texttt{GET /personas}, \texttt{POST /ask}, \texttt{POST /timeline}, \texttt{POST /summarize}) under a single configuration loaded from \texttt{ORGMEMORY\_CONFIG}; \texttt{/summarize} maps missing summary-model errors to HTTP 503, and an unknown \texttt{X-Persona} is rejected with HTTP 401.
 
 \texttt{/ask} runs the full \texttt{Pipeline} and returns an evidence-first response with the query plan, answer sentences and cited sources, resolved \texttt{as\_of}/\texttt{current} versions and \texttt{changed} flag, chronological version timeline, and per-stage timings; resolution completes before the answerer runs. \texttt{/timeline} executes the same front-end through \texttt{Pipeline.resolve} without the answerer. \texttt{/ready} returns HTTP 503 unless the pipeline loads and personas are non-empty, otherwise reporting the message count and stage names; \texttt{/personas} returns switcher metadata (identifier, alias, role, departments, scope, restricted flag).
 
