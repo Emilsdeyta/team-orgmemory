@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import types
 import urllib.error
 from datetime import datetime, timezone
 from pathlib import Path
@@ -251,6 +252,22 @@ def test_export_onnx_quantizer_without_output_fails(tmp_path: Path):
     src.write_bytes(b"float")
     with pytest.raises(RuntimeError, match="produced no file"):
         export_onnx.quantize_int8(src, tmp_path / "int8.onnx", quantizer=lambda _s, _d: None)
+
+
+def test_int8_export_keeps_weights_in_the_reduced_range(tmp_path: Path, monkeypatch):
+    seen = {}
+
+    def quantize_dynamic(*, model_output, **options):
+        seen.update(options)
+        Path(model_output).write_bytes(b"int8")
+
+    fake = types.SimpleNamespace(
+        QuantType=types.SimpleNamespace(QInt8="QInt8"), quantize_dynamic=quantize_dynamic
+    )
+    monkeypatch.setitem(sys.modules, "onnxruntime", types.SimpleNamespace(quantization=fake))
+    monkeypatch.setitem(sys.modules, "onnxruntime.quantization", fake)
+    export_onnx.quantize_int8(tmp_path / "float.onnx", tmp_path / "int8.onnx")
+    assert seen["reduce_range"] is True and seen["weight_type"] == "QInt8"
 
 
 def test_quantize_resolves_llama_cpp_tools_and_builds_commands(tmp_path: Path):
