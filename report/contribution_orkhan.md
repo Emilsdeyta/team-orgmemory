@@ -24,7 +24,7 @@
 - **#10, cross-labels:** the 15 items from Eldar's set were labelled by a language model, not by a person, and are marked so. They are not a human κ pair (PR #80).
 - **#27, paper:** Experimental Setup (PR #94, in review); Results follow after #19.
 - **#28, slides:** Models & Results (PR #95, in review).
-- **Reviews:** 12 PRs approved (#41–#47, #54, #62, #63, #66, #67); changes requested on #78.
+- **Reviews:** 13 PRs approved (#41–#47, #54, #62, #63, #66, #67, #93); changes requested on #78.
 
 ## 3. To fill in by Orkhan
 
