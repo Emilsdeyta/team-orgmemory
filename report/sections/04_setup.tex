@@ -48,7 +48,7 @@ The two variants receive the same questions, passages and order. They differ onl
 \begin{quote}\small\texttt{[ref: 25 Jun 2002] [doc: 15 Jun 2000, before ref, >1 year]}\end{quote}
 \noindent and \texttt{m2\_text} does not. Any difference between rows 9 and 10 therefore comes from the time words.
 
-The reference window used in training needs care. With the labelled window of $L_4$ (seven days from the question), the reply is nearly always the only message inside it, and the time words alone pick the right passage for about 97\% of validation questions; the model would learn the tag instead of the text. We therefore draw windows like those seen in use: 80\% of the $L_1$ questions carry no date and refer to the end of the corpus, the others to a day or month ending up to a year after the reply. With these windows the time words alone pick the right passage for 17\% of $L_1$ and 30\% of $L_4$ validation questions, where a random choice gives 12.5\%.
+The reference window used in training needs care. With the labelled window of $L_4$ (seven days from the question), the reply is nearly always the only message inside it, and the time words alone pick the right passage for 98\% of the $L_4$ validation questions; the model would learn the tag instead of the text. We therefore draw windows like those seen in use: 80\% of the $L_1$ questions carry no date and refer to the end of the corpus, the others to a day or month ending up to a year after the reply. With these windows the time words alone pick the right passage for 24\% of $L_1$ and 41\% of $L_4$ validation questions, where a random choice gives 12.5\%. They still carry information, as they should, but no longer give the answer away. (For this check the $L_1$ negatives were BM25 hits.)
 
 \subsection{Weight Averaging}
 \label{sec:setup-averaging}
@@ -85,7 +85,7 @@ Hybrid, $M_1$ averaged & 80.0 & 87.8 \\
 
 \subsection{Statistics and Hypotheses}
 
-Trained systems are reported as mean and standard deviation over three seeds. Two systems are compared on the same questions with a paired bootstrap (10,000 resamples, 95\% confidence interval) over per-question scores averaged across seeds; for TA@1 and Stale@1 we add an exact McNemar test. The verdict rules in Table~\ref{tab:hypotheses} were fixed before any model was trained.
+Trained systems are reported as mean and standard deviation over three seeds. Two systems are compared on the same questions with a paired bootstrap (10,000 resamples, 95\% confidence interval) over per-question scores averaged across seeds; for TA@1 and Stale@1 we add an exact McNemar test, where a question counts as a hit (TA@1) or an error (Stale@1) if it is one in any of the three seeds. The verdict rules in Table~\ref{tab:hypotheses} were fixed before any model was trained.
 
 \begin{table}[t]
 \centering
