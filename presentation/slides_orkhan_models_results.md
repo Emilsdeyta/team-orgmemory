@@ -22,9 +22,9 @@ Dev numbers come from `results/retrieval_dev/README.md`. `[TBD #19]` is filled o
 
 - **`m2_text` and `m2_time` see the same questions, passages and order.** Only the time words differ.
 - **Time as words, not numbers:** `[ref: 25 Jun 2002] [doc: 15 Jun 2000, before ref, >1 year]`.
-- **A shortcut we removed:** with the first training windows, the time words alone picked the right message in about 97% of validation questions. With realistic windows: 17% (L1) and 30% (L4); chance is 12.5%.
+- **A shortcut we removed:** with the first training windows, the time words alone picked the right message in 98% of the L4 validation questions. With realistic windows: 24% (L1) and 41% (L4); chance is 12.5%.
 
-**Figure:** the same candidate message twice, with and without the tag, going into two identical M2 boxes; below it a bar chart 97 → 17 / 30 with a line at 12.5.
+**Figure:** the same candidate message twice, with and without the tag, going into two identical M2 boxes; below it a bar chart 98 → 24 / 41 with a line at 12.5.
 
 **Say:** without this control we could not claim that time helps. The shortcut would have taught the model the tag and not the text.
 
