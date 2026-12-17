@@ -1,0 +1,110 @@
+\section{Experimental Setup}
+\label{sec:setup}
+
+All systems search the same 237,712 chunks of the 111,539 Enron messages, use the same planner and differ only in their configuration file. This section fixes what is compared, how the retrieval models are trained, what was chosen on the dev questions, and how the test set is scored. No number in this section comes from the test questions.
+
+\subsection{Compared Systems}
+\label{sec:setup-systems}
+
+Table~\ref{tab:systems} lists the ablation rows. The baselines need no training: \textbf{B0} is BM25~\cite{robertson2009bm25} over chunks ($k_1=1.5$, $b=0.75$), \textbf{B1} is zero-shot bge-base-en-v1.5~\cite{xiao2023cpack} with exact inner-product search, and \textbf{B2}, the ``plain RAG'' of our research question, fuses the two with reciprocal rank fusion~\cite{cormack2009rrf} ($k=60$, top 100 of each). \textbf{B3} adds our temporal resolver to B2: a heuristic a careful engineer could ship without training anything. The full system has to beat B3, not only B2.
+
+A message is scored by its best chunk. The retriever returns 50 messages, the graph may add at most 30 related ones, and the reranker scores 30 candidates, of which up to 10 places are kept for messages added by the graph. Row 10q is the version we deploy: $M_1$ and $M_2$ in int8 and the answerer in 4 bits. On the CPU its reranker scores only 10 candidates, because 30 take more than five seconds; this number was chosen on dev. All rows use the same answerer, which in row 10q is quantised.
+
+\begin{table}[t]
+\centering
+\caption{Ablation rows. $M_1$ and $M_2$ are our trained retriever and reranker; ZS is the zero-shot encoder; ``text'' and ``time'' are the two $M_2$ variants. Rows 1--11 run with seeds 13, 42 and 2026; row 10q is the exported seed-42 system.}
+\label{tab:systems}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\hline
+Row & Retrieval & Graph & Rerank & Resolver \\
+\hline
+1 (B0) & BM25 & -- & -- & -- \\
+2 (B1) & dense, ZS & -- & -- & -- \\
+3 (B2) & hybrid, ZS & -- & -- & -- \\
+4 (B3) & hybrid, ZS & -- & -- & yes \\
+5 & dense, $M_1$ & -- & -- & -- \\
+6 & hybrid, $M_1$ & -- & -- & -- \\
+7 & hybrid, $M_1$ & -- & text & yes \\
+8 & hybrid, $M_1$ & -- & time & yes \\
+9 & hybrid, $M_1$ & yes & text & yes \\
+\textbf{10 (full)} & hybrid, $M_1$ & yes & time & yes \\
+11 & hybrid, $M_1$ & yes & time & -- \\
+10q & row 10, int8/Q4 & yes & time & yes \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Retriever $M_1$}
+
+$M_1$ starts from bge-base-en-v1.5 and is trained with the cached multiple-negatives ranking loss~\cite{gao2021gradcache} on $L_1$, $L_2$ and $L_3$. After removing repeated pairs these are 3,830, 3,814 and 5,975 rows; the three sets are sampled in proportion to their size, and a batch never holds the same text twice. Every $L_1$ and $L_3$ row has one hard negative. For $L_1$ it is a BM25 hit from \emph{another} group: messages of the same group are often other versions of the same decision, which stage one must find and only later stages should order. Passages are read in the format of the index (header and text, at most 256 tokens). For $L_2$, whose query is the subject line, the subject is removed from the header. We use a batch of 128 (encoded 64 at a time), one epoch, learning rate $2\cdot10^{-5}$ and temperature 0.05.
+
+\subsection{Reranker $M_2$ and the Time Control}
+\label{sec:setup-m2}
+
+$M_2$ is a cross-encoder, bge-reranker-base, trained with binary cross-entropy on $L_1$, $L_3$ and $L_4$: one relevant passage and up to seven negatives per question, with the positive class weighted by seven, batch 64, one epoch, learning rate $2\cdot10^{-5}$. $L_1$ negatives are sampled from the results of the zero-shot hybrid B2, so $M_2$ does not depend on $M_1$. $L_4$ adds messages of the same group that only their date tells apart.
+
+The two variants receive the same questions, passages and order. They differ only in that \texttt{m2\_time} reads the date relation as words in front of the passage, for example
+\begin{quote}\small\texttt{[ref: 25 Jun 2002] [doc: 15 Jun 2000, before ref, >1 year]}\end{quote}
+\noindent and \texttt{m2\_text} does not. Any difference between rows 9 and 10 therefore comes from the time words.
+
+The reference window used in training needs care. With the labelled window of $L_4$ (seven days from the question), the reply is nearly always the only message inside it, and the time words alone pick the right passage for 98\% of the $L_4$ validation questions; the model would learn the tag instead of the text. We therefore draw windows like those seen in use: 80\% of the $L_1$ questions carry no date and refer to the end of the corpus, the others to a day or month ending up to a year after the reply. With these windows the time words alone pick the right passage for 24\% of $L_1$ and 41\% of $L_4$ validation questions, where a random choice gives 12.5\%. They still carry information, as they should, but no longer give the answer away. (For this check the $L_1$ negatives were BM25 hits.)
+
+\subsection{Weight Averaging}
+\label{sec:setup-averaging}
+
+Training on these weak labels alone made both models \emph{worse} on the dev questions (Table~\ref{tab:dev-selection}). Many $L_1$ queries are fragments of e-mails and not questions somebody would ask a search system. We therefore use the mean of the weights before and after training~\cite{wortsman2022wiseft}, with a fixed share of 0.5 for every model and seed. The share was not tuned. Averaging itself was adopted after seeing the dev results, so the averaged rows of Table~\ref{tab:dev-selection} are slightly optimistic; the test set decides.
+
+\begin{table}[t]
+\centering
+\caption{Model selection on the 40 answerable dev questions (mean of three seeds for trained models; one question is 2.5 points). The reranker rows reorder the first 30 hits of the zero-shot hybrid.}
+\label{tab:dev-selection}
+\begin{tabular}{lrr}
+\hline
+Model & R@1 & MRR@10 \\
+\hline
+Dense, zero-shot & 72.5 & 82.4 \\
+Dense, $M_1$ as trained & 65.8 & 74.9 \\
+Dense, $M_1$ averaged & 77.5 & 83.9 \\
+\hline
+Hybrid, zero-shot & 80.0 & 88.8 \\
+Hybrid, $M_1$ averaged & 80.0 & 87.8 \\
+\hline
++ zero-shot reranker & 82.5 & 89.6 \\
++ \texttt{m2\_text} as trained & 47.5 & 67.8 \\
++ \texttt{m2\_time} as trained & 59.2 & 73.2 \\
++ \texttt{m2\_text} averaged & 80.8 & 87.5 \\
++ \texttt{m2\_time} averaged & 86.7 & 90.5 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Metrics}
+
+\emph{Retrieval:} Recall@$k$ and MRR@10 over the answerable questions; any version of the decision or supporting message counts, and a near-duplicate of a relevant message counts as that message. \emph{Temporal:} on ``decision changed'' questions the system picks one version. \textbf{Stale@1}, our headline metric, is the share of questions whose pick is older than the valid version; TA@1 is the share whose pick is the valid one; Future@1, for questions about a past date, is the share whose pick was written after that date. A refusal is not a stale answer, so a system that refuses more looks better on Stale@1. We therefore also compute the answer rate on these questions and Stale@1 among the answered ones. \emph{Other:} F1 of the ``has changed'' flag; refusal accuracy over all questions; leak rate, the share of access-trap questions for which a system returns a message the asker may not read; and the 95th percentile of retrieval latency.
+
+\subsection{Statistics and Hypotheses}
+
+Trained systems are reported as mean and standard deviation over three seeds. Two systems are compared on the same questions with a paired bootstrap (10,000 resamples, 95\% confidence interval) over per-question scores averaged across seeds; for TA@1 and Stale@1 we add an exact McNemar test, where a question counts as a hit (TA@1) or an error (Stale@1) if it is one in any of the three seeds. The verdict rules in Table~\ref{tab:hypotheses} were fixed before any model was trained.
+
+\begin{table}[t]
+\centering
+\caption{Hypotheses and the result that supports each of them. $\Delta$ is the first row minus the second.}
+\label{tab:hypotheses}
+\begin{tabular}{llp{4.1cm}}
+\hline
+ & Rows & Supported if \\
+\hline
+H1 & 5 vs 2 & Recall@5: CI above 0 and $\Delta\ge5$ (partly if $\Delta<5$) \\
+H2a & 10 vs 9 & Stale@1: CI below 0 (time words) \\
+H2b & 10 vs 8 & TA@1: CI above 0 (graph) \\
+H2c & 10 vs 4 & TA@1: CI above 0 (full system vs B3) \\
+H2-NI & 10 vs 9, 8, 4 & Recall@5 on standard questions: lower CI bound above $-2$ \\
+H3 & $M_3$ vs ZS 1.5B & unsupported claims: CI below 0 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Protocol and Hardware}
+
+Every setting is chosen on the dev questions; the resolver settings were chosen on 65 annotated questions from the same \texttt{val} units before the sets were frozen. The 250 test questions are evaluated once, with all rows in the same run, and a lock file refuses a second run. Models are trained and evaluated in bf16 on a 20\,GB slice (MIG 2g.20gb) of an NVIDIA A100 80GB, with sentence-transformers 6.3.0 and PyTorch 2.11.0. Each run stores its configuration, seed, label checksums and metrics.
