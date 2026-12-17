@@ -1,4 +1,4 @@
-# Slides · Role B: Models & Results (#28), draft
+# Slides · Role B: Models & Results (#28)
 
 4 slides for the 15-minute talk, after Problem & Data. About 4 minutes in all.
 Dev numbers come from `results/retrieval_dev/README.md`. `[TBD #19]` is filled once from the test ablation.
@@ -53,8 +53,8 @@ Dev numbers come from `results/retrieval_dev/README.md`. `[TBD #19]` is filled o
 
 - **Headline, Stale@1 on 100 changed decisions:** plain RAG `[TBD #19]` → heuristic `[TBD #19]` → full system `[TBD #19]`.
 - **Verdicts, rules fixed in advance:** H1 (M1) `[TBD]` · H2a (time words) `[TBD]` · H2b (graph) `[TBD]` · H2c (beats the heuristic) `[TBD]`.
-- **Access:** leak rate on 40 traps and all questions as every persona: `[TBD #33]` (target 0).
-- **Deployed int8 models:** quality `[TBD row 10q]`, latency `[TBD #23]`.
+- **Access:** leak rate on 40 traps and all questions as every persona: `[TBD #33]` (target 0; on dev 0 of 390).
+- **Deployed on a CPU (int8, M2 reads 10 candidates):** quality `[TBD row 10q]`, full latency `[TBD #23]`.
 
 **Figure:** Stale@1 of rows 3, 4, 9 and 10 with 95% confidence intervals.
 
@@ -69,4 +69,6 @@ Dev numbers come from `results/retrieval_dev/README.md`. `[TBD #19]` is filled o
 - **Why a bi-encoder first?** Its passage vectors are computed once; a cross-encoder would have to read 237,712 chunks per question.
 - **Why average the weights?** Training alone lowered dev quality. The mean keeps the zero-shot behaviour. It was adopted after seeing dev, so dev is slightly optimistic.
 - **How do you guarantee no leak?** The mask comes before scoring, every stage is checked, and the leak evaluation tests rights with separate code.
-- **Is M2 fast enough for a CPU?** Not yet: about 5.3 s per question in a first int8 measurement on 4 cores, against a 200 ms budget. `[update after #15/#23]`
+- **Is M2 fast enough for a CPU?** Not for our 200 ms budget. In int8 on 4 CPU threads, retrieval with M2 takes 5.4 s (p95) at 30 candidates and 1.8 s at 10. We deploy 10: on dev it is no worse (MRR@10 91.7 against 89.2).
+- **Does int8 change the quality?** Plain int8 did: dev R@1 fell to 80.0, against 87.5 for the full models. With a reduced weight range it is 87.5 again (seed 42, 40 questions).
+- **Would a small untrained reranker do as well?** On dev, yes: MiniLM-L-12 without our training reaches MRR@10 92.5 (GPU). Forty questions cannot separate it from our M2. It is not a row of the ablation.
