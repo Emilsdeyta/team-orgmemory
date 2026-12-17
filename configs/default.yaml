@@ -68,7 +68,7 @@ graph:
   max_added: 30              # hard cap: "same participants" expansion explodes on Enron
   edges: [reply_to, in_thread, supersedes]
   change_candidates: data/interim/change_candidates.parquet  # supersedes edges: miner hints (#9), TF-IDF cosine
-  supersedes_min_cos: null   # tune on dev; null: the resolver keeps to the group (ARCHITECTURE §4)
+  supersedes_min_cos: "off" # tuned on dev: every value lowers change-flag recall (DATA.md "Thresholds")
   min_tokens_non_ack: 15     # "thanks!" never supersedes a decision
 
 rerank:
@@ -122,7 +122,7 @@ m2:                          # reranker (#15); training: python -m orgmemory.ret
 
 resolver:
   enabled: true              # rule: latest relevant version <= window.end (as_of) / latest (current)
-  min_rel_score: null        # tune on dev
+  min_rel_score: "off"      # tuned on dev: no gain, and score scales differ by row (DATA.md "Thresholds")
   # chain filter, tuned on the 65 dev items (DATA.md "Resolver"); null / 1 = anchor's group only
   pool: 20                   # only the first 20 candidates can be versions
   anchor_from: 3             # anchor = best own-text match among the first 3
@@ -130,7 +130,7 @@ resolver:
   subject_link: 0.5          # subjects (RE:/FW:/Updated stripped) with Jaccard >= 0.5 are linked
 
 answer:
-  abstain_min_score: null    # tuned on dev: BM25 top-1 does not separate unanswerable items (DATA.md "Abstain gate")
+  abstain_min_score: "off"   # tuned on dev: BM25 top-1 does not separate unanswerable items (DATA.md "Abstain gate")
   max_chunks: 4
   max_prompt_tokens: 1024
   max_new_tokens: 150
