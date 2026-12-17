@@ -1,0 +1,37 @@
+services:
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    restart: unless-stopped
+    command:
+      - --model
+      - /models/current/models/m3.gguf
+      - --alias
+      - m3
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --ctx-size
+      - "2048"
+      - --n-gpu-layers
+      - "0"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./artifacts:/models:ro
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      ORGMEMORY_CONFIG: configs/ablation/row_10q_deployed.yaml
+      ORGMEMORY_LLM_URL: http://llm:8080
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./artifacts:/app/artifacts:ro
+      - ./data:/app/data:ro
+    depends_on:
+      - llm

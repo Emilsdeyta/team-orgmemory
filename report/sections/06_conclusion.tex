@@ -1,0 +1,37 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper addressed the outdated-decision error in retrieval-augmented question answering over corporate mail: topically similar but superseded messages outrank the decision that was valid at the asked time, while confidential messages must never reach a model that could paraphrase them. OrgMemory combines a reconstructed temporal graph, a time-aware cross-encoder reranker, a deterministic window-aware temporal resolver, a citation-grounded LoRA-tuned answerer ($M_3$), and pre-retrieval access control inside one configurable pipeline, and serves the same pipeline with quantised ONNX int8 and GGUF Q4 artefacts on a CPU-only deployment. The system is evaluated on a leakage-guarded Enron corpus of 111,539 messages across 30 mailboxes with 300 annotator-verified evaluation questions and 40 access-trap questions.
+
+\subsection{Results Summary}
+\label{sec:conclusion-results}
+
+Table~\ref{tab:conclusion-results} collects the headline outcomes of the frozen evaluation and CPU benchmark. The experiment, ablation, and benchmark issues (\#19, \#20, \#23, \#33) have not yet completed, so every measured value remains \texttt{[TBD]} and must be filled from the final artefacts before submission; no unmeasured number is reported here.
+
+\begin{table}[t]
+\centering
+\caption{Headline outcomes on the frozen Enron test set and the \texttt{row 10q} CPU deployment; measured values are filled once \#19, \#20, \#23, and \#33 complete.}
+\label{tab:conclusion-results}
+\begin{tabular}{lr}
+\hline
+Outcome & Value \\
+\hline
+Stale@1 (outdated-decision error) & [TBD] \\
+TA@1 (temporal accuracy) & [TBD] \\
+Recall@5 (retrieval) & [TBD] \\
+Leak rate on access traps & [TBD] \\
+CPU p95 latency (s) & [TBD] \\
+Peak RSS (MB) & [TBD] \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Limitations}
+\label{sec:conclusion-limitations}
+
+The current study has several limitations. First, the planned $L_3$ QMSum supervision (queries paired with relevant transcript spans) yielded no examples in the current build because the raw QMSum data was not available locally, so QMSum-based labels are not used for Enron evaluation and only $L_5$ grounded QA and $L_6$ summaries supervise $M_3$; the three corpora are never mixed in one index. Second, the corpus covers 30 Enron mailboxes and the evaluation questions are written in English, so the results do not establish how well temporal resolution or access policy generalises to other organisations, languages, or non-e-mail channels. Third, the reported peak RSS measures the API/benchmark process only: $M_3$ runs in a separate \texttt{llama.cpp} server whose memory is excluded, so total deployment memory is higher than the reported API-process figure. Fourth, the quantised GGUF deployment is evaluated from a single seed, which does not capture seed-to-seed variation in adapter merge and quantisation outcomes; the multi-seed ablation is reported separately on the GPU pipeline.
+
+\subsection{Future Work}
+\label{sec:conclusion-future}
+
+Several extensions follow directly. Temporal supervision could be completed by materialising $L_3$ once the raw QMSum transcripts are available, or by learning change links across thread and subject boundaries rather than relying on noisy change cues and top-1 hints. Access control could move from the demo \texttt{X-Persona} header to single sign-on without changing the \texttt{Principal} contract, and policy authoring could be made organisational rather than configuration-based. On deployment, the API can expose token streaming and time-to-first-token measurements already supported by the server-sent-events client, and future benchmarks should include total system memory (\texttt{llama.cpp} server plus API), additional CPU platforms, and multiple seeds for the quantised artefacts. Finally, extending the same pipeline to chat, meeting transcripts, and documents would test whether the temporal graph and resolver generalise beyond corporate e-mail.
