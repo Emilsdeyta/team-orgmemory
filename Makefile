@@ -5,8 +5,10 @@ ENRON_CSV ?=
 TOP_N ?= 30
 ENRON_TAR ?= data/raw/enron/enron_mail_20150507.tar.gz
 NEGATIVES ?= data/interim/bm25_negatives.jsonl
+ARTIFACTS_DIR ?= artifacts/current
+ARTIFACTS_URL ?=
 
-.PHONY: setup data stats interim clean-data threads changes split messages chunks guard negatives labels l5l6 bench test lint dev api docker reproduce
+.PHONY: setup data stats interim clean-data threads changes split messages chunks guard negatives labels l5l6 bench test lint dev api docker artifacts reproduce
 
 setup:            ## install pinned dependencies + this package
 	$(PY) -m pip install -r requirements-dev.txt
@@ -79,6 +81,9 @@ api:              ## run the API locally on :8000
 
 docker:
 	docker build -t orgmemory .
+
+artifacts:        ## verify or fetch checksummed artifacts/current (set ARTIFACTS_URL=... to download)
+	$(PY) scripts/fetch_artifacts.py --dir $(ARTIFACTS_DIR) $(if $(ARTIFACTS_URL),--url $(ARTIFACTS_URL))
 
 reproduce:        ## headline numbers from a clean checkout (frozen test set, once per config/seed)
 	$(PY) -m orgmemory.eval.ablation --mode test --once

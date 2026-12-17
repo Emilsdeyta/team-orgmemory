@@ -8,11 +8,11 @@ All systems search the same 237,712 chunks of the 111,539 Enron messages, use th
 
 Table~\ref{tab:systems} lists the ablation rows. The baselines need no training: \textbf{B0} is BM25~\cite{robertson2009bm25} over chunks ($k_1=1.5$, $b=0.75$), \textbf{B1} is zero-shot bge-base-en-v1.5~\cite{xiao2023cpack} with exact inner-product search, and \textbf{B2}, the ``plain RAG'' of our research question, fuses the two with reciprocal rank fusion~\cite{cormack2009rrf} ($k=60$, top 100 of each). \textbf{B3} adds our temporal resolver to B2: a heuristic a careful engineer could ship without training anything. The full system has to beat B3, not only B2.
 
-A message is scored by its best chunk. The retriever returns 50 messages, the graph may add at most 30 related ones, and the reranker scores 30 candidates, of which up to 10 places are kept for messages added by the graph. All rows use the same answerer.
+A message is scored by its best chunk. The retriever returns 50 messages, the graph may add at most 30 related ones, and the reranker scores 30 candidates, of which up to 10 places are kept for messages added by the graph. Row 10q is the version we deploy: $M_1$ and $M_2$ in int8 and the answerer in 4 bits. On the CPU its reranker scores only 10 candidates, because 30 take more than five seconds; this number was chosen on dev. All rows use the same answerer, which in row 10q is quantised.
 
 \begin{table}[t]
 \centering
-\caption{Ablation rows. $M_1$ and $M_2$ are our trained retriever and reranker; ZS is the zero-shot encoder; ``text'' and ``time'' are the two $M_2$ variants. Every row runs with seeds 13, 42 and 2026.}
+\caption{Ablation rows. $M_1$ and $M_2$ are our trained retriever and reranker; ZS is the zero-shot encoder; ``text'' and ``time'' are the two $M_2$ variants. Rows 1--11 run with seeds 13, 42 and 2026; row 10q is the exported seed-42 system.}
 \label{tab:systems}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{llccc}
