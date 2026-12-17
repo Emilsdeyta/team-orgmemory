@@ -11,6 +11,7 @@ everything after the Principal stays the same.
     GET  /personas  persona switcher entries (#35)
     POST /ask       answer with citations, the plan and the version timeline (#7)
     POST /timeline  sources and versions only, no answerer: fast first paint (#34)
+    POST /summarize summary, decisions and tasks of an uploaded text (#25, app/summarize.py)
 """
 
 from __future__ import annotations
@@ -19,15 +20,21 @@ import json
 import logging
 import os
 from functools import lru_cache
+from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Response
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from orgmemory import __version__
 from orgmemory.access import PersonaSpec, load_org_policy
+from orgmemory.app.summarize import make_router
 from orgmemory.pipeline import Pipeline, build_pipeline
 from orgmemory.schemas import Answer, Candidate, Principal
-from orgmemory.utils.config import load_config
+from orgmemory.utils.config import for_seed, load_config
+
+WEB_DIR = Path(__file__).resolve().parent / "web"
 
 app = FastAPI(title="OrgMemory", version=__version__)
 audit_log = logging.getLogger("orgmemory.audit")
@@ -39,7 +46,9 @@ class AskIn(BaseModel):
 
 @lru_cache(maxsize=1)
 def config() -> dict:
-    return load_config(os.environ.get("ORGMEMORY_CONFIG", "configs/dev.yaml"))
+    """The config with "{seed}" paths filled with its own `seed`: the API serves one trained seed."""
+    cfg = load_config(os.environ.get("ORGMEMORY_CONFIG", "configs/dev.yaml"))
+    return for_seed(cfg, int(cfg.get("seed", 42)))
 
 
 @lru_cache(maxsize=1)
@@ -118,6 +127,29 @@ def health() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
 
 
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    return FileResponse(
+        WEB_DIR / "index.html", media_type="text/html", headers={"Cache-Control": "no-cache"}
+    )
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def web_manifest() -> FileResponse:
+    return FileResponse(
+        WEB_DIR / "manifest.webmanifest", media_type="application/manifest+json"
+    )
+
+
+@app.get("/sw.js", include_in_schema=False)
+def service_worker() -> FileResponse:
+    return FileResponse(
+        WEB_DIR / "sw.js",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
+    )
+
+
 @app.get("/ready")
 def ready(response: Response) -> dict:
     checks: dict[str, str] = {}
@@ -173,3 +205,16 @@ def timeline(body: AskIn, x_persona: str | None = Header(default=None)) -> dict:
         "timeline": _timeline(pipe, answer),
         "timings_ms": answer.timings_ms,
     }
+
+
+# The lambdas look the functions up at request time, so tests can replace them.
+app.include_router(
+    make_router(
+        principal=lambda persona: principal(persona),
+        pipeline=lambda: pipeline(),
+        config=lambda: config(),
+        audit=lambda event: audit_log.info(json.dumps(event)),
+    )
+)
+
+app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")

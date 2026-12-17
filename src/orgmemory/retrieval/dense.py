@@ -16,6 +16,8 @@ Encoders, chosen by `retrieval.dense` in the config:
 
 Encoded indexes are cached in `retrieval.dense_cache` next to a manifest with the encoder name and a
 hash of the chunks: the query encoder must be the encoder that built the index (role B, decision 9).
+One exception: an int8 export reads the index of the checkpoint it was exported from, if that index is in
+the cache. It is the same model, and int8 on a CPU would need many hours to encode the Enron corpus.
 """
 
 from __future__ import annotations
@@ -141,6 +143,7 @@ class OnnxEncoder:
         self.batch_size = batch_size
         meta = onnx_runtime.read_metadata(self.path)
         self.metadata = meta
+        self.source_sha256 = meta.get("source_sha256")  # weights of the checkpoint it was exported from
         self.max_length = int(meta.get("max_length", 512))
         prefix = meta.get("query_prefix")
         if prefix is None:
@@ -206,6 +209,19 @@ def build_faiss_index(vectors: np.ndarray) -> faiss.Index:
     return index
 
 
+def find_index(root: Path, encoder_sha256: str, corpus_sha256: str, chunks: int) -> faiss.Index | None:
+    """A cached index of this corpus, built by the encoder with these weights."""
+    for manifest_path in sorted(root.glob("*.json")):
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        index_path = manifest_path.with_suffix(".faiss")
+        wanted = (encoder_sha256, corpus_sha256)
+        if (manifest.get("encoder_sha256"), manifest.get("corpus_sha256")) == wanted and index_path.exists():
+            index = faiss.read_index(str(index_path))
+            if index.ntotal == chunks:
+                return index
+    return None
+
+
 def load_or_build_index(encoder: Encoder, chunks: ChunkIndex, cache_dir: str | Path | None) -> faiss.Index:
     """The FAISS index of `chunks`, read from `cache_dir` if this encoder already encoded these chunks.
 
@@ -226,6 +242,9 @@ def load_or_build_index(encoder: Encoder, chunks: ChunkIndex, cache_dir: str | P
             index = faiss.read_index(str(index_path))
             if index.ntotal == len(chunks):
                 return index
+    source = getattr(encoder, "source_sha256", None)
+    if source and (index := find_index(root, source, fingerprint, len(chunks))) is not None:
+        return index
     index = build_faiss_index(encoder.encode_corpus(chunks.texts))
     root.mkdir(parents=True, exist_ok=True)
     faiss.write_index(index, str(index_path))
