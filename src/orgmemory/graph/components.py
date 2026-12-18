@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from orgmemory.registry import register
 from orgmemory.schemas import Candidate, QueryPlan, Resolution
+from orgmemory.utils.config import threshold
 
 
 class NoExpander:
@@ -55,8 +56,8 @@ def make_temporal_resolver(store, cfg):
     r = cfg.get("resolver", {})
     return TemporalResolver(
         TemporalGraph.from_config(store, cfg),
-        r.get("min_rel_score"),
-        cfg.get("graph", {}).get("supersedes_min_cos"),
+        threshold(r.get("min_rel_score")),
+        threshold(cfg.get("graph", {}).get("supersedes_min_cos")),
         own_text_ratio=r.get("own_text_ratio"),
         pool=r.get("pool"),
         anchor_from=r.get("anchor_from", 1),

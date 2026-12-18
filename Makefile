@@ -8,7 +8,7 @@ NEGATIVES ?= data/interim/bm25_negatives.jsonl
 ARTIFACTS_DIR ?= artifacts/current
 ARTIFACTS_URL ?=
 
-.PHONY: setup data stats interim clean-data threads changes split messages chunks guard negatives labels l5l6 bench test lint dev api docker artifacts reproduce
+.PHONY: setup data stats interim clean-data threads changes split messages chunks guard negatives labels l5l6 bench test lint dev api docker artifacts tables pdfs reproduce
 
 setup:            ## install pinned dependencies + this package
 	$(PY) -m pip install -r requirements-dev.txt
@@ -82,8 +82,17 @@ api:              ## run the API locally on :8000
 docker:
 	docker build -t orgmemory .
 
-artifacts:        ## verify or fetch checksummed artifacts/current (set ARTIFACTS_URL=... to download)
+artifacts:        ## verify/fetch checksummed artifacts/current; hash local files if SHA256SUMS is absent
+	@if [ -z "$(ARTIFACTS_URL)" ] && [ ! -f "$(ARTIFACTS_DIR)/SHA256SUMS" ]; then \
+		$(PY) scripts/fetch_artifacts.py --dir $(ARTIFACTS_DIR) --write-manifest; \
+	fi
 	$(PY) scripts/fetch_artifacts.py --dir $(ARTIFACTS_DIR) $(if $(ARTIFACTS_URL),--url $(ARTIFACTS_URL))
+
+tables:           ## generate report/generated/*.tex from results/ (or [TBD] scaffolding)
+	$(PY) scripts/results_to_latex.py
+
+pdfs:             ## build presentation/presentation.pdf and contribution_report.pdf (#30)
+	$(PY) scripts/build_pdfs.py
 
 reproduce:        ## headline numbers from a clean checkout (frozen test set, once per config/seed)
 	$(PY) -m orgmemory.eval.ablation --mode test --once

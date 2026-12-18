@@ -20,6 +20,23 @@ artifacts/current/
 - Lokal oflayn yoxlama (şəbəkəsiz): `make artifacts`
   - Bu, `scripts/fetch_artifacts.py --dir artifacts/current` çağırır və `SHA256SUMS`-dəki bütün
     faylları yoxlayır; çatışmayan və ya dəyişdirilmiş fayl varsa səhv qaytarır.
+- İlk dəfə tam fayllar `artifacts/current/`-ə gələndə: `make artifacts` `SHA256SUMS` yoxdursa
+  avtomatik `python scripts/fetch_artifacts.py --dir artifacts/current --write-manifest` işlədir.
+  Bu əmr yerli faylların tam 64 simvollu SHA-256 dəyərlərini hesablayıb `SHA256SUMS` və
+  `manifest.json` yaradır, sonra həmin qovluğu yoxlayır; əl ilə də çağırmaq olar:
+  `python scripts/fetch_artifacts.py --dir artifacts/current --write-manifest`.
+- Emil/Orxanın bildirdiyi SHA-256 prefiksləri (yalnız faylların tanınması üçün; tam hash-lər
+  yerli fayllardan `--write-manifest` ilə hesablanır, prefiksi 64 simvola tamamlamaq olmaz):
+
+  | Fayl | Bildirilmiş SHA-256 prefiksi |
+  |---|---|
+  | `models/m1.onnx` | `e0ae56c4…` |
+  | `models/m2.onnx` | `a656f301…` |
+  | `models/m3.gguf` | `4fb8fc16…d019f0` |
+  | `onnx_models.tar` | `9204c949…` |
+
+  `onnx_models.tar` upstream model arxividir; lazım gələrsə `artifacts/current/` daxilində saxlanıla
+  bilər və manifest onu da checksum edər.
 - İnternet olan yerdə endirmə:
   - `make artifacts ARTIFACTS_URL=https://<host>/artifacts/current`
   - və ya lokal qovluqdan: `python scripts/fetch_artifacts.py --dir artifacts/current --url /path/to/offline/current`
