@@ -19,23 +19,35 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
-from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle
-from reportlab.lib.units import mm
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import (
-    HRFlowable,
-    PageBreak,
-    Paragraph,
-    Preformatted,
-    SimpleDocTemplate,
-    Spacer,
-    Table,
-    TableStyle,
-)
+_REPORTLAB_IMPORT_ERROR: ModuleNotFoundError | None = None
+try:
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    from reportlab.platypus import (
+        HRFlowable,
+        PageBreak,
+        Paragraph,
+        Preformatted,
+        SimpleDocTemplate,
+        Spacer,
+        Table,
+        TableStyle,
+    )
+except ModuleNotFoundError as exc:
+    _REPORTLAB_IMPORT_ERROR = exc
+
+
+def _require_reportlab() -> None:
+    if _REPORTLAB_IMPORT_ERROR is not None:
+        raise RuntimeError(
+            "reportlab is required to build PDFs; install requirements-dev.txt "
+            "(reportlab==5.0.1)"
+        ) from _REPORTLAB_IMPORT_ERROR
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SLIDES_DIR = ROOT / "presentation"
@@ -90,6 +102,7 @@ def _font_candidates() -> list[tuple[Path, Path, Path, Path]]:
 
 def ensure_fonts() -> tuple[str, str, str, str, str]:
     """Register Unicode TTF fonts when present; return (regular, bold, italic, bolditalic, mono)."""
+    _require_reportlab()
     registered = set(pdfmetrics.getRegisteredFontNames())
     if "OrgMemorySans" in registered:
         return (
@@ -140,6 +153,7 @@ def ensure_fonts() -> tuple[str, str, str, str, str]:
 def build_styles(
     fonts: tuple[str, str, str, str, str],
 ) -> dict[str, ParagraphStyle]:
+    _require_reportlab()
     regular, bold, italic, _bolditalic, mono = fonts
     base = ParagraphStyle(
         "Body",
@@ -524,6 +538,7 @@ def build_pdf(
     *,
     page_break_on_h2: bool = False,
 ) -> Path:
+    _require_reportlab()
     fonts = ensure_fonts()
     styles = build_styles(fonts)
     target = Path(out_path)
