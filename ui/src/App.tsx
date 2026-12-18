@@ -2,14 +2,29 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api';
 import { AccessView } from './components/AccessView';
 import { AskView } from './components/AskView';
+import { History } from './components/History';
 import { Icon, type IconName } from './components/Icon';
+import { ProjectDialog } from './components/ProjectDialog';
+import { ProjectView } from './components/ProjectView';
 import { SummaryView } from './components/SummaryView';
 import { loadConversations, newId, saveConversations, type Conversation, type Turn } from './conversations';
 import { formatDate } from './format';
 import { I18nContext, translate, type Key, type Lang, type T } from './i18n';
+import {
+  createProject,
+  deleteProject,
+  keepExisting,
+  loadProjects,
+  moveToProject,
+  projectOf,
+  removeFromProjects,
+  saveProjects,
+  updateProject,
+  type Project,
+} from './projects';
 import type { About, Persona } from './types';
 
-type View = 'ask' | 'summary' | 'access';
+type View = 'ask' | 'summary' | 'access' | 'project';
 type Theme = 'light' | 'dark';
 type Ready = 'checking' | 'ready' | 'not-ready';
 type InstallPromptEvent = Event & { prompt: () => Promise<void> };
@@ -38,8 +53,6 @@ function remember(key: string, value: string | null) {
   }
 }
 
-const startOfToday = () => new Date(new Date().toDateString()).getTime();
-
 export function App() {
   // Deep links for the demo: /?q=<question>&persona=<id>&view=ask|summary|access
   const params = useMemo(() => new URLSearchParams(location.search), []);
@@ -63,6 +76,11 @@ export function App() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const activeRef = useRef<string | null>(null);
   const [askKey, setAskKey] = useState(0); // remounts the thread (and cancels its request) on switch
+  const [projects, setProjects] = useState<Project[]>(() => keepExisting(loadProjects(), loadConversations().map((c) => c.id)));
+  const [projectId, setProjectId] = useState<string | null>(null); // the project shown in the stage
+  const [newIn, setNewIn] = useState<string | null>(null); // project the next new conversation goes into
+  const newInRef = useRef<string | null>(null);
+  const [dialog, setDialog] = useState<{ move: string | null } | null>(null);
   const deepLink = useRef<string | null>(params.get('q'));
 
   const t: T = useCallback((key, vars) => translate(lang, key, vars), [lang]);
@@ -81,6 +99,7 @@ export function App() {
 
   useEffect(() => remember('om.lens', lens), [lens]);
   useEffect(() => saveConversations(conversations), [conversations]);
+  useEffect(() => saveProjects(projects), [projects]);
 
   useEffect(() => {
     const up = () => setOnline(true);
@@ -122,9 +141,15 @@ export function App() {
     checkReady();
   }, [checkReady]);
 
+  const startIn = useCallback((project: string | null) => {
+    newInRef.current = project;
+    setNewIn(project);
+  }, []);
+
   const selectConversation = useCallback((id: string | null) => {
     activeRef.current = id;
     setActiveId(id);
+    startIn(null);
     setAskKey((k) => k + 1);
     // A request cut off by the switch is shown as stopped, not as running forever.
     setConversations((all) =>
@@ -132,7 +157,15 @@ export function App() {
     );
     setView('ask');
     setDrawer(false);
-  }, []);
+  }, [startIn]);
+
+  const openProject = (id: string) => {
+    setProjectId(id);
+    setView('project');
+    setDrawer(false);
+  };
+
+  const revealSidebar = useCallback(() => setDrawer(true), []);
 
   // Another persona reads other sources: start from an empty thread.
   useEffect(() => {
@@ -140,8 +173,10 @@ export function App() {
     remember('om.persona', personaId);
     activeRef.current = null;
     setActiveId(null);
+    startIn(null);
+    setView((v) => (v === 'project' ? 'ask' : v));
     setAskKey((k) => k + 1);
-  }, [personaId]);
+  }, [personaId, startIn]);
 
   const updateTurns = useCallback(
     (update: (turns: Turn[]) => Turn[]) => {
@@ -152,6 +187,11 @@ export function App() {
         setActiveId(id);
         const created: Conversation = { id, persona: personaId, title: '', updated: Date.now(), turns: [] };
         setConversations((all) => [created, ...all]);
+        const into = newInRef.current;
+        if (into) {
+          setProjects((all) => moveToProject(all, created.id, into));
+          startIn(null);
+        }
       }
       const target = id;
       setConversations((all) =>
@@ -162,29 +202,57 @@ export function App() {
         }),
       );
     },
-    [personaId],
+    [personaId, startIn],
   );
-
-  const deleteConversation = (id: string) => {
-    setConversations((all) => all.filter((c) => c.id !== id));
-    if (activeRef.current === id) selectConversation(null);
-  };
-
-  const clearHistory = () => {
-    if (!confirm(t('side.clearConfirm'))) return;
-    setConversations((all) => all.filter((c) => c.persona !== personaId));
-    selectConversation(null);
-  };
 
   const persona = personas.find((p) => p.id === personaId) ?? null;
   const corpusNow = about?.corpus_now ?? null;
   const mine = conversations.filter((c) => c.persona === personaId && c.turns.length).sort((a, b) => b.updated - a.updated);
-  const today = startOfToday();
-  const groups: { label: Key; items: Conversation[] }[] = [
-    { label: 'side.today', items: mine.filter((c) => c.updated >= today) },
-    { label: 'side.earlier', items: mine.filter((c) => c.updated < today) },
-  ];
+  const myProjects = projects.filter((p) => p.persona === personaId).sort((a, b) => a.name.localeCompare(b.name, lang));
   const active = conversations.find((c) => c.id === activeId) ?? null;
+  const shownProject = view === 'project' ? (myProjects.find((p) => p.id === projectId) ?? null) : null;
+  // The project the open (or about to start) conversation belongs to: shown as a crumb above the thread.
+  const askProject = projectOf(myProjects, activeId) ?? myProjects.find((p) => p.id === newIn) ?? null;
+
+  const deleteConversation = (id: string) => {
+    setConversations((all) => all.filter((c) => c.id !== id));
+    setProjects((all) => removeFromProjects(all, [id]));
+    if (activeRef.current === id) selectConversation(null);
+  };
+
+  /** Clears the history list; conversations filed in projects stay. */
+  const clearHistory = () => {
+    if (!confirm(t('side.clearConfirm'))) return;
+    const filed = new Set(myProjects.flatMap((p) => p.conversations));
+    setConversations((all) => all.filter((c) => c.persona !== personaId || filed.has(c.id)));
+    if (!activeRef.current || !filed.has(activeRef.current)) selectConversation(null);
+  };
+
+  const conversationActions = {
+    onMove: (conversationId: string, project: string) => setProjects((all) => moveToProject(all, conversationId, project)),
+    onMoveNew: (conversationId: string) => setDialog({ move: conversationId }),
+    onRemove: (conversationId: string) => setProjects((all) => removeFromProjects(all, [conversationId])),
+    onDelete: deleteConversation,
+  };
+
+  const addProject = (name: string, note: string) => {
+    const [next, created] = createProject(projects, personaId, name, note);
+    if (!created) return;
+    const move = dialog?.move;
+    setProjects(move ? moveToProject(next, move, created.id) : next);
+    if (!move) openProject(created.id);
+  };
+
+  const removeProject = (project: Project) => {
+    if (!confirm(t('project.deleteConfirm', { name: project.name }))) return;
+    setProjects((all) => deleteProject(all, project.id));
+    setView('ask');
+  };
+
+  const startInProject = (id: string) => {
+    selectConversation(null);
+    startIn(id);
+  };
 
   return (
     <I18nContext.Provider value={i18n}>
@@ -225,39 +293,18 @@ export function App() {
             ))}
           </nav>
 
-          <div className="history">
-            <div className="history-head">
-              <h2 className="eyebrow" title={t('side.local')}>
-                {t('side.history')}
-              </h2>
-              {mine.length > 0 && (
-                <button className="icon-button ghost small-icon" onClick={clearHistory} aria-label={t('side.clear')} title={t('side.clear')}>
-                  <Icon name="trash" size={14} />
-                </button>
-              )}
-            </div>
-            {!mine.length && <p className="muted small">{t('side.historyEmpty')}</p>}
-            {groups.map(
-              (g) =>
-                g.items.length > 0 && (
-                  <div key={g.label} className="history-group">
-                    <span className="history-label">{t(g.label)}</span>
-                    <ul>
-                      {g.items.map((c) => (
-                        <li key={c.id} className={c.id === activeId && view === 'ask' ? 'is-active' : ''}>
-                          <button className="history-item" onClick={() => selectConversation(c.id)} title={c.title}>
-                            {c.title}
-                          </button>
-                          <button className="history-delete" onClick={() => deleteConversation(c.id)} aria-label={t('side.delete')} title={t('side.delete')}>
-                            <Icon name="trash" size={14} />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ),
-            )}
-          </div>
+          <History
+            conversations={mine}
+            projects={myProjects}
+            activeId={view === 'ask' ? activeId : null}
+            activeProject={shownProject?.id ?? (view === 'ask' ? (askProject?.id ?? null) : null)}
+            onOpen={selectConversation}
+            onOpenProject={openProject}
+            onNewProject={() => setDialog({ move: null })}
+            onClear={clearHistory}
+            onReveal={revealSidebar}
+            {...conversationActions}
+          />
 
           <div className="side-foot">
             <div className="segmented-small" role="radiogroup" aria-label={t('side.language')}>
@@ -299,7 +346,7 @@ export function App() {
             <button className="icon-button" onClick={() => setDrawer(true)} aria-label={t('side.menu')}>
               <Icon name="menu" />
             </button>
-            <span className="mobile-title">{t(VIEWS.find((v) => v.id === view)!.label)}</span>
+            <span className="mobile-title">{shownProject ? shownProject.name : t(VIEWS.find((v) => v.id === view)?.label ?? 'nav.ask')}</span>
             <button className="icon-button" onClick={() => selectConversation(null)} aria-label={t('side.new')}>
               <Icon name="plus" />
             </button>
@@ -338,6 +385,11 @@ export function App() {
 
           <main id="main" className="main">
             <div hidden={view !== 'ask'} className="view-ask">
+              {askProject && (
+                <button className="crumb" onClick={() => openProject(askProject.id)} aria-label={t('project.open', { name: askProject.name })}>
+                  <Icon name="folder" size={14} /> <span>{askProject.name}</span>
+                </button>
+              )}
               <AskView
                 key={askKey}
                 persona={persona}
@@ -358,9 +410,25 @@ export function App() {
             <div hidden={view !== 'access'}>
               <AccessView personas={personas} lens={lens} />
             </div>
+            {shownProject && (
+              <div>
+                <ProjectView
+                  key={shownProject.id}
+                  project={shownProject}
+                  projects={myProjects}
+                  conversations={mine.filter((c) => shownProject.conversations.includes(c.id))}
+                  onOpen={selectConversation}
+                  onNew={() => startInProject(shownProject.id)}
+                  onUpdate={(change) => setProjects((all) => updateProject(all, shownProject.id, change))}
+                  onDeleteProject={() => removeProject(shownProject)}
+                  {...conversationActions}
+                />
+              </div>
+            )}
           </main>
         </div>
       </div>
+      {dialog && <ProjectDialog onCreate={addProject} onClose={() => setDialog(null)} />}
     </I18nContext.Provider>
   );
 }
