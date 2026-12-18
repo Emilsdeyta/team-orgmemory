@@ -35,3 +35,13 @@ personas:                  # demo identities; X-Persona header in the API, perso
   legal:   {user_id: lena@org.test, role: head, departments: [legal]}
   analyst: {user_id: mark@org.test, role: employee, departments: [finance]}
   trader:  {user_id: tom@org.test, role: employee, departments: [trading]}
+
+auth:
+  db_path: data/users.dev.db
+  allow_persona_header: true # the tests and the old PWA still send X-Persona on the toy corpus
+  seed_mailboxes:            # `accounts init` on the toy corpus: addresses that receive toy mail
+    mehin.haciyeva: ceo@org.test    # ceo: toy-01 (finance), toy-03 (legal)
+    reshad.aliyev: mark@org.test    # finance head: toy-01, toy-02 (finance)
+    gunel.mammadova: ceo@org.test   # legal head: sees toy-03 only; toy-01 (finance) stays hidden
+    tural.guliyev: mark@org.test    # finance analyst, his own address
+    nigar.safarova: desk@org.test   # trader: toy-04 (trading)

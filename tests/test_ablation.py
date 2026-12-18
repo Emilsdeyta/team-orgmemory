@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -45,9 +46,9 @@ def test_all_12_ablation_configs_discoverable_and_valid():
 
     readiness = check_readiness(configs, default_cfg=ROOT / "configs" / "default.yaml")
     assert readiness["total_rows"] == 12
-    # Before #13-#18 are merged, real models (calendar/bm25s/dense/graph/m2/m3) are reported missing
-    assert not readiness["all_ready"]
-    assert all(r["missing_stages"] or r["unfrozen_fields"] for r in readiness["rows"])
+    assert readiness["all_ready"], readiness["rows"]  # every stage is registered
+    frozen = check_readiness(configs, default_cfg=ROOT / "configs" / "default.yaml", require_frozen_dev=True)
+    assert frozen["all_ready"], [r for r in frozen["rows"] if not r["ready"]]  # thresholds decided on dev
 
 
 def test_score_item_and_paired_statistics():
@@ -166,7 +167,9 @@ def test_run_ablation_end_to_end_and_single_run_lock(tmp_path: Path):
     row1 = tmp_path / "row_01_toy.yaml"
     row1.write_text(yaml.safe_dump({"ablation": {"row": "1", "role": "toy-base"}}), encoding="utf-8")
     row2 = tmp_path / "row_02_toy.yaml"
-    row2.write_text(yaml.safe_dump({"ablation": {"row": "2", "role": "toy-alt"}}), encoding="utf-8")
+    row2.write_text(  # a row may name its own seeds (10q: the exported seed-42 system)
+        yaml.safe_dump({"ablation": {"row": "2", "role": "toy-alt", "seeds": [42]}}), encoding="utf-8"
+    )
 
     now_win = TimeWindow(utc(2000, 12, 31, 0), utc(2000, 12, 31, 0))
     q_path = tmp_path / "dev.jsonl"
@@ -233,7 +236,7 @@ def test_run_ablation_end_to_end_and_single_run_lock(tmp_path: Path):
         out_dir=out_dir,
         runs_dir=runs_dir,
     )
-    assert len(res["run_ids"]) == 4
+    assert len(res["run_ids"]) == 3  # row 1: seeds 13 and 42; row 2: seed 42 only
     assert (out_dir / "ablation_per_seed.csv").exists()
     assert (out_dir / "ablation_table.csv").exists()
     assert (out_dir / "ablation_table.md").exists()
@@ -241,7 +244,7 @@ def test_run_ablation_end_to_end_and_single_run_lock(tmp_path: Path):
     assert (out_dir / "test_run_lock.json").exists()
 
     df_seed = pd.read_csv(out_dir / "ablation_per_seed.csv")
-    assert len(df_seed) == 4
+    assert len(df_seed) == 3 and list(df_seed[df_seed["row"].astype(str) == "2"]["seed"]) == [42]
     assert all(df_seed["leak_rate"] == 0.0)
 
     # Second test run MUST be blocked by the single-run lock
@@ -309,3 +312,24 @@ def test_evaluate_pipeline_uses_rerank_ranking_not_resolver_timeline(pipe, perso
     assert outcomes_abstain[0].recall_at_5 == 100.0
     assert outcomes_abstain[0].mrr_at_10 == pytest.approx(100.0 / 3.0)
     assert preds_abstain[0]["ranked_doc_ids"] == ["toy-01", "toy-02", "toy-03"]
+
+
+def test_off_thresholds_count_as_tuned_and_switch_the_cut_off_off(tmp_path):
+    from orgmemory.utils.config import threshold
+
+    assert threshold(None) is None and threshold("off") is None and threshold("OFF ") is None
+    assert threshold(False) is None  # an unquoted YAML `off` arrives as False
+    assert threshold(0.5) == 0.5 and threshold("2") == 2.0
+
+    row = tmp_path / "row_10_full.yaml"
+    row.write_text(
+        (ROOT / "configs" / "ablation" / "row_10_full.yaml").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    for value, ready_fields in (("null", True), ('"off"', False)):
+        cfg = tmp_path / f"default_{value.strip(chr(34))}.yaml"
+        text = (ROOT / "configs" / "default.yaml").read_text(encoding="utf-8")
+        for key in ("min_rel_score", "supersedes_min_cos", "abstain_min_score"):
+            text = re.sub(rf"(\n\s*{key}:)\s*\S+", rf"\1 {value}", text)
+        cfg.write_text(text, encoding="utf-8")
+        res = check_readiness([row], default_cfg=cfg, require_frozen_dev=True)
+        assert bool(res["rows"][0]["unfrozen_fields"]) is ready_fields

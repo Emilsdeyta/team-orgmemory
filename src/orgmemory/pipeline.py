@@ -10,7 +10,7 @@ outside the asker's readable set got through (docs/ARCHITECTURE.md §4.1).
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -18,6 +18,7 @@ from orgmemory import access, registry
 from orgmemory.access import AccessIndex
 from orgmemory.schemas import Answer, Candidate, Principal, QueryPlan, Resolution
 from orgmemory.store import Store
+from orgmemory.utils.config import threshold
 
 
 class Planner(Protocol):
@@ -125,10 +126,16 @@ class Pipeline:
         self._audit("timeline", principal, text, answer.found, cited, timings)
         return answer
 
-    def ask(self, text: str, principal: Principal) -> Answer:
+    def ask_steps(self, text: str, principal: Principal) -> Iterator[tuple[str, Answer]]:
+        """/ask in two steps for the streaming UI: ("front", versions without an answer), then
+        ("answer", the full answer). The answerer is the slow stage, so the sources and the change
+        banner can be shown first. One audit event, after the answer."""
         timings: dict[str, float] = {}
         scope = access.access_scope(principal)
         plan, readable, ranked, resolution = self._front(text, principal, timings)
+        front = Answer(found=resolution is not None, sentences=[], resolution=resolution, scope=scope)
+        front.timings_ms, front.plan = dict(timings), plan
+        yield "front", front
         if resolution is None:
             answer = not_found(scope)
         else:
@@ -140,6 +147,10 @@ class Pipeline:
         answer.timings_ms, answer.plan = timings, plan
         cited = [d for _, ids in answer.sentences for d in ids]
         self._audit("ask", principal, text, answer.found, cited, timings)
+        yield "answer", answer
+
+    def ask(self, text: str, principal: Principal) -> Answer:
+        *_, (_, answer) = self.ask_steps(text, principal)
         return answer
 
 
@@ -153,7 +164,7 @@ def build_pipeline(cfg: dict, store: Store | None = None, audit: AuditSink | Non
         store=store,
         access_index=AccessIndex(store.messages.values()),
         candidates=stages.get("candidates", 50),
-        abstain_min_score=cfg.get("answer", {}).get("abstain_min_score"),
+        abstain_min_score=threshold(cfg.get("answer", {}).get("abstain_min_score")),
         audit=audit if cfg.get("access", {}).get("audit", True) else None,
         log_questions=bool(cfg.get("access", {}).get("log_questions", False)),
         names={stage: stages[stage] for stage in registry.STAGES},

@@ -152,3 +152,80 @@ def test_demo_runbook_covers_three_personas_https_and_video_placeholders():
     text = (ROOT / "src" / "orgmemory" / "deploy" / "demo.md").read_text(encoding="utf-8")
     for expected in ("ceo", "trading_head", "trader", "ELDAR-TRAP-002", "mkcert", "device mode", "[TBD]"):
         assert expected in text
+
+
+def test_write_manifest_hashes_local_files_and_preserves_metadata(tmp_path):
+    fetch = _load_fetch_module()
+    root = tmp_path / "current"
+    contents = {
+        "models/m1.onnx": b"m1-local-bytes",
+        "models/m2.onnx": b"m2-local-bytes",
+        "models/m3.gguf": b"GGUF-local-bytes",
+        "models/m1.json": b'{"format": "onnx"}',
+    }
+    for relative, content in contents.items():
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+    (root / "manifest.json").write_text(
+        json.dumps({"version": "test", "models": ["m1", "m2", "m3"]}), encoding="utf-8"
+    )
+
+    checksums = fetch.write_manifest(root)
+    assert set(fetch.REQUIRED_FILES) <= set(checksums)
+    for relative, content in contents.items():
+        expected = hashlib.sha256(content).hexdigest()
+        assert checksums[relative] == expected
+        assert len(expected) == 64
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["version"] == "test" and manifest["models"] == ["m1", "m2", "m3"]
+    assert manifest["algorithm"] == "sha256"
+    assert manifest["files"]["models/m1.onnx"]["sha256"] == hashlib.sha256(
+        contents["models/m1.onnx"]
+    ).hexdigest()
+    assert manifest["files"]["models/m1.onnx"]["bytes"] == len(contents["models/m1.onnx"])
+    assert fetch.verify_artifacts(root) == checksums
+
+    lines = (root / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+    assert all(len(line.split()[0]) == 64 for line in lines)
+    assert "manifest.json" in {line.split(None, 1)[1] for line in lines}
+
+
+def test_write_manifest_cli_and_missing_file_error(tmp_path):
+    fetch = _load_fetch_module()
+    root = tmp_path / "current"
+    (root / "models").mkdir(parents=True)
+    for name in ("m1.onnx", "m2.onnx", "m3.gguf"):
+        (root / "models" / name).write_bytes(f"bytes-{name}".encode())
+    assert fetch.main(["--dir", str(root), "--write-manifest"]) == 0
+    assert (root / "SHA256SUMS").is_file() and (root / "manifest.json").is_file()
+    assert fetch.verify_artifacts(root)
+
+    incomplete = tmp_path / "incomplete"
+    (incomplete / "models").mkdir(parents=True)
+    (incomplete / "models" / "m1.onnx").write_bytes(b"only-one")
+    assert fetch.main(["--dir", str(incomplete), "--write-manifest"]) == 1
+
+
+def test_makefile_wires_manifest_tables_and_pdf_helpers():
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    assert "--write-manifest" in makefile
+    assert "tables:" in makefile and "scripts/results_to_latex.py" in makefile
+    assert "pdfs:" in makefile and "scripts/build_pdfs.py" in makefile
+
+
+def test_demo_runbook_records_reported_sha256_prefixes_and_manifest_workflow():
+    text = (ROOT / "src" / "orgmemory" / "deploy" / "demo.md").read_text(encoding="utf-8")
+    for expected in (
+        "e0ae56c4",
+        "a656f301",
+        "4fb8fc16",
+        "d019f0",
+        "9204c949",
+        "--write-manifest",
+        "m1.onnx",
+        "m2.onnx",
+        "m3.gguf",
+        "onnx_models.tar",
+    ):
+        assert expected in text

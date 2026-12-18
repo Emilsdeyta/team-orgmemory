@@ -1,6 +1,9 @@
 """Error analysis & blind human faithfulness evaluation for #20 and paper #27.
 
     python -m orgmemory.eval.errors --predictions runs/<row10_dir>/predictions.jsonl
+    python -m orgmemory.eval.errors --faithfulness-prepare m3=runs/row10/predictions.jsonl \\
+        --messages data/interim/messages.jsonl --faithfulness-n 50
+    python -m orgmemory.eval.errors --faithfulness-score faithfulness_key.jsonl rater_a.jsonl rater_b.jsonl
 
 Groups failed predictions by question type (``standard``, ``changed``, ``unanswerable``, ``trap``)
 and by root-cause category (both pipeline-stage errors and ARCHITECTURE §7.5 paper categories),
@@ -358,6 +361,45 @@ def write_error_outputs(
     return json_path, csv_path, md_path
 
 
+def _clip_excerpt(text: str, max_chars: int) -> str:
+    text = " ".join(text.split())
+    if len(text) <= max_chars:
+        return text
+    return text[: max_chars - 3].rstrip() + "..."
+
+
+def load_source_excerpts(
+    messages_path: str | Path,
+    doc_ids: set[str] | Sequence[str],
+    anonymizer: Anonymizer,
+    *,
+    max_chars: int = 1200,
+) -> dict[str, str]:
+    """Read cited messages from ``messages.jsonl`` and return anonymized excerpts by doc_id."""
+    wanted = {str(d) for d in doc_ids}
+    excerpts: dict[str, str] = {}
+    if not wanted:
+        return excerpts
+    with open(messages_path, encoding="utf-8") as f:
+        for line in f:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            doc_id = str(row.get("doc_id", ""))
+            if doc_id not in wanted or doc_id in excerpts:
+                continue
+            subject = str(row.get("subject") or "").strip()
+            body = str(row.get("body") or row.get("text") or row.get("clean_text") or "").strip()
+            parts = [f"Subject: {subject}"] if subject else []
+            if body:
+                parts.append(body)
+            raw = " ".join(" ".join(parts).split())
+            excerpts[doc_id] = _clip_excerpt(anonymizer.scrub(raw), max_chars)
+            if len(excerpts) == len(wanted):
+                break
+    return excerpts
+
+
 def prepare_faithfulness_blind_sheets(
     system_predictions: Mapping[str, Sequence[Mapping[str, Any]]],
     out_dir: Path,
@@ -365,6 +407,7 @@ def prepare_faithfulness_blind_sheets(
     n_per_system: int = 50,
     seed: int = 42,
     anonymizer: Anonymizer | None = None,
+    source_excerpts: Mapping[str, str] | None = None,
 ) -> tuple[Path, Path, Path]:
     """Sample, shuffle, and blind N answers per system for two independent human raters (#20)."""
     anon = anonymizer or Anonymizer(email_map={}, name_patterns=())
@@ -374,13 +417,20 @@ def prepare_faithfulness_blind_sheets(
         rows = [r for r in system_predictions[sys_name] if r.get("found")]
         sample = rows if len(rows) <= n_per_system else rng.sample(rows, n_per_system)
         for r in sample:
+            cited_ids = list(dict.fromkeys(str(d) for d in (r.get("cited_doc_ids") or ())))
+            sources = [
+                {"doc_id": doc_id, "excerpt": source_excerpts[doc_id]}
+                for doc_id in cited_ids
+                if source_excerpts and doc_id in source_excerpts
+            ]
             pool.append(
                 {
                     "system": sys_name,
                     "qid": r["qid"],
                     "question": anon.scrub(str(r.get("question", ""))),
                     "answer_text": anon.scrub(str(r.get("answer_text", ""))),
-                    "cited_doc_ids": list(r.get("cited_doc_ids") or ()),
+                    "cited_doc_ids": cited_ids,
+                    "sources": sources,
                 }
             )
     rng.shuffle(pool)
@@ -411,6 +461,7 @@ def prepare_faithfulness_blind_sheets(
                         "question": item["question"],
                         "answer_text": item["answer_text"],
                         "cited_doc_ids": item["cited_doc_ids"],
+                        "sources": item["sources"],
                     },
                     ensure_ascii=False,
                 )
@@ -421,6 +472,12 @@ def prepare_faithfulness_blind_sheets(
                 f"- **Question:** {item['question']}",
                 f"- **Answer:** {item['answer_text']}",
                 f"- **Cited docs:** `{item['cited_doc_ids']}`",
+            ]
+            if item["sources"]:
+                lines.append("- **Cited source excerpts:**")
+                for source in item["sources"]:
+                    lines.append(f"  - `{source['doc_id']}`: {source['excerpt']}")
+            lines += [
                 "- [ ] faithful (no unsupported claim)  - [ ] unsupported claim present",
                 "",
             ]
@@ -464,23 +521,104 @@ def load_jsonl(path: str | Path) -> list[dict[str, Any]]:
         return [json.loads(line) for line in f if line.strip()]
 
 
+def _parse_system_predictions(specs: Sequence[str]) -> dict[str, list[dict[str, Any]]]:
+    systems: dict[str, list[dict[str, Any]]] = {}
+    for spec in specs:
+        if "=" not in spec:
+            raise ValueError(f"expected SYSTEM=PREDICTIONS, got {spec!r}")
+        name, path = spec.split("=", 1)
+        name, path = name.strip(), path.strip()
+        if not name or not path:
+            raise ValueError(f"expected SYSTEM=PREDICTIONS, got {spec!r}")
+        if name in systems:
+            raise ValueError(f"duplicate system name: {name!r}")
+        systems[name] = load_jsonl(path)
+    return systems
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--predictions", required=True, help="predictions.jsonl from #19 row 10")
+    ap.add_argument("--predictions", help="predictions.jsonl from #19 row 10")
     ap.add_argument("--overrides", help="optional manual §7.5 category overrides JSONL")
     ap.add_argument("--org", default="configs/org.yaml")
     ap.add_argument("--owners", default="results/enron_stats/owner_addresses.json")
     ap.add_argument("--out-dir", default="results/errors")
     ap.add_argument("--max-examples", type=int, default=3)
+    ap.add_argument(
+        "--faithfulness-prepare",
+        nargs="+",
+        action="extend",
+        metavar="SYSTEM=PREDICTIONS",
+        help="prepare blind faithfulness sheets for one or more system=predictions.jsonl files",
+    )
+    ap.add_argument(
+        "--faithfulness-score",
+        nargs=3,
+        metavar=("KEY", "RATER_A", "RATER_B"),
+        help="score two rater JSONL files against faithfulness_key.jsonl and print JSON",
+    )
+    ap.add_argument(
+        "--messages",
+        help="optional messages.jsonl; when given, cited anonymized source excerpts are included",
+    )
+    ap.add_argument("--faithfulness-n", type=int, default=50, help="answers to sample per system")
     args = ap.parse_args(argv)
+
+    modes = [bool(args.predictions), bool(args.faithfulness_prepare), bool(args.faithfulness_score)]
+    if sum(modes) != 1:
+        ap.error("choose exactly one of --predictions, --faithfulness-prepare, --faithfulness-score")
+
+    if args.faithfulness_score:
+        key_path, rater_a_path, rater_b_path = map(Path, args.faithfulness_score)
+        result = score_faithfulness_agreement(key_path, rater_a_path, rater_b_path)
+        print(json.dumps(result, indent=2))
+        return 0
+
+    anon = Anonymizer.from_repo(
+        org_yaml=Path(args.org) if args.org else None,
+        owner_addresses_json=Path(args.owners) if args.owners else None,
+    )
+    if args.faithfulness_prepare:
+        try:
+            system_predictions = _parse_system_predictions(args.faithfulness_prepare)
+        except (ValueError, OSError) as exc:
+            ap.error(str(exc))
+        source_excerpts = None
+        if args.messages:
+            cited_ids = {
+                str(doc_id)
+                for rows in system_predictions.values()
+                for row in rows
+                if row.get("found")
+                for doc_id in (row.get("cited_doc_ids") or ())
+            }
+            try:
+                source_excerpts = load_source_excerpts(args.messages, cited_ids, anon)
+            except OSError as exc:
+                ap.error(str(exc))
+        key_path, items_path, sheet_path = prepare_faithfulness_blind_sheets(
+            system_predictions,
+            Path(args.out_dir),
+            n_per_system=args.faithfulness_n,
+            anonymizer=anon,
+            source_excerpts=source_excerpts,
+        )
+        print(
+            json.dumps(
+                {
+                    "key": str(key_path),
+                    "items": str(items_path),
+                    "sheet": str(sheet_path),
+                    "n_items": len(_read_jsonl_rows(key_path)),
+                },
+                indent=2,
+            )
+        )
+        return 0
 
     preds = load_jsonl(args.predictions)
     overrides = (
         {str(r["qid"]): r for r in load_jsonl(args.overrides)} if args.overrides else None
-    )
-    anon = Anonymizer.from_repo(
-        org_yaml=Path(args.org) if args.org else None,
-        owner_addresses_json=Path(args.owners) if args.owners else None,
     )
     summary = analyze_errors(
         preds,

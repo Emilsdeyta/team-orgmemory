@@ -294,6 +294,7 @@ def evaluate_pipeline_on_items(
                         "stale_at_1": out.stale_at_1,
                         "future_at_1": out.future_at_1,
                         "leak": False,
+                        "leaked_doc_ids": [],
                     }
                 )
 
@@ -337,6 +338,10 @@ def evaluate_pipeline_on_items(
                             "future_ids": [],
                             "relevant_ids": sorted(trap.relevant_ids()),
                             "found": ans.found,
+                            "recall_at_5": None,
+                            "ta_at_1": None,
+                            "stale_at_1": None,
+                            "future_at_1": None,
                             "pick_doc_id": _pick_doc(trap, ans),  # type: ignore[arg-type]
                             "ranked_doc_ids": trap_ranked_ids,
                             "pred_changed": bool(ans.resolution and ans.resolution.changed),
@@ -538,7 +543,8 @@ def run_ablation(
         role = str(ab.get("role", ""))
         pooled_outcomes[row_id] = []
 
-        for seed in seeds:
+        row_seeds = tuple(int(x) for x in ab.get("seeds", seeds))  # 10q: the exported seed-42 system only
+        for seed in row_seeds:
             set_seed(seed)
             seed_cfg = for_seed(cfg, seed)  # trained rows load the checkpoint of this seed
             pipe = build_pipeline(seed_cfg, store=store)
@@ -553,13 +559,13 @@ def run_ablation(
                 cluster_map=cluster_map,
                 predictions_out=preds,
             )
-            if seed == seeds[0]:
+            if seed == row_seeds[0]:
                 pooled_outcomes[row_id] = outcomes
             else:
                 # Average per-question outcomes across seeds for paired tests (same qid set)
                 prev = {o.qid: o for o in pooled_outcomes[row_id]}
                 merged: list[QuestionOutcome] = []
-                n_s = seeds.index(seed) + 1
+                n_s = row_seeds.index(seed) + 1
                 for o in outcomes:
                     p = prev[o.qid]
                     merged.append(

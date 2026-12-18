@@ -38,3 +38,17 @@ def for_seed(cfg: dict, seed: int) -> dict:
         return value.replace("{seed}", str(seed)) if isinstance(value, str) else value
 
     return fill(cfg)
+
+
+def threshold(value) -> float | None:
+    """A dev-tuned threshold: a number, or "off" when dev showed it should not be used.
+
+    `null` in a config means "not tuned yet" (the ablation's readiness check refuses it on the test
+    set); "off" means "tuned on dev and switched off". Both disable the cut-off at run time.
+    """
+    if value is None or value is False or (isinstance(value, str) and value.strip().lower() == "off"):
+        return None  # False: an unquoted `off` in YAML 1.1 is parsed as a boolean
+    if value is True:
+        raise ValueError("a threshold cannot be `on`/`true`; give a number or \"off\"")
+    return float(value)
+
