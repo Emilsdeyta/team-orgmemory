@@ -1,7 +1,7 @@
 # Slides · Role B: Models & Results (#28)
 
 4 slides for the 15-minute talk, after Problem & Data. About 4 minutes in all.
-Dev numbers come from `results/retrieval_dev/README.md`. `[TBD #19]` is filled once from the test ablation.
+Dev numbers come from `results/retrieval_dev/README.md`, test numbers from `results/ablation/` (#19).
 
 ---
 
@@ -51,21 +51,22 @@ Dev numbers come from `results/retrieval_dev/README.md`. `[TBD #19]` is filled o
 
 ## Slide 4 · Results on the frozen test set
 
-- **Headline, Stale@1 on 100 changed decisions:** plain RAG `[TBD #19]` → heuristic `[TBD #19]` → full system `[TBD #19]`.
-- **Verdicts, rules fixed in advance:** H1 (M1) `[TBD]` · H2a (time words) `[TBD]` · H2b (graph) `[TBD]` · H2c (beats the heuristic) `[TBD]`.
-- **Access:** leak rate on 40 traps and all questions as every persona: `[TBD #33]` (target 0; on dev 0 of 390).
-- **Deployed on a CPU (int8, M2 reads 10 candidates):** quality `[TBD row 10q]`, full latency `[TBD #23]`.
+- **Headline, Stale@1 on 100 changed decisions:** plain RAG 18.0 → heuristic 7.3 → full system 7.0. The resolver does the work: without it the full system is at 15.0.
+- **Verdicts, rules fixed in advance: none supported.** H1 (M1) rejected the other way: Recall@5 −6.5 (CI −10.5 to −2.9). H2a (time words) Δ 0. H2b (graph) Δ 0. H2c (beats the heuristic) TA@1 45.0 against 45.3, Δ −0.3 (CI −7.0 to +6.3).
+- **What the models did add:** M2 lifts MRR@10 from 82.9 to 85.1 and wins back the Recall@5 that M1 lost (95.4).
+- **Access:** no unreadable message in any of the 33 test runs (leak 0). The trap run (#33) is still open; on dev 0 of 390.
+- **Deployed on a CPU (int8, M2 reads 10 candidates):** retrieval p95 1.8 s on 4 threads (#22). Not in the test run; full answer latency is open (#23).
 
-**Figure:** Stale@1 of rows 3, 4, 9 and 10 with 95% confidence intervals.
+**Figure:** Stale@1 of rows 3, 4, 10 and 11 (18.0, 7.3, 7.0, 15.0), mean ± sd over three seeds.
 
-**Say:** a rejected hypothesis stays on the slide. Report the answer rate next to Stale@1, since a system that refuses more looks less stale.
+**Say:** a rejected hypothesis stays on the slide. TA@1 moves more between seeds (sd 6 to 9) than between rows, because with seed 13 the answerer answers only about two thirds of the changed questions.
 
 ---
 
 ## Questions to expect
 
 - **Why negatives only from other groups?** Same-group messages are other versions of the answer. Pushing them away would hide what M2 and the resolver must see.
-- **How do you know time helped?** Rows 9 and 10 differ only in the time words; paired bootstrap on the same questions.
+- **Did the time words help?** No. Rows 9 and 10 differ only in the time words, and they are stale on exactly the same test questions.
 - **Why a bi-encoder first?** Its passage vectors are computed once; a cross-encoder would have to read 237,712 chunks per question.
 - **Why average the weights?** Training alone lowered dev quality. The mean keeps the zero-shot behaviour. It was adopted after seeing dev, so dev is slightly optimistic.
 - **How do you guarantee no leak?** The mask comes before scoring, every stage is checked, and the leak evaluation tests rights with separate code.
