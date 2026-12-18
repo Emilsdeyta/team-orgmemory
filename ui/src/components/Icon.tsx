@@ -28,6 +28,11 @@ const PATHS: Record<string, string> = {
   chevron: 'M7 10l5 5 5-5',
   inbox: 'M4 13l3-8h10l3 8v6H4z M4 13h5l1 2h4l1-2h5',
   user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5',
+  folder: 'M3 6h6l2 2h10v11H3z',
+  unfile: 'M3 6h6l2 2h10v11H3z M9 13.5h6',
+  more: 'M6 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z M18 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
+  back: 'M19 12H5 M11 6l-6 6 6 6',
+  next: 'M10 7l5 5-5 5',
 };
 
 export type IconName = keyof typeof PATHS;
