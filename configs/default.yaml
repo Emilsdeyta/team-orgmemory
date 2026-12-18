@@ -32,6 +32,12 @@ access:
   audit: true                # log who asked, what was cited (no question text by default)
   log_questions: false
 
+auth:                        # API login (src/orgmemory/app/auth.py); accounts: python -m orgmemory.app.accounts init
+  db_path: data/users.db     # SQLite, scrypt hashes only; data/ is gitignored
+  session_hours: 12          # signed cookie, key from ORGMEMORY_SESSION_SECRET
+  cookie_secure: false       # true behind HTTPS (also set automatically when the request is https)
+  allow_persona_header: false  # X-Persona is spoofable: dev and tests only (ORGMEMORY_ALLOW_PERSONA_HEADER=1 for the benchmark)
+
 ids:
   doc_id: content_hash       # EnronMessage.doc_id; never a file path (Windows drops the trailing ".")
 
