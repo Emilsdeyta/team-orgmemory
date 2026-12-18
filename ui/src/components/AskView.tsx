@@ -25,6 +25,7 @@ interface AskViewProps {
   corpusNow: string | null;
   lens: string | null;
   onLens: (date: string | null) => void;
+  greetName?: string;
   initialQuestion?: string | null;
   onInitialAsked?: () => void;
   turns: Turn[];
@@ -136,7 +137,7 @@ export function AskView(props: AskViewProps) {
     <section className="ask" aria-label={t('nav.ask')}>
       <div className="thread" ref={thread}>
         {turns.map((turn) => (
-          <TurnView key={turn.id} turn={turn} corpusNow={corpusNow} persona={persona} />
+          <TurnView key={turn.id} turn={turn} corpusNow={corpusNow} persona={persona} greetName={props.greetName} />
         ))}
       </div>
       <div className="dock">{composer}</div>
@@ -204,7 +205,7 @@ function Composer(p: ComposerProps) {
         disabled={p.disabled}
       />
       <div className="composer-bar">
-        <PersonaChip persona={p.persona} personas={p.personas} onPersona={p.onPersona} />
+        {p.personas.length > 1 && <PersonaChip persona={p.persona} personas={p.personas} onPersona={p.onPersona} />}
         <LensChip lens={p.lens} onLens={p.onLens} corpusNow={p.corpusNow} />
         <span className="spacer" />
         {p.running ? (
@@ -300,7 +301,7 @@ function LensChip({ lens, onLens, corpusNow }: { lens: string | null; onLens: (d
 
 /* ------------------------------------------------------------------ one question and its answer */
 
-function TurnView({ turn, corpusNow, persona }: { turn: Turn; corpusNow: string | null; persona: Persona | null }) {
+function TurnView({ turn, corpusNow, persona, greetName }: { turn: Turn; corpusNow: string | null; persona: Persona | null; greetName?: string }) {
   const { t, lang } = useI18n();
   const [panel, setPanel] = useState<EvidenceTab | null>(null);
   const [activeDoc, setActiveDoc] = useState<string | null>(null);
@@ -345,7 +346,7 @@ function TurnView({ turn, corpusNow, persona }: { turn: Turn; corpusNow: string 
           )}
         </div>
 
-        <AnswerBlock turn={turn} activeDoc={activeDoc} onCite={(d) => open('sources', d)} />
+        <AnswerBlock turn={turn} activeDoc={activeDoc} onCite={(d) => open('sources', d)} greetName={greetName} />
 
         {found && front && front.timeline.length > 0 && (
           <Ribbon front={front} corpusNow={corpusNow} onOpen={() => open('timeline')} />
@@ -491,7 +492,7 @@ function ChangedLine({ current, onCompare }: { current: Source; onCompare: () =>
   );
 }
 
-function AnswerBlock({ turn, activeDoc, onCite }: { turn: Turn; activeDoc: string | null; onCite: (docId: string) => void }) {
+function AnswerBlock({ turn, activeDoc, onCite, greetName }: { turn: Turn; activeDoc: string | null; onCite: (docId: string) => void; greetName?: string }) {
   const { t, lang } = useI18n();
   const answer = turn.answer;
   const front = answer ?? turn.front;
@@ -504,6 +505,12 @@ function AnswerBlock({ turn, activeDoc, onCite }: { turn: Turn; activeDoc: strin
         <Icon name="alert" size={16} /> {t('answer.error', { error: turn.error })}
       </p>
     );
+  }
+  if (answer?.smalltalk) {
+    return <p className="answer">{t(answer.smalltalk === 'thanks' ? 'smalltalk.thanks' : 'smalltalk.greeting', { name: greetName ?? '' })}</p>;
+  }
+  if (turn.finished !== null && !answer && !turn.front) {
+    return <p className="muted small">{t('ask.stopped')}</p>;
   }
   if (front && !front.found) {
     return (

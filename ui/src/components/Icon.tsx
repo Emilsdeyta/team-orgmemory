@@ -1,6 +1,7 @@
 // Inline line icons (24×24, stroke = currentColor), drawn for this app.
 const PATHS: Record<string, string> = {
   ask: 'M4 5h16v11H9l-5 4z',
+  logout: 'M10 4H5v16h5 M15 8l4 4-4 4 M19 12H9',
   summary: 'M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5',
   shield: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z M9 12l2 2 4-4',
   send: 'M5 12h13 M13 6l6 6-6 6',

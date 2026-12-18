@@ -35,7 +35,7 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '^/(ask|timeline|summarize|personas|about|health|ready)': 'http://127.0.0.1:8000',
+      '^/(ask|timeline|summarize|personas|about|health|ready|login|logout|me|inbox|changes)': 'http://127.0.0.1:8000',
     },
   },
   test: { environment: 'node' },

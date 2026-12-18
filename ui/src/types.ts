@@ -45,6 +45,19 @@ export interface AnswerSentence {
 export interface AnswerBody extends Front {
   sentences: AnswerSentence[];
   sources: Source[];
+  /** Set when the question was only a greeting or thanks: no search was run. */
+  smalltalk?: 'greeting' | 'thanks' | null;
+}
+
+export interface Me {
+  username: string;
+  display_name: string;
+  first_name: string;
+  title: string;
+  persona: string;
+  mailbox: string | null;
+  role: string;
+  scope: string;
 }
 
 export interface Persona {
