@@ -9,11 +9,11 @@
 \toprule
 ID & Comparison & $\Delta$ & 95\% CI & Verdict \\
 \midrule
-H1 & row 5 vs 2 (Recall@5) & [TBD] & [TBD] & [TBD] \\
-H2a & row 10 vs 9 (Stale@1) & [TBD] & [TBD] & [TBD] \\
-H2b & row 10 vs 8 (TA@1) & [TBD] & [TBD] & [TBD] \\
-H2c & row 10 vs 4 (TA@1) & [TBD] & [TBD] & [TBD] \\
-H2-NI & row 10 vs 9, 8, 4 (standard Recall@5) & [TBD] & [TBD] & [TBD] \\
+H1 & row 5 vs row 2 (Recall@5) & -6.51 & [-10.48, -2.86] & Rejected \\
+H2a & row 10 vs row 9 (Stale@1) & +0.00 & [+0.00, +0.00] & Rejected \\
+H2b & row 10 vs row 8 (TA@1) & +0.00 & [-1.00, +1.00] & Rejected \\
+H2c & row 10 vs row 4 (TA@1) & -0.33 & [-7.00, +6.33] & Rejected \\
+H2-NI & row 10 vs rows \{9, 8, 4\} (standard Recall@5) & --- & --- & Rejected \\
 H3 & M3 LoRA vs 1.5B zero-shot (unsupported claim share) & [TBD] & [TBD] & [TBD] \\
 \bottomrule
 \end{tabular}
