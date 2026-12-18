@@ -2,11 +2,13 @@
 
     python scripts/fetch_artifacts.py --dir artifacts/current
     python scripts/fetch_artifacts.py --dir artifacts/current --url <base-url-or-directory>
+    python scripts/fetch_artifacts.py --dir artifacts/current --write-manifest
 
 An artifact directory must hold manifest.json, models/m1.onnx, models/m2.onnx, models/m3.gguf and
 SHA256SUMS. Every file listed in SHA256SUMS is checked before a download replaces the target
 (D-product.md decision 8). Without --url, or with --offline/--verify-only, only the local directory
-is verified and no network is used.
+is verified and no network is used. ``--write-manifest`` hashes the local files in ``--dir`` and
+writes full 64-character SHA-256 entries to both manifest.json and SHA256SUMS before verifying.
 """
 
 from __future__ import annotations
@@ -29,7 +31,13 @@ REQUIRED_FILES = (
     "models/m2.onnx",
     "models/m3.gguf",
 )
+REQUIRED_MODEL_FILES = (
+    "models/m1.onnx",
+    "models/m2.onnx",
+    "models/m3.gguf",
+)
 CHECKSUM_FILE = "SHA256SUMS"
+MANIFEST_FILE = "manifest.json"
 DEFAULT_DIR = Path("artifacts/current")
 CHUNK = 1024 * 1024
 
@@ -120,6 +128,55 @@ def _is_url(source: str) -> bool:
     return "://" in source
 
 
+def write_manifest(directory: str | Path = DEFAULT_DIR) -> dict[str, str]:
+    """Hash local artifact files and write full SHA-256 ``manifest.json`` + ``SHA256SUMS``."""
+    root = Path(directory)
+    if not root.is_dir():
+        raise ArtifactError(f"artifact directory not found: {root}")
+    missing = [rel for rel in REQUIRED_MODEL_FILES if not (root / rel).is_file()]
+    if missing:
+        raise ArtifactError(
+            f"missing required artifact files in {root}: {', '.join(missing)}"
+        )
+
+    manifest_path = root / MANIFEST_FILE
+    manifest: dict[str, object] = {}
+    if manifest_path.is_file():
+        try:
+            existing = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ArtifactError(f"invalid {MANIFEST_FILE} in {root}: {exc}") from exc
+        if not isinstance(existing, dict):
+            raise ArtifactError(f"{MANIFEST_FILE} in {root} must be a JSON object")
+        manifest = dict(existing)
+
+    files_meta: dict[str, dict[str, object]] = {}
+    checksums: dict[str, str] = {}
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(root).as_posix()
+        if relative in (CHECKSUM_FILE, MANIFEST_FILE):
+            continue
+        digest = sha256_file(path)
+        checksums[relative] = digest
+        files_meta[relative] = {"sha256": digest, "bytes": path.stat().st_size}
+
+    manifest["algorithm"] = "sha256"
+    manifest["files"] = files_meta
+    manifest_path.write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    checksums[MANIFEST_FILE] = sha256_file(manifest_path)
+    lines = [f"{checksums[rel]}  {rel}" for rel in sorted(checksums)]
+    (root / CHECKSUM_FILE).write_text(
+        "\n".join(lines) + "\n", encoding="utf-8", newline="\n"
+    )
+    return verify_artifacts(root)
+
+
 def _fetch_one(source: str, relative: str, destination: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     if _is_url(source):
@@ -182,6 +239,11 @@ def main(argv: list[str] | None = None) -> int:
         "--force", action="store_true", help="download even when the local directory is already valid"
     )
     parser.add_argument(
+        "--write-manifest",
+        action="store_true",
+        help="hash local files in --dir and write full 64-character manifest.json + SHA256SUMS",
+    )
+    parser.add_argument(
         "--offline",
         "--verify-only",
         action="store_true",
@@ -191,6 +253,17 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     directory = Path(args.dir)
     try:
+        if args.write_manifest:
+            if args.url and not args.offline:
+                raise ArtifactError(
+                    "--write-manifest operates on local --dir files; do not pass --url"
+                )
+            checksums = write_manifest(directory)
+            print(
+                f"OK: wrote {MANIFEST_FILE} and {CHECKSUM_FILE} in {directory} "
+                f"({len(checksums)} files, {len(REQUIRED_FILES)} required)"
+            )
+            return 0
         if args.url and not args.offline:
             checksums = fetch_artifacts(args.url, directory, force=args.force)
         else:
@@ -199,7 +272,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         if args.url is None or args.offline:
             print(
-                "Hint: copy an offline bundle to --dir or pass --url <base-url-or-directory>.",
+                "Hint: copy an offline bundle to --dir, run --write-manifest when raw files "
+                "arrive, or pass --url <base-url-or-directory>.",
                 file=sys.stderr,
             )
         return 1

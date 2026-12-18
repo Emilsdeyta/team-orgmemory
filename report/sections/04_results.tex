@@ -1,0 +1,63 @@
+\section{Results}
+\label{sec:results}
+
+The evaluation results below are generated from the frozen-test artefacts under \texttt{results/}
+by \texttt{scripts/results\_to\_latex.py}. Unmeasured entries remain \texttt{[TBD]} until the
+single locked test run (\#19) and the downstream error and faithfulness analyses complete; no
+number is reported before it is measured.
+
+\subsection{Main Ablation}
+\label{sec:results-ablation}
+
+Table~\ref{tab:ablation} reports the twelve ablation conditions: rows 1--11 are the controlled
+comparisons of plain RAG ($B_2$), the temporal-resolver heuristic ($B_3$), the trained
+components, and the full system, averaged over seeds; row 10q is the exported int8/Q4 deployment
+benchmark. Every row uses the same planner and evaluation set.
+
+\input{generated/ablation_table}
+
+\subsection{Hypothesis Verdicts}
+\label{sec:results-verdicts}
+
+Table~\ref{tab:verdicts} records the verdicts for H1, H2a, H2b, H2c, H2-NI, and H3 under the
+decision rules fixed in Table~\ref{tab:hypotheses}. The supported, partly supported, and rejected
+outcomes are reported without redefining the tests after seeing the test set.
+
+\input{generated/verdicts_table}
+
+\subsection{Error Analysis}
+\label{sec:results-errors}
+
+Failed predictions are grouped by question type and by root-cause category using the
+anonymised error analysis (\#20). Table~\ref{tab:errors} gives the share of each category among
+errors and among all predictions, and Table~\ref{tab:errors-by-type} breaks the errors down by
+question type. Categorical descriptions and anonymised examples remain in the generated error
+report.
+
+\input{generated/errors_table}
+
+\subsection{Faithfulness and Inter-Rater Agreement}
+\label{sec:results-faithfulness}
+
+Two independent raters judged a blinded sample of answers per system for unsupported claims.
+Table~\ref{tab:faithfulness} reports per-system faithfulness and the share of answers with an
+unsupported claim, together with Cohen's $\kappa$ for inter-rater agreement.
+
+\begin{table}[t]
+\centering
+\caption{Human faithfulness evaluation on blinded answers per system and inter-rater Cohen's
+$\kappa$. Values are filled from the two independent rater sheets (\#20); \texttt{[TBD]} marks
+pending results.}
+\label{tab:faithfulness}
+\small
+\begin{tabular}{lrr}
+\toprule
+System & Faithfulness (\%) & Unsupported claim (\%) \\
+\midrule
+M3 (LoRA) & [TBD] & [TBD] \\
+Qwen2.5-1.5B zero-shot & [TBD] & [TBD] \\
+\midrule
+Cohen's $\kappa$ (two raters) & \multicolumn{2}{c}{[TBD]} \\
+\bottomrule
+\end{tabular}
+\end{table}
