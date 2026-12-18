@@ -32,8 +32,8 @@ DEFAULT_ROLES = {
     "3": "B2, plain RAG",
     "4": "B3, heuristic",
     "5": "H1",
-    "6": "",
-    "7": "",
+    "6": "M1 hybrid",
+    "7": "+ M2 text",
     "8": "H2b control",
     "9": "H2a control",
     "10": "full system",
@@ -153,13 +153,24 @@ def _load_ablation_csv(path: Path) -> dict[str, dict[str, str]]:
 
 def render_ablation_table(csv_path: Path | None) -> str:
     rows = _load_ablation_csv(csv_path) if csv_path is not None else {}
+    if rows and "10q" not in rows:
+        caption = (
+            r"\caption{Main ablation results on the 250 frozen test questions, mean $\pm$ sd over "
+            r"seeds 13, 42 and 2026. Recall@5 and MRR@10 are over the 210 answerable questions, "
+            r"TA@1 and Stale@1 over the 100 changed ones, Refusal over all 250. All metrics except "
+            r"p95 retrieval latency (evaluation GPU) are percentages.}"
+        )
+    else:
+        caption = (
+            r"\caption{Main ablation results on the frozen test set (rows 1--11: mean $\pm$ sd over "
+            r"seeds; row 10q: exported seed-42 system). All metrics except p95 latency are "
+            r"percentages; [TBD] marks values pending the final run.}"
+        )
     lines = [
         _HEADER.rstrip("\n"),
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Main ablation results on the frozen test set (rows 1--11: mean $\pm$ sd over "
-        r"seeds; row 10q: exported seed-42 system). All metrics except p95 latency are "
-        r"percentages; [TBD] marks values pending the final run.}",
+        caption,
         r"\label{tab:ablation}",
         r"\scriptsize",
         r"\setlength{\tabcolsep}{3.5pt}",
@@ -169,6 +180,8 @@ def render_ablation_table(csv_path: Path | None) -> str:
         r"\midrule",
     ]
     for row_id in ABLATION_ROWS:
+        if rows and row_id == "10q" and row_id not in rows:
+            continue  # row 10q is not part of the locked run; drop it rather than print [TBD]
         row = rows.get(row_id, {})
         role = str(row.get("role") or DEFAULT_ROLES.get(row_id, "")).strip()
         role_tex = latex_escape(role) if role else "---"
