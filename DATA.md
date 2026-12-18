@@ -522,6 +522,29 @@ The four settings were picked from a 36-point grid on the same 65 items, so the 
 optimistic. In the sweep, the neighbouring settings (ratio 0.5 with subject links, pool 10 or 20,
 anchor from 1 or 3) gave TA@1 between 57.7 and 61.5. The test set was not used.
 
+### Thresholds
+
+Three cut-offs were left to dev: `resolver.min_rel_score` (drop candidates below a score),
+`graph.supersedes_min_cos` (let supersedes hints link versions and confirm a change) and
+`answer.abstain_min_score` (answer "not found" below a retrieval score). Swept on the frozen 50 dev
+questions (`questions/dev.jsonl`), BM25 + graph + temporal resolver, gold time window:
+
+| setting | TA@1 | Stale@1 | change flag recall | false refusals |
+|---|---:|---:|---:|---:|
+| all off | 55 | 5 | 30 | 0 |
+| `min_rel_score` 5 | 55 | 5 | 30 | 0 |
+| `min_rel_score` 10 | 45 | 15 | 30 | 2 |
+| `min_rel_score` 15 | 30 | 5 | 15 | 28 |
+| `min_rel_score` 20 | 10 | 5 | 0 | 68 |
+| `supersedes_min_cos` 0.2 / 0.3 | 55 | 5 | 20 | 0 |
+| `supersedes_min_cos` 0.4 / 0.5 | 55 | 5 | 5 | 0 |
+
+No value helps and most hurt. `min_rel_score` is also an absolute score, and the rows of the ablation
+score on different scales (BM25 8–36, RRF, M2 logits), so one value cannot mean the same thing in every
+row. The abstain gate is in "Abstain gate" below. All three are set to `"off"` in `configs/default.yaml`:
+the cut-off is not used, and the ablation's readiness check counts the value as decided (a `null` there
+still means "not tuned yet" and blocks the test run). Decided before the test set was run.
+
 ## Training labels (L1–L4)
 
 `python -m orgmemory.labels.build_labels --bm25-negatives data/interim/bm25_negatives.jsonl` (#11)

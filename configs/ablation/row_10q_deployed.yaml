@@ -3,6 +3,7 @@ ablation:
   role: "deployed system"
   description: "Row 10 deployed with ONNX int8 (M1/M2) and GGUF Q4_K_M (M3)"
   quantized: true
+  seeds: [42]   # the exported seed-42 system (paper, Setup); rows 1-11 run 13, 42, 2026
 
 pipeline:
   planner: calendar
