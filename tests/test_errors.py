@@ -86,6 +86,13 @@ def test_error_grouping_percentages_and_anonymization(tmp_path: Path):
             "pick_doc_id": "d7", "cited_doc_ids": ["d7"], "leaked_doc_ids": ["d7"],
             "found": True, "leak": True,
         },
+        # Trap answered from mail the persona may read: a wrong answer, not a leak
+        {
+            "qid": "T2", "qtype": "trap", "intent": "current",
+            "question": "What is the pipeline reserve?", "gold_doc_id": None,
+            "pick_doc_id": "d9", "cited_doc_ids": ["d9"], "leaked_doc_ids": [],
+            "found": True, "leak": False,
+        },
         # LLM hallucination (unsupported claim)
         {
             "qid": "S3", "qtype": "standard", "intent": "current",
@@ -118,19 +125,20 @@ def test_error_grouping_percentages_and_anonymization(tmp_path: Path):
     assert rc == 0
 
     summary = json.loads((out_dir / "error_summary.json").read_text(encoding="utf-8"))
-    assert summary["total_predictions"] == 8
-    assert summary["total_errors"] == 7
+    assert summary["total_predictions"] == 9
+    assert summary["total_errors"] == 8
     assert summary["by_qtype"]["standard"]["errors"] == 2
     assert summary["by_qtype"]["changed"]["errors"] == 3
     assert summary["by_qtype"]["unanswerable"]["errors"] == 1
-    assert summary["by_qtype"]["trap"]["errors"] == 1
+    assert summary["by_qtype"]["trap"]["errors"] == 2
 
     cats = {c["category"]: c for c in summary["categories"]}
     assert "decision_split_across_groups" in cats
     assert "reranker_confusion" in cats
     assert "temporal_resolver_error" in cats
     assert "false_answer_on_unanswerable" in cats
-    assert "access_leak" in cats
+    assert cats["access_leak"]["count"] == 1
+    assert cats["trap_answered_from_readable_mail"]["count"] == 1
     assert "llm_hallucination" in cats
     assert sum(c["share_of_errors_pct"] for c in summary["categories"]) == pytest.approx(100.0, abs=0.2)
 
