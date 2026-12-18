@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { api } from '../api';
-import { formatDate, formatMs } from '../format';
+import { withLens } from '../conversations';
+import { formatDate } from '../format';
 import { roleLabel, useI18n } from '../i18n';
 import type { Front, Persona } from '../types';
 import { Icon } from './Icon';
@@ -9,7 +10,7 @@ const EXAMPLE = 'What is the latest status on approving Koch Hydrocarbon Co. for
 
 type Cell = { state: 'waiting' } | { state: 'running' } | { state: 'done'; body: Front } | { state: 'error'; message: string };
 
-export function AccessView({ personas }: { personas: Persona[] }) {
+export function AccessView({ personas, lens }: { personas: Persona[]; lens: string | null }) {
   const { t, lang } = useI18n();
   const [question, setQuestion] = useState(EXAMPLE);
   const [cells, setCells] = useState<Record<string, Cell>>({});
@@ -30,7 +31,7 @@ export function AccessView({ personas }: { personas: Persona[] }) {
       if (ctrl.signal.aborted) break;
       setCells((c) => ({ ...c, [p.id]: { state: 'running' } }));
       try {
-        const body = await api.timeline(q, p.id, ctrl.signal);
+        const body = await api.timeline(withLens(q, lens), p.id, ctrl.signal);
         setCells((c) => ({ ...c, [p.id]: { state: 'done', body } }));
       } catch (err) {
         if (ctrl.signal.aborted) break;
@@ -54,60 +55,74 @@ export function AccessView({ personas }: { personas: Persona[] }) {
         </button>
       </form>
 
-      <div className="persona-grid">
-        {personas.map((p) => {
-          const cell = cells[p.id];
-          return (
-            <article key={p.id} className="card persona-card">
-              <header>
-                <span className="avatar" aria-hidden>
-                  {p.alias.slice(0, 1).toUpperCase()}
-                </span>
-                <div>
-                  <strong>{p.alias}</strong>
-                  <span className="muted small">
-                    {roleLabel(t, p.role)}
-                    {p.departments.length ? ` · ${p.departments.join(', ')}` : ''}
-                  </span>
-                </div>
-                <span className={`badge ${p.restricted ? 'badge-limited' : 'badge-all'}`}>
-                  <Icon name={p.restricted ? 'lock' : 'globe'} size={12} /> {p.restricted ? t('access.limited') : t('access.all')}
-                </span>
-              </header>
-              {!cell && <p className="muted small">—</p>}
-              {cell?.state === 'waiting' && <p className="muted small">…</p>}
-              {cell?.state === 'running' && <div className="skeleton" />}
-              {cell?.state === 'error' && (
-                <p className="is-error small">
-                  <Icon name="alert" size={14} /> {cell.message}
-                </p>
-              )}
-              {cell?.state === 'done' &&
-                (cell.body.found ? (
-                  <>
-                    <p className="result-line is-found">
-                      <Icon name="check" size={16} /> {t('access.found', { n: cell.body.timeline.length })}
-                    </p>
-                    <ul className="mini-versions">
-                      {cell.body.timeline.map((v) => (
-                        <li key={v.doc_id} className={v.is_current ? 'is-current' : ''}>
-                          <time dateTime={v.date}>{formatDate(v.date, lang)}</time>
-                          <span>{v.subject}</span>
-                        </li>
+      <div className="table-wrap">
+        <table className="access-table">
+          <thead>
+            <tr>
+              <th scope="col">{t('access.col.persona')}</th>
+              <th scope="col">{t('access.col.scope')}</th>
+              <th scope="col">{t('access.col.result')}</th>
+              <th scope="col">{t('access.col.versions')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {personas.map((p) => {
+              const cell = cells[p.id];
+              const done = cell?.state === 'done' ? cell.body : null;
+              return (
+                <tr key={p.id} className={done ? (done.found ? 'is-found' : 'is-none') : ''}>
+                  <th scope="row">
+                    <span className="avatar" aria-hidden>
+                      {p.alias.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="who">
+                      <strong>{p.alias}</strong>
+                      <span className="muted small">
+                        {roleLabel(t, p.role)}
+                        {p.departments.length ? ` · ${p.departments.join(', ')}` : ''}
+                      </span>
+                    </span>
+                  </th>
+                  <td>
+                    <span className="tag tag-neutral">
+                      <Icon name={p.restricted ? 'lock' : 'globe'} size={12} /> {p.restricted ? t('access.limited') : t('access.all')}
+                    </span>
+                  </td>
+                  <td>
+                    {!cell && <span className="muted">—</span>}
+                    {cell?.state === 'waiting' && <span className="muted">…</span>}
+                    {cell?.state === 'running' && <span className="spinner" aria-label="…" />}
+                    {cell?.state === 'error' && (
+                      <span className="is-error small">
+                        <Icon name="alert" size={14} /> {cell.message}
+                      </span>
+                    )}
+                    {done &&
+                      (done.found ? (
+                        <span className="result is-found">
+                          <Icon name="check" size={14} /> {t('access.found', { n: done.timeline.length })}
+                        </span>
+                      ) : (
+                        <span className="result">{t('access.notFound')}</span>
                       ))}
-                    </ul>
-                  </>
-                ) : (
-                  <p className="result-line">
-                    <Icon name="search" size={16} /> {t('access.notFound')}
-                  </p>
-                ))}
-              {cell?.state === 'done' && (
-                <p className="muted small">{formatMs(Object.values(cell.body.timings_ms).reduce((a, b) => a + b, 0))}</p>
-              )}
-            </article>
-          );
-        })}
+                  </td>
+                  <td>
+                    {done?.found && (
+                      <ul className="mini-versions">
+                        {done.timeline.map((v) => (
+                          <li key={v.doc_id} className={v.is_current ? 'is-current' : ''}>
+                            <time dateTime={v.date}>{formatDate(v.date, lang)}</time>
+                            <span>{v.subject}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
       <p className="muted small note">
         <Icon name="shield" size={14} /> {t('access.note')}

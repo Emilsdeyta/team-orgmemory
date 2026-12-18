@@ -1,5 +1,5 @@
 import { readSse } from './sse';
-import type { About, AnswerBody, Front, Persona, SummaryBody } from './types';
+import type { About, AnswerBody, Front, Me, Persona, SummaryBody } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -27,6 +27,10 @@ async function call<T>(path: string, persona: string | null, init: RequestInit =
 
 export const api = {
   about: () => call<About>('/about', null),
+  me: () => call<Me>('/me', null),
+  login: (username: string, password: string) =>
+    call<Me>('/login', null, { method: 'POST', body: JSON.stringify({ username, password }) }),
+  logout: () => call<{ ok: boolean }>('/logout', null, { method: 'POST' }),
   personas: () => call<Persona[]>('/personas', null),
   ready: () => call<{ ready: boolean }>('/ready', null),
   timeline: (question: string, persona: string, signal?: AbortSignal) =>

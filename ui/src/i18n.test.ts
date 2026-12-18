@@ -14,6 +14,6 @@ describe('i18n', () => {
   });
 
   it('fills placeholders', () => {
-    expect(translate('en', 'access.found', { n: 3 })).toBe('3 versions found');
+    expect(translate('en', 'access.found', { n: 3 })).toBe('Versions found: 3');
   });
 });

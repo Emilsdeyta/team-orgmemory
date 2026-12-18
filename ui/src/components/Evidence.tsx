@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { citationNumbers } from '../citations';
-import { diffWords } from '../diff';
+import { changedShare, diffWords, isSalient, type Part } from '../diff';
 import { formatDate, senderName } from '../format';
 import { useI18n } from '../i18n';
 import type { AnswerBody, Front, Source, Version } from '../types';
@@ -117,7 +117,7 @@ function SourceCard({
 }
 
 function Timeline({ front, compare, onCompare }: { front: Front | null; compare: boolean; onCompare: (on: boolean) => void }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const versions = front?.timeline ?? [];
   const plan = front?.plan;
   if (!versions.length) return <p className="muted">{t('timeline.empty')}</p>;
@@ -136,8 +136,6 @@ function Timeline({ front, compare, onCompare }: { front: Front | null; compare:
           <Icon name="change" size={16} /> {compare ? t('timeline.hideCompare') : t('timeline.compare')}
         </button>
       )}
-      {canCompare && compare && <Compare before={asOf!} after={current!} />}
-
       <ol className="timeline">
         {markerAfter === -1 && <AskedMarker date={askedDate!} />}
         {versions.map((v, i) => (
@@ -146,7 +144,7 @@ function Timeline({ front, compare, onCompare }: { front: Front | null; compare:
           </TimelineItem>
         ))}
       </ol>
-      <p className="muted small">{formatDate(versions[0].date, lang)} – {formatDate(versions[versions.length - 1].date, lang)}</p>
+      {canCompare && compare && <Compare before={asOf!} after={current!} />}
     </div>
   );
 }
@@ -189,24 +187,25 @@ function AskedMarker({ date }: { date: string }) {
 function Compare({ before, after }: { before: Source; after: Source }) {
   const { t, lang } = useI18n();
   const parts = diffWords(before.excerpt, after.excerpt);
+  // A rewrite marks only the values a reader looks for; a small edit marks every changed word.
+  const onlySalient = changedShare(parts) > 0.5;
+  const mark = (p: Part, i: number) => {
+    if (p.kind === 'same' || (onlySalient && !isSalient(p.text))) return <span key={i}>{p.text}</span>;
+    return p.kind === 'del' ? <del key={i}>{p.text}</del> : <ins key={i}>{p.text}</ins>;
+  };
   return (
     <figure className="compare">
       <figcaption>
         <strong>{t('timeline.diff.title', { from: formatDate(before.date, lang), to: formatDate(after.date, lang) })}</strong>
-        <span className="muted small">{t('timeline.diff.note')}</span>
       </figcaption>
       <div className="diff-pair">
-        <div className="diff-side">
-          <span className="badge badge-asof">{formatDate(before.date, lang)}</span>
-          <p className="diff">
-            {parts.filter((p) => p.kind !== 'add').map((p, i) => (p.kind === 'del' ? <del key={i}>{p.text}</del> : <span key={i}>{p.text}</span>))}
-          </p>
+        <div className="diff-side is-before">
+          <span className="diff-label">{formatDate(before.date, lang)}</span>
+          <p className="diff">{parts.filter((p) => p.kind !== 'add').map(mark)}</p>
         </div>
-        <div className="diff-side">
-          <span className="badge badge-current">{formatDate(after.date, lang)}</span>
-          <p className="diff">
-            {parts.filter((p) => p.kind !== 'del').map((p, i) => (p.kind === 'add' ? <ins key={i}>{p.text}</ins> : <span key={i}>{p.text}</span>))}
-          </p>
+        <div className="diff-side is-after">
+          <span className="diff-label">{formatDate(after.date, lang)}</span>
+          <p className="diff">{parts.filter((p) => p.kind !== 'del').map(mark)}</p>
         </div>
       </div>
     </figure>

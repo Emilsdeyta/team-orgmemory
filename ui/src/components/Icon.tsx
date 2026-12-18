@@ -1,6 +1,7 @@
 // Inline line icons (24×24, stroke = currentColor), drawn for this app.
 const PATHS: Record<string, string> = {
   ask: 'M4 5h16v11H9l-5 4z',
+  logout: 'M10 4H5v16h5 M15 8l4 4-4 4 M19 12H9',
   summary: 'M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5',
   shield: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z M9 12l2 2 4-4',
   send: 'M5 12h13 M13 6l6 6-6 6',
@@ -25,7 +26,14 @@ const PATHS: Record<string, string> = {
   chat: 'M5 5h14v10H10l-5 4z',
   calendar: 'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4',
   settings: 'M4 7h10 M18 7h2 M4 17h4 M12 17h8 M14 5v4 M8 15v4',
+  chevron: 'M7 10l5 5 5-5',
+  inbox: 'M4 13l3-8h10l3 8v6H4z M4 13h5l1 2h4l1-2h5',
   user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5',
+  folder: 'M3 6h6l2 2h10v11H3z',
+  unfile: 'M3 6h6l2 2h10v11H3z M9 13.5h6',
+  more: 'M6 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z M18 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
+  back: 'M19 12H5 M11 6l-6 6 6 6',
+  next: 'M10 7l5 5-5 5',
 };
 
 export type IconName = keyof typeof PATHS;

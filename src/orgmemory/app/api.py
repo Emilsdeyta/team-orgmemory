@@ -2,16 +2,25 @@
 
     ORGMEMORY_CONFIG=configs/dev.yaml uvicorn orgmemory.app.api:app
 
-The caller is identified by the `X-Persona` header: inline `personas` in the config (dev/tests) or the
-personas in `access.org` (configs/org.yaml). A real deployment replaces this with single sign-on;
-everything after the Principal stays the same.
+The caller is the account of the session cookie (POST /login, app/auth.py): each account maps to one
+persona (inline `personas` in the config for dev/tests, or the personas in `access.org`) and one
+mailbox. The `X-Persona` header is accepted only where `auth.allow_persona_header` is true (dev and
+tests) or ORGMEMORY_ALLOW_PERSONA_HEADER=1 (the CPU benchmark). Everything after the Principal is the same.
 
+    POST /login     {username, password} -> session cookie (HttpOnly, SameSite=Lax, 12 h)
+    POST /logout    clears the cookie
+    GET  /me        the logged-in account
     GET  /health    the process is up
     GET  /ready     the corpus, indexes and models the config names are loaded (503 until then)
     GET  /personas  persona switcher entries (#35)
     POST /ask       answer with citations, the plan and the version timeline (#7)
     POST /timeline  sources and versions only, no answerer: fast first paint (#34)
     POST /summarize summary, decisions and tasks of an uploaded text (#25, app/summarize.py)
+    GET  /inbox     mail addressed to the account's mailbox on one day (app/inbox.py)
+    POST /inbox/digest  the /summarize body over one day of that inbox
+    GET  /changes   change announcements with their earlier version, newest first, paged
+
+A greeting or a thank-you sent to /ask is answered without a search (app/smalltalk.py).
 """
 
 from __future__ import annotations
@@ -19,19 +28,30 @@ from __future__ import annotations
 import json
 import logging
 import os
+from dataclasses import dataclass
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI, Header, HTTPException, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from orgmemory import __version__
-from orgmemory.access import PersonaSpec, load_org_policy
-from orgmemory.app.summarize import make_router
+from orgmemory.access import PersonaSpec, access_scope
+from orgmemory.app import auth
+from orgmemory.app.inbox import digest_text, inbox_day, parse_before, visible_changes
+from orgmemory.app.smalltalk import MAX_CHARS as SMALLTALK_MAX_CHARS
+from orgmemory.app.smalltalk import smalltalk
+from orgmemory.app.summarize import make_router, summarize_text
+from orgmemory.graph.temporal import _SUBJECT_PREFIX
+from orgmemory.llm import LLMError
 from orgmemory.pipeline import Pipeline, build_pipeline
-from orgmemory.schemas import Answer, Candidate, Principal
+from orgmemory.schemas import Answer, Candidate, Message, Principal
+from orgmemory.summarize import cite
+from orgmemory.summarize.m3 import Generator, make_generator
 from orgmemory.utils.config import for_seed, load_config
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -59,21 +79,7 @@ def pipeline() -> Pipeline:
 @lru_cache(maxsize=1)
 def persona_specs() -> dict[str, PersonaSpec]:
     """Inline config personas win (dev and tests); otherwise the org policy's demo personas."""
-    cfg = config()
-    inline = cfg.get("personas")
-    if inline:
-        return {
-            pid: PersonaSpec(
-                persona_id=pid,
-                user_id=p["user_id"],
-                role=p["role"],
-                departments=frozenset(p.get("departments", ())),
-                alias=p.get("alias", ""),
-            )
-            for pid, p in inline.items()
-        }
-    org = cfg.get("access", {}).get("org")
-    return load_org_policy(org).personas if org else {}
+    return auth.persona_specs_for(config())
 
 
 def principal(persona: str | None) -> Principal:
@@ -81,6 +87,108 @@ def principal(persona: str | None) -> Principal:
     if spec is None:
         raise HTTPException(status_code=401, detail="unknown persona")
     return spec.to_principal()
+
+
+# ----------------------------------------------------------------------------- who is calling
+
+login_limiter = auth.LoginLimiter()
+NOT_LOGGED_IN = "not logged in"
+BAD_LOGIN = "wrong username or password"
+
+
+def auth_config() -> dict:
+    return config().get("auth") or {}
+
+
+def persona_header_allowed() -> bool:
+    env = os.environ.get("ORGMEMORY_ALLOW_PERSONA_HEADER", "").strip().lower()
+    return env in {"1", "true", "yes"} or bool(auth_config().get("allow_persona_header", False))
+
+
+@dataclass(frozen=True)
+class Caller:
+    principal: Principal
+    persona: str
+    mailbox: str | None
+    user: auth.User | None = None  # None: identified by the X-Persona header (dev and tests only)
+
+
+def caller(request: Request, x_persona: str | None = Header(default=None)) -> Caller:
+    """The session cookie first; the X-Persona header only where the config allows it."""
+    user = auth.session_user(auth_config().get("db_path"), request.cookies.get(auth.COOKIE))
+    if user is not None:
+        spec = persona_specs().get(user.persona)
+        if spec is None:
+            raise HTTPException(status_code=401, detail="unknown persona")
+        return Caller(spec.to_principal(), user.persona, user.mailbox, user)
+    if x_persona is not None and persona_header_allowed():
+        who = principal(x_persona)
+        return Caller(who, x_persona, who.user_id)  # a persona's own address is its mailbox
+    raise HTTPException(status_code=401, detail=NOT_LOGGED_IN)
+
+
+def current_principal(request: Request, x_persona: str | None = Header(default=None)) -> Principal:
+    return caller(request, x_persona).principal
+
+
+AsCaller = Annotated[Caller, Depends(caller)]
+AsPrincipal = Annotated[Principal, Depends(current_principal)]
+
+
+def _audit(event: dict) -> None:
+    if config().get("access", {}).get("audit", True):
+        audit_log.info(json.dumps(event))
+
+
+class LoginIn(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1, max_length=200)
+
+
+def _me_body(user: auth.User) -> dict:
+    spec = persona_specs()[user.persona]
+    return {**user.public(), "role": spec.role, "scope": spec.scope}
+
+
+@app.post("/login")
+def login(body: LoginIn, request: Request, response: Response) -> dict:
+    """One error text for an unknown user and a wrong password; 5 failures per username in 5 min lock it."""
+    name = body.username.strip().lower()
+    if login_limiter.blocked(name):
+        raise HTTPException(status_code=429, detail="too many failed attempts; try again in a few minutes")
+    user = auth.authenticate(auth_config().get("db_path"), name, body.password)
+    if user is None or user.persona not in persona_specs():
+        login_limiter.failed(name)
+        _audit({"endpoint": "login", "ok": False})
+        raise HTTPException(status_code=401, detail=BAD_LOGIN)
+    login_limiter.succeeded(name)
+    hours = float(auth_config().get("session_hours", auth.SESSION_HOURS))
+    response.set_cookie(
+        auth.COOKIE,
+        auth.make_session(user, hours),
+        max_age=int(hours * 3600),
+        httponly=True,
+        samesite="lax",
+        secure=bool(auth_config().get("cookie_secure")) or request.url.scheme == "https",
+        path="/",
+    )
+    role = persona_specs()[user.persona].role
+    _audit({"endpoint": "login", "ok": True, "user": user.username, "role": role})
+    return _me_body(user)
+
+
+@app.post("/logout")
+def logout(response: Response) -> dict:
+    response.delete_cookie(auth.COOKIE, path="/", httponly=True, samesite="lax")
+    return {"ok": True}
+
+
+@app.get("/me")
+def me(request: Request) -> dict:
+    user = auth.session_user(auth_config().get("db_path"), request.cookies.get(auth.COOKIE))
+    if user is None or user.persona not in persona_specs():
+        raise HTTPException(status_code=401, detail=NOT_LOGGED_IN)
+    return _me_body(user)
 
 
 def _source(pipe: Pipeline, c: Candidate | None) -> dict | None:
@@ -204,21 +312,48 @@ def personas() -> list[dict]:
     return [spec.banner_info() for spec in persona_specs().values()]
 
 
+def _smalltalk(question: str, who: Principal) -> dict | None:
+    """The /ask body for a bare greeting or thank-you: no search, no model, the text is not logged."""
+    if len(question) > SMALLTALK_MAX_CHARS:
+        return None
+    kind = smalltalk(question, names=auth.first_names(auth_config().get("db_path")))
+    if kind is None:
+        return None
+    _audit({"endpoint": "ask", "user": who.user_id, "role": who.role, "smalltalk": kind})
+    return {
+        "found": False,
+        "scope": access_scope(who),
+        "plan": None,
+        "resolution": None,
+        "timeline": [],
+        "timings_ms": {},
+        "sentences": [],
+        "sources": [],
+        "smalltalk": kind,
+    }
+
+
 @app.post("/ask")
-def ask(body: AskIn, x_persona: str | None = Header(default=None)) -> dict:
-    who = principal(x_persona)
+def ask(body: AskIn, who: AsPrincipal) -> dict:
+    small = _smalltalk(body.question, who)
+    if small is not None:
+        return small
     pipe = pipeline()
     return _answer_body(pipe, pipe.ask(body.question, who))
 
 
 @app.post("/ask/stream")
-def ask_stream(body: AskIn, x_persona: str | None = Header(default=None)) -> StreamingResponse:
+def ask_stream(body: AskIn, who: AsPrincipal) -> StreamingResponse:
     """/ask as server-sent events: `front` (plan, change banner, versions) as soon as the resolver is
-    done, then `answer` (the /ask body). The persona is checked before the stream starts."""
-    who = principal(x_persona)
-    pipe = pipeline()
+    done, then `answer` (the /ask body). The caller is checked before the stream starts. Small talk
+    is a single `answer` event."""
+    small = _smalltalk(body.question, who)
+    pipe = pipeline() if small is None else None
 
     def events():
+        if small is not None:
+            yield f"event: answer\ndata: {json.dumps(small)}\n\n"
+            return
         try:
             for step, answer in pipe.ask_steps(body.question, who):
                 data = _front_body(pipe, answer) if step == "front" else _answer_body(pipe, answer)
@@ -251,24 +386,142 @@ def _answer_body(pipe: Pipeline, answer: Answer) -> dict:
         **_front_body(pipe, answer),
         "sentences": [{"text": text, "sources": list(ids)} for text, ids in answer.sentences],
         "sources": [_source(pipe, Candidate(d, "", pipe.store.messages[d].date, "")) for d in cited],
+        "smalltalk": None,
     }
 
 
 @app.post("/timeline")
-def timeline(body: AskIn, x_persona: str | None = Header(default=None)) -> dict:
-    who = principal(x_persona)
+def timeline(body: AskIn, who: AsPrincipal) -> dict:
     pipe = pipeline()
     return _front_body(pipe, pipe.resolve(body.question, who))
+
+
+_built_generator: list[Generator] = []
+
+
+def summary_generator() -> Generator:
+    """The answerer's model when it has one (M3 is loaded once for /ask and the summaries)."""
+    shared = getattr(pipeline().answerer, "generator", None)
+    if shared is not None:
+        return shared
+    if not _built_generator:
+        _built_generator.append(make_generator(config()))
+    return _built_generator[0]
 
 
 # The lambdas look the functions up at request time, so tests can replace them.
 app.include_router(
     make_router(
-        principal=lambda persona: principal(persona),
-        pipeline=lambda: pipeline(),
+        principal=current_principal,
+        generator=lambda: summary_generator(),
         config=lambda: config(),
         audit=lambda event: audit_log.info(json.dumps(event)),
     )
 )
+
+
+# ----------------------------------------------------------------------------- inbox and changes
+
+
+def _mailbox(who: Caller) -> str:
+    if not who.mailbox:
+        raise HTTPException(status_code=404, detail="no mailbox is linked to this account")
+    return who.mailbox
+
+
+def _inbox_item(m: Message) -> dict:
+    return {
+        "doc_id": m.doc_id,
+        "date": m.date.isoformat(),
+        "sender": m.sender,
+        "subject": m.subject,
+        "excerpt": _excerpt(m.body),
+    }
+
+
+def _iso(d: date | None) -> str | None:
+    return d.isoformat() if d else None
+
+
+@app.get("/inbox")
+def inbox(who: AsCaller, day: date | None = None) -> dict:
+    """Mail to the account's mailbox on `day` (default: its latest day with readable mail), newest first.
+    prev_day / next_day are the nearest days with readable mail."""
+    mailbox = _mailbox(who)
+    pipe = pipeline()
+    found = inbox_day(pipe.store, mailbox, pipe.access_index.readable(who.principal), day)
+    shown = [m.doc_id for m in found.messages]
+    _audit({"endpoint": "inbox", "user": who.principal.user_id, "role": who.principal.role, "shown": shown})
+    return {
+        "mailbox": mailbox,
+        "day": _iso(found.day),
+        "prev_day": _iso(found.prev_day),
+        "next_day": _iso(found.next_day),
+        "scope": access_scope(who.principal),
+        "items": [_inbox_item(m) for m in found.messages],
+    }
+
+
+class DigestIn(BaseModel):
+    day: date | None = None
+
+
+@app.post("/inbox/digest")
+def inbox_digest(body: DigestIn, who: AsCaller) -> dict:
+    """The /summarize body over one day of the inbox; every summary sentence names the mail it rests on."""
+    mailbox = _mailbox(who)
+    pipe = pipeline()
+    found = inbox_day(pipe.store, mailbox, pipe.access_index.readable(who.principal), body.day)
+    text, parts = digest_text(found.messages)
+    result: dict = {"summary": [], "decisions": [], "tasks": [], "parts": 0}
+    if parts:
+        try:
+            result = summarize_text(text, summary_generator())
+        except (LLMError, ImportError) as e:
+            raise HTTPException(status_code=503, detail="the summary model is not available") from e
+        for sentence in result["summary"]:
+            scores = [(cite.support(sentence["text"], t), -i, d) for i, (d, t) in enumerate(parts)]
+            best = max(scores)
+            sentence["sources"] = [best[2]] if best[0] >= cite.TAU_CITE else []
+    actor = {"user": who.principal.user_id, "role": who.principal.role}
+    _audit({"endpoint": "inbox/digest", **actor, "messages": len(parts), "parts": result["parts"]})
+    return {
+        "title": f"{mailbox} {_iso(found.day) or ''}".strip(),
+        "day": _iso(found.day),
+        **result,
+        "sources": [_source(pipe, Candidate(d, "", pipe.store.messages[d].date, "")) for d, _ in parts],
+    }
+
+
+@app.get("/changes")
+def changes(
+    who: AsCaller,
+    limit: int = Query(default=20, ge=1, le=100),
+    before: str | None = Query(default=None, max_length=200),
+) -> dict:
+    """Change announcements the caller can read, each with its first readable earlier version, newest
+    first. `before` takes `next_before` of the previous page, or a date."""
+    try:
+        cursor = parse_before(before)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail="before must be a date or a next_before cursor") from e
+    pipe = pipeline()
+    page, next_before = visible_changes(
+        pipe.store, config(), pipe.access_index.readable(who.principal), limit, cursor
+    )
+    items = []
+    for change, old in page:
+        new_msg = pipe.store.messages[change.new]
+        items.append(
+            {
+                "id": f"{change.new}>{old}",
+                "group": new_msg.group_id,
+                "topic": _SUBJECT_PREFIX.sub("", new_msg.subject or "").strip() or "(no subject)",
+                "changed_at": change.changed_at.isoformat(),
+                "old": _source(pipe, Candidate(old, "", pipe.store.messages[old].date, "")),
+                "new": _source(pipe, Candidate(change.new, "", new_msg.date, "")),
+            }
+        )
+    return {"items": items, "next_before": next_before, "scope": access_scope(who.principal)}
 
 app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
