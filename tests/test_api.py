@@ -116,3 +116,54 @@ def test_config_fills_seed_paths(monkeypatch, tmp_path):
         assert api.config()["m3"]["adapter"] == "checkpoints/m3/seed13"
     finally:
         api.config.cache_clear()
+
+
+def _events(text: str) -> list[tuple[str, dict]]:
+    import json
+
+    out = []
+    for block in text.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.splitlines())
+        out.append((lines["event"], json.loads(lines["data"])))
+    return out
+
+
+def test_ask_stream_sends_the_versions_first_then_the_same_body_as_ask(client):
+    q = {"question": "What is the litigation reserve?"}
+    r = client.post("/ask/stream", json=q, headers={"X-Persona": "ceo"})
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+    events = _events(r.text)
+    assert [e for e, _ in events] == ["front", "answer"]
+    front, answer = events[0][1], events[1][1]
+    assert front["found"] and "sentences" not in front and "answer" not in front["timings_ms"]
+    assert front["timeline"] == answer["timeline"]
+    plain = client.post("/ask", json=q, headers={"X-Persona": "ceo"}).json()
+    assert answer["sentences"] == plain["sentences"] and answer["sources"] == plain["sources"]
+
+
+def test_ask_stream_respects_access_and_rejects_unknown_personas(client):
+    q = {"question": "What is the litigation reserve?"}
+    events = _events(client.post("/ask/stream", json=q, headers={"X-Persona": "trader"}).text)
+    assert all(not body["found"] and body["timeline"] == [] for _, body in events)
+    assert events[-1][1]["sources"] == [] and events[-1][1]["scope"] == "accessible"
+    assert client.post("/ask/stream", json=q, headers={"X-Persona": "intruder"}).status_code == 401
+
+
+def test_sources_carry_a_short_excerpt(client):
+    body = client.post(
+        "/ask", json={"question": "What is the litigation reserve?"}, headers={"X-Persona": "ceo"}
+    ).json()
+    excerpts = [s["excerpt"] for s in body["sources"]] + [v["excerpt"] for v in body["timeline"]]
+    assert excerpts and all(0 < len(x) <= api.EXCERPT_CHARS + 2 for x in excerpts)
+
+
+def test_excerpt_cuts_at_a_word_boundary():
+    text = "word " * 200
+    out = api._excerpt(text)
+    assert out.endswith(" …") and len(out) <= api.EXCERPT_CHARS + 2 and "  " not in out
+    assert api._excerpt("  short\n text ") == "short text"
+
+
+def test_about_gives_the_corpus_clock(client, dev_cfg):
+    body = client.get("/about").json()
+    assert body["corpus_now"] and body["corpus_now"].startswith(str(dev_cfg["corpus"]["now"])[:10])

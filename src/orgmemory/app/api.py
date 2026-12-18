@@ -23,7 +23,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -87,7 +87,25 @@ def _source(pipe: Pipeline, c: Candidate | None) -> dict | None:
     if c is None:
         return None
     m = pipe.store.messages[c.doc_id]
-    return {"doc_id": m.doc_id, "date": m.date.date().isoformat(), "sender": m.sender, "subject": m.subject}
+    return {
+        "doc_id": m.doc_id,
+        "date": m.date.date().isoformat(),
+        "sender": m.sender,
+        "subject": m.subject,
+        "excerpt": _excerpt(m.body),
+    }
+
+
+EXCERPT_CHARS = 320
+
+
+def _excerpt(body: str) -> str:
+    """The start of the cleaned body, so the UI can show the evidence next to the answer."""
+    text = " ".join(body.split())
+    if len(text) <= EXCERPT_CHARS:
+        return text
+    cut = text[:EXCERPT_CHARS].rsplit(" ", 1)[0]
+    return cut + " …"
 
 
 def _plan(answer: Answer) -> dict | None:
@@ -125,6 +143,18 @@ def _resolution(pipe: Pipeline, answer: Answer) -> dict | None:
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
+
+
+@app.get("/about")
+def about() -> dict:
+    """What the UI shows in its header: the corpus clock ("now" for "current" questions) and tenant."""
+    corpus = config().get("corpus", {})
+    now = corpus.get("now")
+    return {
+        "version": __version__,
+        "tenant": corpus.get("tenant"),
+        "corpus_now": now.isoformat() if hasattr(now, "isoformat") else now,
+    }
 
 
 @app.get("/", include_in_schema=False)
@@ -178,17 +208,49 @@ def personas() -> list[dict]:
 def ask(body: AskIn, x_persona: str | None = Header(default=None)) -> dict:
     who = principal(x_persona)
     pipe = pipeline()
-    answer = pipe.ask(body.question, who)
-    cited = sorted({d for _, ids in answer.sentences for d in ids})
+    return _answer_body(pipe, pipe.ask(body.question, who))
+
+
+@app.post("/ask/stream")
+def ask_stream(body: AskIn, x_persona: str | None = Header(default=None)) -> StreamingResponse:
+    """/ask as server-sent events: `front` (plan, change banner, versions) as soon as the resolver is
+    done, then `answer` (the /ask body). The persona is checked before the stream starts."""
+    who = principal(x_persona)
+    pipe = pipeline()
+
+    def events():
+        try:
+            for step, answer in pipe.ask_steps(body.question, who):
+                data = _front_body(pipe, answer) if step == "front" else _answer_body(pipe, answer)
+                yield f"event: {step}\ndata: {json.dumps(data)}\n\n"
+        except Exception as e:  # noqa: BLE001 - the stream has started; report the failure as an event
+            audit_log.error("ask/stream failed: %s", type(e).__name__)
+            yield f"event: error\ndata: {json.dumps({'error': type(e).__name__})}\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+def _front_body(pipe: Pipeline, answer: Answer) -> dict:
     return {
         "found": answer.found,
         "scope": answer.scope,
         "plan": _plan(answer),
-        "sentences": [{"text": text, "sources": list(ids)} for text, ids in answer.sentences],
-        "sources": [_source(pipe, Candidate(d, "", pipe.store.messages[d].date, "")) for d in cited],
         "resolution": _resolution(pipe, answer),
         "timeline": _timeline(pipe, answer),
         "timings_ms": answer.timings_ms,
+    }
+
+
+def _answer_body(pipe: Pipeline, answer: Answer) -> dict:
+    cited = sorted({d for _, ids in answer.sentences for d in ids})
+    return {
+        **_front_body(pipe, answer),
+        "sentences": [{"text": text, "sources": list(ids)} for text, ids in answer.sentences],
+        "sources": [_source(pipe, Candidate(d, "", pipe.store.messages[d].date, "")) for d in cited],
     }
 
 
@@ -196,15 +258,7 @@ def ask(body: AskIn, x_persona: str | None = Header(default=None)) -> dict:
 def timeline(body: AskIn, x_persona: str | None = Header(default=None)) -> dict:
     who = principal(x_persona)
     pipe = pipeline()
-    answer = pipe.resolve(body.question, who)
-    return {
-        "found": answer.found,
-        "scope": answer.scope,
-        "plan": _plan(answer),
-        "resolution": _resolution(pipe, answer),
-        "timeline": _timeline(pipe, answer),
-        "timings_ms": answer.timings_ms,
-    }
+    return _front_body(pipe, pipe.resolve(body.question, who))
 
 
 # The lambdas look the functions up at request time, so tests can replace them.

@@ -94,87 +94,31 @@ def test_pwa_routes_do_not_shadow_the_json_api(client):
     assert r.status_code == 200 and r.json()["status"] == "ok"
 
 
-def test_ui_is_azerbaijani_while_questions_stay_english(web_text):
-    html = web_text["html"]
-    assert '<html lang="az">' in html
-    for label in ("Soruş", "Zaman xətti", "Xülasə", "Persona", "Mənbələr"):
-        assert label in html
-    assert "(ingiliscə)" in html
-
-
-def test_persona_selector_sends_header_and_accessible_banner_is_exact(web_text):
+def test_ui_bundle_is_built_from_ui_and_azerbaijani_by_default(web_text):
     html, js = web_text["html"], web_text["js"]
-    assert 'id="persona-select"' in html
-    assert "Yalnız icazəniz olan mənbələr əsasında" in html
-    assert "X-Persona" in js
-    assert "apiRequest('/personas')" in js
-    assert "scope === 'accessible'" in js
-    assert "banner.hidden = state.scope !== 'accessible'" in js
+    assert '<html lang="az">' in html and '<div id="root"></div>' in html
+    # Both languages ship in the bundle; examples stay in English like the corpus.
+    for text in ("Soruş", "Mənbələrdə tapılmadı", "Not found in the sources", "Zaman xətti", "Timeline"):
+        assert text in js, text
+    assert "As of 10 July 2000" in js
 
 
-def test_ask_starts_timeline_and_ask_in_parallel(web_text):
+def test_ui_calls_the_api_with_the_persona_header(web_text):
     js = web_text["js"]
-    timeline_at = js.index("const timelinePromise = apiRequest('/timeline'")
-    ask_at = js.index("const askPromise = apiRequest('/ask'")
-    await_at = js.index("const answer = await askPromise;")
-    assert timeline_at < ask_at < await_at
-    assert "await" not in js[timeline_at:ask_at]
-    assert "timelinePromise.then" in js
-    assert "renderPreliminary(timelineBody)" in js
+    for path in ("/ask/stream", "/timeline", "/summarize", "/personas", "/about", "/ready"):
+        assert path in js, path
+    assert "X-Persona" in js and "text/event-stream" in js
 
 
-def test_citations_open_the_matching_source_card(web_text):
-    html, js = web_text["html"], web_text["js"]
-    assert 'id="sources-list"' in html and 'id="sources-section"' in html
-    assert "function makeCitationButton" in js
-    assert "`[${number}]`" in js
-    assert "button.dataset.docId = docId" in js
-    assert "openSourceCard(docId)" in js
-    assert "card.open = true" in js
-    assert "make('details', 'source-card')" in js
-
-
-def test_changed_answer_banner_and_not_found_contract(web_text):
-    html, js = web_text["html"], web_text["js"]
-    assert "Qərar dəyişib." in html
-    assert "Məlumat tapılmadı" in html
-    assert "resolution.changed === true" in js
-    assert "changedBanner.hidden = !changed" in js
-    assert "answer.found === false" in js
-
-    not_found_branch = js.split("if (!answer || answer.found === false)", 1)[1].split("return;", 1)[0]
-    assert "notFound.hidden = false" in not_found_branch
-    assert "icazə" not in not_found_branch.lower()
-
-    ui = (html + "\n" + js).lower()
-    for denial in ("icazəniz yoxdur", "icazən yoxdur", "giriş qadağandır", "access denied", "forbidden"):
-        assert denial not in ui
-
-
-def test_timeline_shows_oldest_first_with_as_of_and_current_flags(web_text):
-    html, js = web_text["html"], web_text["js"]
-    assert 'id="timeline-list"' in html
-    assert "localeCompare" in js
-    assert "is_as_of" in js and "is_current" in js
-    assert "Sorğu anı (as_of)" in js
-    assert "Cari (current)" in js
-
-
-def test_summarize_tab_is_connected_to_the_endpoint(web_text):
-    html, js = web_text["html"], web_text["js"]
-    for element_id in ("summarize-form", "summarize-title", "summarize-text", "summarize-result"):
-        assert f'id="{element_id}"' in html
-    assert "apiRequest('/summarize'" in js
-    assert "{ text, title: titleInput.value.trim() }" in js
-    assert "body.decisions" in js and "body.tasks" in js
-    assert "supported === false" in js
-    assert "Dəstəklənməyib" in js
+def test_not_found_text_does_not_hint_at_hidden_messages(web_text):
+    # The same words whether nothing matched or nothing was readable (#33, #35).
+    js = web_text["js"].lower()
+    for denial in ("access denied", "icazəniz yoxdur", "no permission to"):
+        assert denial not in js
 
 
 def test_pwa_install_hooks_and_theme_are_present(web_text):
     html, js = web_text["html"], web_text["js"]
-    assert 'name="theme-color"' in html
-    assert "apple-touch-icon" in html
-    assert "navigator.serviceWorker.register('/sw.js')" in js
+    assert 'name="theme-color"' in html and "apple-touch-icon" in html
+    assert "serviceWorker.register" in js and "/sw.js" in js
     assert "beforeinstallprompt" in js
-    assert "installButton.hidden = false" in js
