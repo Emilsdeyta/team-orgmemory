@@ -6,7 +6,7 @@ import { Icon, type IconName } from './components/Icon';
 import { SummaryView } from './components/SummaryView';
 import { loadConversations, newId, saveConversations, type Conversation, type Turn } from './conversations';
 import { formatDate } from './format';
-import { I18nContext, roleLabel, translate, type Key, type Lang, type T } from './i18n';
+import { I18nContext, translate, type Key, type Lang, type T } from './i18n';
 import type { About, Persona } from './types';
 
 type View = 'ask' | 'summary' | 'access';
@@ -226,7 +226,16 @@ export function App() {
           </nav>
 
           <div className="history">
-            <h2 className="eyebrow">{t('side.history')}</h2>
+            <div className="history-head">
+              <h2 className="eyebrow" title={t('side.local')}>
+                {t('side.history')}
+              </h2>
+              {mine.length > 0 && (
+                <button className="icon-button ghost small-icon" onClick={clearHistory} aria-label={t('side.clear')} title={t('side.clear')}>
+                  <Icon name="trash" size={14} />
+                </button>
+              )}
+            </div>
             {!mine.length && <p className="muted small">{t('side.historyEmpty')}</p>}
             {groups.map(
               (g) =>
@@ -250,128 +259,61 @@ export function App() {
             )}
           </div>
 
-          <div className="settings">
-            <h2 className="eyebrow">
-              <Icon name="settings" size={13} /> {t('side.settings')}
-            </h2>
-
-            <label className="field">
-              <span>{t('top.persona')}</span>
-              <select value={personaId} onChange={(e) => setPersonaId(e.target.value)} disabled={!personas.length}>
-                {personas.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.alias} · {roleLabel(t, p.role)}
-                  </option>
-                ))}
-              </select>
-              {persona && (
-                <span className="muted small">
-                  <Icon name={persona.restricted ? 'lock' : 'globe'} size={12} />{' '}
-                  {persona.restricted ? t('access.limited') : t('access.all')}
-                  {persona.departments.length ? ` · ${persona.departments.join(', ')}` : ''}
-                </span>
-              )}
-            </label>
-
-            <div className="field">
-              <span>{t('side.lens')}</span>
-              <div className="segmented-small" role="radiogroup" aria-label={t('side.lens')}>
-                <button role="radio" aria-checked={!lens} onClick={() => setLens(null)}>
-                  {t('side.lens.latest')}
-                </button>
-                <button role="radio" aria-checked={!!lens} onClick={() => setLens(lens ?? (corpusNow ?? '2001-01-01').slice(0, 10))}>
-                  {t('side.lens.date')}
-                </button>
-              </div>
-              {lens && (
-                <input
-                  type="date"
-                  value={lens}
-                  min="1997-01-01"
-                  max={corpusNow?.slice(0, 10)}
-                  onChange={(e) => setLens(e.target.value || null)}
-                  aria-label={t('side.lens.date')}
-                />
-              )}
-              <span className="muted small">{t('side.lens.help')}</span>
+          <div className="side-foot">
+            <div className="segmented-small" role="radiogroup" aria-label={t('side.language')}>
+              <button role="radio" aria-checked={lang === 'az'} onClick={() => setLang('az')}>
+                AZ
+              </button>
+              <button role="radio" aria-checked={lang === 'en'} onClick={() => setLang('en')}>
+                EN
+              </button>
             </div>
-
-            <div className="field-row">
-              <div className="segmented-small" role="radiogroup" aria-label={t('side.language')}>
-                <button role="radio" aria-checked={lang === 'az'} onClick={() => setLang('az')}>
-                  AZ
-                </button>
-                <button role="radio" aria-checked={lang === 'en'} onClick={() => setLang('en')}>
-                  EN
-                </button>
-              </div>
+            <button
+              className="icon-button"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              aria-label={theme === 'dark' ? t('top.theme.light') : t('top.theme.dark')}
+              title={theme === 'dark' ? t('top.theme.light') : t('top.theme.dark')}
+            >
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+            </button>
+            {installPrompt && (
               <button
                 className="icon-button"
-                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                aria-label={theme === 'dark' ? t('top.theme.light') : t('top.theme.dark')}
-                title={theme === 'dark' ? t('top.theme.light') : t('top.theme.dark')}
+                onClick={async () => {
+                  await installPrompt.prompt();
+                  setInstallPrompt(null);
+                }}
+                aria-label={t('top.install')}
+                title={t('top.install')}
               >
-                <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+                <Icon name="plus" />
               </button>
-              {installPrompt && (
-                <button
-                  className="icon-button"
-                  onClick={async () => {
-                    await installPrompt.prompt();
-                    setInstallPrompt(null);
-                  }}
-                  aria-label={t('top.install')}
-                  title={t('top.install')}
-                >
-                  <Icon name="plus" />
-                </button>
-              )}
-            </div>
-
-            <p className="muted tiny">{t('side.local')}</p>
-            {mine.length > 0 && (
-              <button className="link-button small danger" onClick={clearHistory}>
-                <Icon name="trash" size={13} /> {t('side.clear')}
-              </button>
-            )}
-            {corpusNow && (
-              <p className="muted tiny">
-                <Icon name="clock" size={12} /> {t('corpus.clock', { date: formatDate(corpusNow, lang) })}
-              </p>
             )}
           </div>
         </aside>
 
         <div className="scrim" onClick={() => setDrawer(false)} aria-hidden />
 
-        <div className="stage">
+        <div className={`stage ${lens && view === 'ask' ? 'is-past' : ''}`}>
           <header className="mobile-bar">
             <button className="icon-button" onClick={() => setDrawer(true)} aria-label={t('side.menu')}>
               <Icon name="menu" />
             </button>
             <span className="mobile-title">{t(VIEWS.find((v) => v.id === view)!.label)}</span>
-            <div className="segmented-small lang-switch" role="radiogroup" aria-label={t('side.language')}>
-              <button role="radio" aria-checked={lang === 'az'} onClick={() => setLang('az')}>
-                AZ
-              </button>
-              <button role="radio" aria-checked={lang === 'en'} onClick={() => setLang('en')}>
-                EN
-              </button>
-            </div>
             <button className="icon-button" onClick={() => selectConversation(null)} aria-label={t('side.new')}>
               <Icon name="plus" />
             </button>
           </header>
-          <div className="stage-tools">
-            <div className="segmented-small lang-switch" role="radiogroup" aria-label={t('side.language')}>
-              <button role="radio" aria-checked={lang === 'az'} onClick={() => setLang('az')}>
-                AZ
-              </button>
-              <button role="radio" aria-checked={lang === 'en'} onClick={() => setLang('en')}>
-                EN
+
+          {lens && view === 'ask' && (
+            <div className="past-pill" role="status">
+              <Icon name="calendar" size={14} />
+              <span>{t('past.viewing', { date: formatDate(lens, lang) })}</span>
+              <button className="link-button small" onClick={() => setLens(null)}>
+                {t('past.back')}
               </button>
             </div>
-          </div>
+          )}
 
           {(!online || ready !== 'ready') && (
             <div className={`status-strip ${!online ? 'is-offline' : ''}`} role="status">
@@ -399,8 +341,11 @@ export function App() {
               <AskView
                 key={askKey}
                 persona={persona}
+                personas={personas}
+                onPersona={setPersonaId}
                 corpusNow={corpusNow}
                 lens={lens}
+                onLens={setLens}
                 initialQuestion={deepLink.current}
                 onInitialAsked={() => (deepLink.current = null)}
                 turns={active?.turns ?? []}
@@ -411,7 +356,7 @@ export function App() {
               <SummaryView persona={persona} />
             </div>
             <div hidden={view !== 'access'}>
-              <AccessView personas={personas} />
+              <AccessView personas={personas} lens={lens} />
             </div>
           </main>
         </div>

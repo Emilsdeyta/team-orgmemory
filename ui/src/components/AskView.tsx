@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { askStream } from '../api';
 import { citationNumbers } from '../citations';
 import { newId, withLens, type Turn } from '../conversations';
-import { formatDate, formatMs } from '../format';
-import { useI18n } from '../i18n';
-import type { AnswerBody, Persona, Plan, Source } from '../types';
+import { formatDate, formatMs, shortDate } from '../format';
+import { roleLabel, useI18n } from '../i18n';
+import type { AnswerBody, Front, Persona, Plan, Source } from '../types';
 import { Evidence, type EvidenceTab } from './Evidence';
 import { Icon } from './Icon';
 
@@ -20,16 +20,20 @@ type TurnsUpdate = (update: (turns: Turn[]) => Turn[]) => void;
 
 interface AskViewProps {
   persona: Persona | null;
+  personas: Persona[];
+  onPersona: (id: string) => void;
   corpusNow: string | null;
   lens: string | null;
+  onLens: (date: string | null) => void;
   initialQuestion?: string | null;
   onInitialAsked?: () => void;
   turns: Turn[];
   updateTurns: TurnsUpdate;
 }
 
-export function AskView({ persona, corpusNow, lens, initialQuestion, onInitialAsked, turns, updateTurns }: AskViewProps) {
-  const { t, lang } = useI18n();
+export function AskView(props: AskViewProps) {
+  const { persona, corpusNow, lens, initialQuestion, onInitialAsked, turns, updateTurns } = props;
+  const { t } = useI18n();
   const abort = useRef<AbortController | null>(null);
   const autoAsked = useRef(false);
   const thread = useRef<HTMLDivElement>(null);
@@ -74,10 +78,8 @@ export function AskView({ persona, corpusNow, lens, initialQuestion, onInitialAs
     [persona, lens, updateTurns, patch, t],
   );
 
-  // Leaving this conversation (or this persona) cancels a request still in flight.
   useEffect(() => () => abort.current?.abort(), []);
 
-  // A question from the link is asked once, as soon as the persona is known.
   useEffect(() => {
     if (initialQuestion && persona && !autoAsked.current) {
       autoAsked.current = true;
@@ -91,15 +93,26 @@ export function AskView({ persona, corpusNow, lens, initialQuestion, onInitialAs
     updateTurns((all) => all.map((x) => (x.finished === null ? { ...x, finished: Date.now() } : x)));
   };
 
-  const composer = <Composer onSubmit={submit} onStop={stop} running={running} disabled={!persona} lens={lens} autoFocus={!turns.length} />;
+  const composer = (
+    <Composer
+      onSubmit={submit}
+      onStop={stop}
+      running={running}
+      disabled={!persona}
+      autoFocus={!turns.length}
+      persona={persona}
+      personas={props.personas}
+      onPersona={props.onPersona}
+      lens={lens}
+      onLens={props.onLens}
+      corpusNow={corpusNow}
+    />
+  );
 
   if (!turns.length) {
     return (
       <section className="ask is-empty" aria-label={t('nav.ask')}>
         <div className="hero">
-          <span className="hero-mark" aria-hidden>
-            <Icon name="clock" size={22} />
-          </span>
           <h1>{t('ask.empty.title')}</h1>
           <p className="muted">{t('ask.empty.body')}</p>
         </div>
@@ -108,20 +121,13 @@ export function AskView({ persona, corpusNow, lens, initialQuestion, onInitialAs
           {EXAMPLES.map((ex) => (
             <li key={ex.text}>
               <button className="example" onClick={() => void submit(ex.text)} disabled={!persona}>
-                <span className="eyebrow">{t(ex.kind)}</span>
-                <span>{ex.text}</span>
+                <span className="example-kind">{t(ex.kind)}</span>
+                <span className="example-text">{ex.text}</span>
               </button>
             </li>
           ))}
         </ul>
-        <p className="muted small center">
-          {corpusNow && (
-            <>
-              <Icon name="clock" size={13} /> {t('corpus.clock', { date: formatDate(corpusNow, lang) })} ·{' '}
-            </>
-          )}
-          {t('ask.englishNote')}
-        </p>
+        <p className="muted small center measure">{t('ask.englishNote')}</p>
       </section>
     );
   }
@@ -133,30 +139,29 @@ export function AskView({ persona, corpusNow, lens, initialQuestion, onInitialAs
           <TurnView key={turn.id} turn={turn} corpusNow={corpusNow} persona={persona} />
         ))}
       </div>
-      <div className="dock">
-        {composer}
-        <p className="hint muted small">{t('ask.hint')}</p>
-      </div>
+      <div className="dock">{composer}</div>
     </section>
   );
 }
 
-function Composer({
-  onSubmit,
-  onStop,
-  running,
-  disabled,
-  lens,
-  autoFocus,
-}: {
+/* ------------------------------------------------------------------ composer */
+
+interface ComposerProps {
   onSubmit: (text: string) => void;
   onStop: () => void;
   running: boolean;
   disabled: boolean;
-  lens: string | null;
   autoFocus?: boolean;
-}) {
-  const { t, lang } = useI18n();
+  persona: Persona | null;
+  personas: Persona[];
+  onPersona: (id: string) => void;
+  lens: string | null;
+  onLens: (date: string | null) => void;
+  corpusNow: string | null;
+}
+
+function Composer(p: ComposerProps) {
+  const { t } = useI18n();
   const [draft, setDraft] = useState('');
   const input = useRef<HTMLTextAreaElement>(null);
 
@@ -168,8 +173,8 @@ function Composer({
   }, [draft]);
 
   const send = () => {
-    if (!draft.trim() || disabled || running) return;
-    onSubmit(draft);
+    if (!draft.trim() || p.disabled || p.running) return;
+    p.onSubmit(draft);
     setDraft('');
   };
 
@@ -186,7 +191,7 @@ function Composer({
         rows={1}
         value={draft}
         maxLength={MAX_CHARS}
-        autoFocus={autoFocus}
+        autoFocus={p.autoFocus}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -196,24 +201,18 @@ function Composer({
         }}
         placeholder={t('ask.placeholder')}
         aria-label={t('ask.placeholder')}
-        disabled={disabled}
+        disabled={p.disabled}
       />
       <div className="composer-bar">
-        {lens ? (
-          <span className="chip chip-lens" title={t('side.lens')}>
-            <Icon name="calendar" size={13} /> {t('ask.lensChip', { date: formatDate(lens, lang) })}
-          </span>
-        ) : (
-          <span className="chip chip-quiet" title={t('side.lens')}>
-            <Icon name="clock" size={13} /> {t('side.lens.latest')}
-          </span>
-        )}
-        {running ? (
-          <button type="button" className="send is-stop" onClick={onStop} aria-label={t('ask.stop')} title={t('ask.stop')}>
+        <PersonaChip persona={p.persona} personas={p.personas} onPersona={p.onPersona} />
+        <LensChip lens={p.lens} onLens={p.onLens} corpusNow={p.corpusNow} />
+        <span className="spacer" />
+        {p.running ? (
+          <button type="button" className="send is-stop" onClick={p.onStop} aria-label={t('ask.stop')} title={t('ask.stop')}>
             <Icon name="stop" size={14} />
           </button>
         ) : (
-          <button type="submit" className="send" disabled={!draft.trim() || disabled} aria-label={t('ask.send')} title={t('ask.send')}>
+          <button type="submit" className="send" disabled={!draft.trim() || p.disabled} aria-label={t('ask.send')} title={t('ask.send')}>
             <Icon name="up" size={18} />
           </button>
         )}
@@ -221,6 +220,85 @@ function Composer({
     </form>
   );
 }
+
+/** A native select dressed as a chip: keyboard, screen readers and phones get the platform picker. */
+function PersonaChip({ persona, personas, onPersona }: { persona: Persona | null; personas: Persona[]; onPersona: (id: string) => void }) {
+  const { t } = useI18n();
+  return (
+    <label className="chip-select" title={t('top.persona')}>
+      <Icon name={persona?.restricted ? 'lock' : 'user'} size={14} />
+      <span className="chip-value">{persona ? persona.alias : '—'}</span>
+      <Icon name="chevron" size={14} />
+      <select value={persona?.id ?? ''} onChange={(e) => onPersona(e.target.value)} aria-label={t('top.persona')}>
+        {personas.map((x) => (
+          <option key={x.id} value={x.id}>
+            {x.alias} · {roleLabel(t, x.role)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function LensChip({ lens, onLens, corpusNow }: { lens: string | null; onLens: (d: string | null) => void; corpusNow: string | null }) {
+  const { t, lang } = useI18n();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    addEventListener('mousedown', close);
+    addEventListener('keydown', close);
+    return () => {
+      removeEventListener('mousedown', close);
+      removeEventListener('keydown', close);
+    };
+  }, [open]);
+
+  const max = corpusNow?.slice(0, 10);
+  return (
+    <div className="lens" ref={box}>
+      <button
+        type="button"
+        className={`chip-button ${lens ? 'is-past' : ''}`}
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        title={t('side.lens')}
+      >
+        <Icon name={lens ? 'calendar' : 'clock'} size={14} />
+        <span className="chip-value">{lens ? t('ask.lensChip', { date: formatDate(lens, lang) }) : t('side.lens.latest')}</span>
+        <Icon name="chevron" size={14} />
+      </button>
+      {open && (
+        <div className="popover" role="dialog" aria-label={t('side.lens')}>
+          <p className="popover-title">{t('side.lens')}</p>
+          <button
+            type="button"
+            className={`option ${!lens ? 'is-on' : ''}`}
+            onClick={() => {
+              onLens(null);
+              setOpen(false);
+            }}
+          >
+            <Icon name="clock" size={14} /> {t('side.lens.latest')}
+            {max && <span className="muted small"> · {formatDate(max, lang)}</span>}
+          </button>
+          <label className={`option ${lens ? 'is-on' : ''}`}>
+            <Icon name="calendar" size={14} /> {t('lens.pick')}
+            <input type="date" value={lens ?? ''} min="1997-01-01" max={max} onChange={(e) => onLens(e.target.value || null)} />
+          </label>
+          <p className="muted small">{t('side.lens.help')}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ one question and its answer */
 
 function TurnView({ turn, corpusNow, persona }: { turn: Turn; corpusNow: string | null; persona: Persona | null }) {
   const { t, lang } = useI18n();
@@ -243,12 +321,13 @@ function TurnView({ turn, corpusNow, persona }: { turn: Turn; corpusNow: string 
 
   const sourceCount = turn.answer ? turn.answer.sources.length : (front?.timeline.length ?? 0);
   const versionCount = front?.timeline.length ?? 0;
+  const res = front?.resolution;
 
   return (
     <article className="turn" data-turn={turn.id}>
       <div className="msg-user">
         {turn.lens && (
-          <span className="chip chip-lens">
+          <span className="tag tag-time">
             <Icon name="calendar" size={12} /> {t('ask.lensChip', { date: formatDate(turn.lens, lang) })}
           </span>
         )}
@@ -256,63 +335,60 @@ function TurnView({ turn, corpusNow, persona }: { turn: Turn; corpusNow: string 
       </div>
 
       <div className="msg-bot">
-        <span className="bot-mark" aria-hidden>
-          <Icon name="clock" size={15} />
-        </span>
-        <div className="bot-body">
-          <div className="meta-row">
-            {front?.plan && <ReadingAs plan={front.plan} corpusNow={corpusNow} />}
-            <Progress turn={turn} />
-          </div>
-
+        <div className="meta-row">
+          {front?.plan && <ReadingAs plan={front.plan} corpusNow={corpusNow} />}
+          <Progress turn={turn} />
           {persona?.restricted && front && (
-            <p className="scope-note">
-              <Icon name="lock" size={13} /> {t('banner.scope', { who: persona.alias })}
-            </p>
-          )}
-
-          {found && front?.resolution?.changed && front.resolution.as_of && front.resolution.current && (
-            <ChangedBanner
-              asOf={front.resolution.as_of}
-              current={front.resolution.current}
-              onCompare={() => {
-                setCompare(true);
-                open('timeline');
-              }}
-            />
-          )}
-
-          <AnswerBlock turn={turn} activeDoc={activeDoc} onCite={(d) => open('sources', d)} />
-
-          {found && (
-            <div className="answer-actions">
-              <button className={`pill ${panel === 'sources' ? 'is-on' : ''}`} onClick={() => toggle('sources')} aria-expanded={panel === 'sources'}>
-                <Icon name="mail" size={14} /> {t('evidence.sources')} <span className="count">{sourceCount}</span>
-              </button>
-              <button className={`pill ${panel === 'timeline' ? 'is-on' : ''}`} onClick={() => toggle('timeline')} aria-expanded={panel === 'timeline'}>
-                <Icon name="clock" size={14} /> {t('evidence.timeline')} <span className="count">{versionCount}</span>
-              </button>
-              {turn.answer && <CopyButton answer={turn.answer} />}
-            </div>
-          )}
-
-          {panel && (
-            <div ref={evidence} className="evidence-slot">
-              <Evidence
-                front={front}
-                answer={turn.answer}
-                tab={panel}
-                onTab={setPanel}
-                activeDoc={activeDoc}
-                onActivate={setActiveDoc}
-                compare={compare}
-                onCompare={setCompare}
-                loading={!front}
-                hideTabs
-              />
-            </div>
+            <span className="tag tag-neutral" title={t('banner.scope', { who: persona.alias })}>
+              <Icon name="lock" size={12} /> {t('access.limited')}
+            </span>
           )}
         </div>
+
+        <AnswerBlock turn={turn} activeDoc={activeDoc} onCite={(d) => open('sources', d)} />
+
+        {found && front && front.timeline.length > 0 && (
+          <Ribbon front={front} corpusNow={corpusNow} onOpen={() => open('timeline')} />
+        )}
+
+        {found && res?.changed && res.as_of && res.current && (
+          <ChangedLine
+            current={res.current}
+            onCompare={() => {
+              setCompare(true);
+              open('timeline');
+            }}
+          />
+        )}
+
+        {found && (
+          <div className="answer-actions">
+            <button className={`pill ${panel === 'sources' ? 'is-on' : ''}`} onClick={() => toggle('sources')} aria-expanded={panel === 'sources'}>
+              <Icon name="mail" size={14} /> {t('evidence.sources')} <span className="count">{sourceCount}</span>
+            </button>
+            <button className={`pill ${panel === 'timeline' ? 'is-on' : ''}`} onClick={() => toggle('timeline')} aria-expanded={panel === 'timeline'}>
+              <Icon name="clock" size={14} /> {t('evidence.timeline')} <span className="count">{versionCount}</span>
+            </button>
+            {turn.answer && <CopyButton answer={turn.answer} />}
+          </div>
+        )}
+
+        {panel && (
+          <div ref={evidence} className="evidence-slot">
+            <Evidence
+              front={front}
+              answer={turn.answer}
+              tab={panel}
+              onTab={setPanel}
+              activeDoc={activeDoc}
+              onActivate={setActiveDoc}
+              compare={compare}
+              onCompare={setCompare}
+              loading={!front}
+              hideTabs
+            />
+          </div>
+        )}
       </div>
     </article>
   );
@@ -327,8 +403,8 @@ function ReadingAs({ plan, corpusNow }: { plan: Plan; corpusNow: string | null }
   else if (start.slice(0, 10) === end.slice(0, 10)) text = t('reading.as_of', { date: formatDate(end, lang) });
   else text = t('reading.as_of', { date: t('reading.window', { start: formatDate(start, lang), end: formatDate(end, lang) }) });
   return (
-    <span className="chip" title={t('reading.label')}>
-      <Icon name="clock" size={13} /> {text}
+    <span className="tag tag-time" title={t('reading.label')}>
+      <Icon name="clock" size={12} /> {text}
     </span>
   );
 }
@@ -346,34 +422,77 @@ function Progress({ turn }: { turn: Turn }) {
 
   if (!running) {
     const total = Object.values((turn.answer ?? turn.front)?.timings_ms ?? {}).reduce((a, b) => a + b, 0);
-    return total ? <span className="timing muted small">{formatMs(total)}</span> : null;
+    return total >= 50 ? <span className="timing">{formatMs(total)}</span> : null;
   }
   const label = turn.front ? t('progress.answer') : t('progress.sources');
   return (
-    <span className="working small" role="status">
+    <span className="working" role="status">
       <span className="spinner" aria-hidden /> {label} · {formatMs(now - turn.started)}
     </span>
   );
 }
 
-function ChangedBanner({ asOf, current, onCompare }: { asOf: Source; current: Source; onCompare: () => void }) {
+/** Versions as dots on a date axis, the asked date as a needle and the valid span shaded. */
+function Ribbon({ front, corpusNow, onOpen }: { front: Front; corpusNow: string | null; onOpen: () => void }) {
+  const { t, lang } = useI18n();
+  const versions = front.timeline;
+  const plan = front.plan;
+  const asked = plan && plan.intent === 'as_of' && plan.explicit_date ? plan.window[1].slice(0, 10) : (corpusNow ?? '').slice(0, 10);
+  const day = (iso: string) => Date.parse(iso.slice(0, 10));
+  const points = versions.map((v) => day(v.date));
+  const lo = Math.min(...points, asked ? day(asked) : Infinity);
+  const hi = Math.max(...points, asked ? day(asked) : -Infinity);
+  const span = Math.max(hi - lo, 1);
+  const pos = (ms: number) => (versions.length === 1 && !asked ? 50 : 4 + ((ms - lo) / span) * 92);
+
+  const validIdx = versions.findIndex((v) => v.is_as_of);
+  const valid = validIdx >= 0 ? versions[validIdx] : versions[versions.length - 1];
+  const next = versions[versions.indexOf(valid) + 1];
+  const changedLater = !!next;
+
+  return (
+    <button className="ribbon" onClick={onOpen} aria-label={t('ribbon.label')}>
+      <span className="ribbon-track" aria-hidden>
+        <span
+          className={`ribbon-valid ${changedLater ? 'is-changed' : ''}`}
+          style={{ left: `${pos(day(valid.date))}%`, right: `${100 - (next ? pos(day(next.date)) : 96)}%` }}
+        />
+        {versions.map((v) => (
+          <span
+            key={v.doc_id}
+            className={`ribbon-dot ${v.is_current ? 'is-current' : ''} ${v.is_as_of ? 'is-asof' : ''}`}
+            style={{ left: `${pos(day(v.date))}%` }}
+            title={`${formatDate(v.date, lang)} · ${v.subject}`}
+          />
+        ))}
+        {asked && <span className="ribbon-needle" style={{ left: `${pos(day(asked))}%` }} title={`${t('ribbon.asked')}: ${formatDate(asked, lang)}`} />}
+      </span>
+      <span className="ribbon-caption">
+        {next
+          ? t('ribbon.valid', { from: shortDate(valid.date, lang), to: shortDate(next.date, lang) })
+          : t('ribbon.validNow', { from: shortDate(valid.date, lang) })}
+      </span>
+    </button>
+  );
+}
+
+function ChangedLine({ current, onCompare }: { current: Source; onCompare: () => void }) {
   const { t, lang } = useI18n();
   return (
-    <div className="banner-changed" role="status">
-      <Icon name="change" size={16} />
-      <p>
-        <strong>{t('banner.changed.title')}.</strong>{' '}
-        {t('banner.changed.body', { asOf: formatDate(asOf.date, lang), current: formatDate(current.date, lang) })}
-      </p>
+    <div className="changed-line" role="status">
+      <Icon name="change" size={14} />
+      <span>
+        <strong>{t('banner.changed.title')}</strong> · {t('banner.changed.body', { current: formatDate(current.date, lang) })}
+      </span>
       <button className="link-button small" onClick={onCompare}>
-        {t('banner.compare')}
+        {t('banner.compare')} →
       </button>
     </div>
   );
 }
 
 function AnswerBlock({ turn, activeDoc, onCite }: { turn: Turn; activeDoc: string | null; onCite: (docId: string) => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const answer = turn.answer;
   const front = answer ?? turn.front;
   const numbers = useMemo(() => citationNumbers(answer), [answer]);
@@ -395,7 +514,7 @@ function AnswerBlock({ turn, activeDoc, onCite }: { turn: Turn; activeDoc: strin
     );
   }
   if (!answer) {
-    if (turn.finished !== null) return null; // stopped
+    if (turn.finished !== null) return null;
     return (
       <div className="answer is-loading" aria-busy="true">
         <div className="skeleton" />
@@ -415,10 +534,11 @@ function AnswerBlock({ turn, activeDoc, onCite }: { turn: Turn; activeDoc: strin
             return (
               <button key={d} className={`cite ${activeDoc === d ? 'is-active' : ''}`} onClick={() => onCite(d)} aria-label={t('answer.cite', { n })}>
                 {n}
+                {src && <span className="cite-date"> · {shortDate(src.date, lang)}</span>}
                 {src && (
                   <span className="cite-peek" role="tooltip">
                     <span className="peek-meta">
-                      {src.date} · {src.subject}
+                      {formatDate(src.date, lang)} · {src.subject}
                     </span>
                     <span className="peek-text">{src.excerpt}</span>
                   </span>
@@ -444,12 +564,12 @@ function CopyButton({ answer }: { answer: AnswerBody }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      /* clipboard blocked (http on a phone): nothing to do */
+      /* clipboard blocked (http on a phone) */
     }
   };
   return (
-    <button className="pill ghost" onClick={copy}>
-      <Icon name={copied ? 'check' : 'copy'} size={14} /> {copied ? t('answer.copied') : t('answer.copy')}
+    <button className="pill ghost" onClick={copy} aria-label={t('answer.copy')} title={t('answer.copy')}>
+      <Icon name={copied ? 'check' : 'copy'} size={14} /> <span className="pill-label">{copied ? t('answer.copied') : t('answer.copy')}</span>
     </button>
   );
 }

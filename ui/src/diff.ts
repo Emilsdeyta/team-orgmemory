@@ -34,3 +34,17 @@ export function diffWords(before: string, after: string): Part[] {
   while (j < m) push('add', b[j++]);
   return out;
 }
+
+/** Share of words that differ; above about half, a word-by-word diff is noise. */
+export function changedShare(parts: Part[]): number {
+  const words = (kind: Part['kind']) =>
+    parts.filter((p) => p.kind === kind).reduce((n, p) => n + p.text.split(/\s+/).filter(Boolean).length, 0);
+  const same = words('same');
+  const changed = words('add') + words('del');
+  return changed / Math.max(1, same * 2 + changed);
+}
+
+const SALIENT = /(\$|€|£|%|\d|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b|\b(am|pm|noon|cancel+ed|postponed|moved)\b)/i;
+
+/** Numbers, money, dates, times and change verbs: what a reader looks for in a changed decision. */
+export const isSalient = (text: string) => SALIENT.test(text);

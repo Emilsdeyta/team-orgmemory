@@ -14,6 +14,15 @@ export function formatDate(iso: string | null | undefined, lang: Lang): string {
   return `${Number(d)} ${MONTHS[lang][Number(mo) - 1]} ${y}`;
 }
 
+/** "2000-03-06" → "6 mar 2000" / "6 Mar 2000": short form for citations and the ribbon. */
+export function shortDate(iso: string | null | undefined, lang: Lang): string {
+  if (!iso) return '—';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return iso;
+  const month = MONTHS[lang][Number(m[2]) - 1].slice(0, 3);
+  return `${Number(m[3])} ${month} ${m[1]}`;
+}
+
 export const sameDay = (a: string, b: string) => a.slice(0, 10) === b.slice(0, 10);
 
 export function formatMs(ms: number): string {
