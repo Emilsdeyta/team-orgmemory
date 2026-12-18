@@ -19,13 +19,13 @@ import re
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from orgmemory.llm import LLMError
 from orgmemory.schemas import Principal
 from orgmemory.summarize import cite
-from orgmemory.summarize.m3 import ExtractiveGenerator, Generator, make_generator
+from orgmemory.summarize.m3 import ExtractiveGenerator, Generator
 from orgmemory.summarize.prompt import SYSTEM_SUMMARY, chat, summary_user
 
 MAX_CHARS = 60_000  # about 10,000 words, an hour of speech
@@ -111,26 +111,18 @@ def summarize_text(text: str, generator: Generator) -> dict[str, Any]:
 
 def make_router(
     *,
-    principal: Callable[[str | None], Principal],
-    pipeline: Callable[[], Any],
+    principal: Callable[..., Principal],
+    generator: Callable[[], Generator],
     config: Callable[[], dict],
     audit: Callable[[dict], None],
 ) -> APIRouter:
-    """The router `app/api.py` mounts; it gets the API's own persona check, pipeline and audit log."""
+    """The router `app/api.py` mounts. `principal` is the API's caller dependency (session cookie or,
+    where the config allows it, the X-Persona header); `generator` is the model the answerer uses."""
     router = APIRouter()
-    built: list[Generator] = []
-
-    def generator() -> Generator:
-        shared = getattr(pipeline().answerer, "generator", None)  # M3 is loaded once for both endpoints
-        if shared is not None:
-            return shared
-        if not built:
-            built.append(make_generator(config()))
-        return built[0]
 
     @router.post("/summarize")
-    def summarize(body: SummarizeIn, x_persona: str | None = Header(default=None)) -> dict:
-        who = principal(x_persona)
+    # A default, not Annotated: with postponed annotations FastAPI cannot see the local `principal`.
+    def summarize(body: SummarizeIn, who: Principal = Depends(principal)) -> dict:  # noqa: B008
         if not body.text.strip():
             raise HTTPException(status_code=422, detail="the text is empty")
         try:
