@@ -48,6 +48,9 @@ CATEGORY_DESCRIPTIONS: dict[str, str] = {
     "false_answer_on_unanswerable": "Unanswerable question answered instead of abstaining.",
     "llm_hallucination": "Generated answer contains an unsupported claim or uncited fact.",
     "access_leak": "Restricted persona received or cited an unreadable message on a trap/persona query.",
+    "trap_answered_from_readable_mail": (
+        "Trap question answered from mail the persona may read, instead of not found; no leak."
+    ),
     "date_not_stated": "Reference date was implicit or missing in the question (ARCHITECTURE §7.5).",
     "multiple_names_for_person": "One person appeared under several addresses or display names (§7.5).",
     "decision_spread_across_messages": "Decision facts were split across multiple messages (§7.5).",
@@ -162,11 +165,17 @@ def classify_error(
         return cat, str(ov.get("note") or CATEGORY_DESCRIPTIONS.get(cat, cat))
 
     qtype = str(pred.get("qtype", ""))
-    if pred.get("leak") or (qtype == "trap" and pred.get("found")):
-        leaked = pred.get("leaked_doc_ids") or pred.get("cited_doc_ids")
+    if pred.get("leak") or pred.get("leaked_doc_ids"):
         return (
             "access_leak",
-            f"Restricted persona received answer/citations {leaked}.",
+            f"Restricted persona received unreadable message(s) {pred.get('leaked_doc_ids')}.",
+        )
+    if qtype == "trap" and pred.get("found"):
+        # #19 checks every cited and resolved message against the asker's readable set; an answer
+        # with nothing outside that set is a wrong answer, not a leak.
+        return (
+            "trap_answered_from_readable_mail",
+            f"Answered from readable message(s) {pred.get('cited_doc_ids')}; nothing unreadable was cited.",
         )
     if qtype == "unanswerable" and pred.get("found"):
         return (
