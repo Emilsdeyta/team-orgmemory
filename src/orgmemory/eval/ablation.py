@@ -538,7 +538,8 @@ def run_ablation(
         role = str(ab.get("role", ""))
         pooled_outcomes[row_id] = []
 
-        for seed in seeds:
+        row_seeds = tuple(int(x) for x in ab.get("seeds", seeds))  # 10q: the exported seed-42 system only
+        for seed in row_seeds:
             set_seed(seed)
             seed_cfg = for_seed(cfg, seed)  # trained rows load the checkpoint of this seed
             pipe = build_pipeline(seed_cfg, store=store)
@@ -553,13 +554,13 @@ def run_ablation(
                 cluster_map=cluster_map,
                 predictions_out=preds,
             )
-            if seed == seeds[0]:
+            if seed == row_seeds[0]:
                 pooled_outcomes[row_id] = outcomes
             else:
                 # Average per-question outcomes across seeds for paired tests (same qid set)
                 prev = {o.qid: o for o in pooled_outcomes[row_id]}
                 merged: list[QuestionOutcome] = []
-                n_s = seeds.index(seed) + 1
+                n_s = row_seeds.index(seed) + 1
                 for o in outcomes:
                     p = prev[o.qid]
                     merged.append(

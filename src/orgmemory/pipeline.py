@@ -18,6 +18,7 @@ from orgmemory import access, registry
 from orgmemory.access import AccessIndex
 from orgmemory.schemas import Answer, Candidate, Principal, QueryPlan, Resolution
 from orgmemory.store import Store
+from orgmemory.utils.config import threshold
 
 
 class Planner(Protocol):
@@ -153,7 +154,7 @@ def build_pipeline(cfg: dict, store: Store | None = None, audit: AuditSink | Non
         store=store,
         access_index=AccessIndex(store.messages.values()),
         candidates=stages.get("candidates", 50),
-        abstain_min_score=cfg.get("answer", {}).get("abstain_min_score"),
+        abstain_min_score=threshold(cfg.get("answer", {}).get("abstain_min_score")),
         audit=audit if cfg.get("access", {}).get("audit", True) else None,
         log_questions=bool(cfg.get("access", {}).get("log_questions", False)),
         names={stage: stages[stage] for stage in registry.STAGES},
