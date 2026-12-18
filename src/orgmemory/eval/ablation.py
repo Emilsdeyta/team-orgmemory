@@ -294,6 +294,7 @@ def evaluate_pipeline_on_items(
                         "stale_at_1": out.stale_at_1,
                         "future_at_1": out.future_at_1,
                         "leak": False,
+                        "leaked_doc_ids": [],
                     }
                 )
 
@@ -337,6 +338,10 @@ def evaluate_pipeline_on_items(
                             "future_ids": [],
                             "relevant_ids": sorted(trap.relevant_ids()),
                             "found": ans.found,
+                            "recall_at_5": None,
+                            "ta_at_1": None,
+                            "stale_at_1": None,
+                            "future_at_1": None,
                             "pick_doc_id": _pick_doc(trap, ans),  # type: ignore[arg-type]
                             "ranked_doc_ids": trap_ranked_ids,
                             "pred_changed": bool(ans.resolution and ans.resolution.changed),
