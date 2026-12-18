@@ -22,7 +22,8 @@ import {
   updateProject,
   type Project,
 } from './projects';
-import type { About, Persona } from './types';
+import type { About, Me, Persona } from './types';
+import { LoginView } from './components/LoginView';
 
 type View = 'ask' | 'summary' | 'access' | 'project';
 type Theme = 'light' | 'dark';
@@ -64,6 +65,7 @@ export function App() {
     const v = params.get('view');
     return v === 'summary' || v === 'access' ? v : 'ask';
   });
+  const [me, setMe] = useState<Me | null | undefined>(undefined); // undefined while /me is pending
   const [personas, setPersonas] = useState<Persona[]>([]);
   const [personaId, setPersonaId] = useState<string>(() => params.get('persona') ?? localStorage.getItem('om.persona') ?? '');
   const [lens, setLens] = useState<string | null>(() => localStorage.getItem('om.lens'));
@@ -128,6 +130,25 @@ export function App() {
       .then((r) => setReady(r.ready ? 'ready' : 'not-ready'))
       .catch(() => setReady('not-ready'));
   }, []);
+
+  const signedIn = useCallback((who: Me) => {
+    setMe(who);
+    setPersonaId(who.persona);
+    setView((v) => (v === 'access' ? 'ask' : v));
+  }, []);
+
+  useEffect(() => {
+    api.me().then(signedIn).catch(() => setMe(null));
+  }, [signedIn]);
+
+  const signOut = () => {
+    api.logout().catch(() => undefined).finally(() => {
+      setMe(null);
+      setActiveId(null);
+      setProjectId(null);
+      setAskKey((k) => k + 1);
+    });
+  };
 
   useEffect(() => {
     api.about().then(setAbout).catch(() => undefined);
@@ -254,6 +275,15 @@ export function App() {
     startIn(id);
   };
 
+  if (me === undefined) return null;
+  if (me === null) {
+    return (
+      <I18nContext.Provider value={i18n}>
+        <LoginView onLogin={signedIn} onLang={setLang} />
+      </I18nContext.Provider>
+    );
+  }
+
   return (
     <I18nContext.Provider value={i18n}>
       <div className={`shell ${drawer ? 'drawer-open' : ''}`}>
@@ -279,7 +309,7 @@ export function App() {
           </button>
 
           <nav className="side-nav" aria-label={t('side.menu')}>
-            {VIEWS.map((v) => (
+            {VIEWS.filter((v) => v.id !== 'access').map((v) => (
               <button
                 key={v.id}
                 aria-current={view === v.id ? 'page' : undefined}
@@ -305,6 +335,19 @@ export function App() {
             onReveal={revealSidebar}
             {...conversationActions}
           />
+
+          <div className="me">
+            <span className="avatar" aria-hidden>
+              {me.first_name.slice(0, 1)}
+            </span>
+            <span className="me-text">
+              <strong>{me.display_name}</strong>
+              <span className="muted small">{me.title}</span>
+            </span>
+            <button className="icon-button ghost" onClick={signOut} aria-label={t('login.logout')} title={t('login.logout')}>
+              <Icon name="logout" size={16} />
+            </button>
+          </div>
 
           <div className="side-foot">
             <div className="segmented-small" role="radiogroup" aria-label={t('side.language')}>
@@ -393,8 +436,9 @@ export function App() {
               <AskView
                 key={askKey}
                 persona={persona}
-                personas={personas}
+                personas={[]}
                 onPersona={setPersonaId}
+                greetName={me.first_name}
                 corpusNow={corpusNow}
                 lens={lens}
                 onLens={setLens}
