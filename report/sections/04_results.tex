@@ -1,29 +1,33 @@
 \section{Results}
 \label{sec:results}
 
-The evaluation results below are generated from the frozen-test artefacts under \texttt{results/}
-by \texttt{scripts/results\_to\_latex.py}. Unmeasured entries remain \texttt{[TBD]} until the
-single locked test run (\#19) and the downstream error and faithfulness analyses complete; no
-number is reported before it is measured.
+All numbers in this section come from the single locked test run (\#19), which evaluated rows 1--11 with seeds 13, 42 and 2026 on the 250 test questions (110 standard, 100 changed, 40 unanswerable). The tables are generated from \texttt{results/ablation/} by \texttt{scripts/results\_to\_latex.py}. The deployed variant (row 10q) was not part of this run; its quality was measured on dev and its cost on the CPU (Section~\ref{sec:system}). One changed question is one point of TA@1 and Stale@1; one answerable question is 0.48 points of Recall@5.
+
+\input{generated/ablation_table}
 
 \subsection{Main Ablation}
 \label{sec:results-ablation}
 
-Table~\ref{tab:ablation} reports the twelve ablation conditions: rows 1--11 are the controlled
-comparisons of plain RAG ($B_2$), the temporal-resolver heuristic ($B_3$), the trained
-components, and the full system, averaged over seeds; row 10q is the exported int8/Q4 deployment
-benchmark. Every row uses the same planner and evaluation set.
+\paragraph{Retrieval.} BM25 alone (B0) is a strong first stage on this corpus: Recall@5 95.7, against 90.5 for the zero-shot dense encoder (B1) and 93.8 for the zero-shot hybrid (B2). Our trained retriever $M_1$ is worse than the encoder it started from: 84.0 dense (row 5) and 91.6 in the hybrid (row 6), so weight averaging (Section~\ref{sec:setup-averaging}) did not remove the harm of the weak labels on the test set. The reranker recovers the loss. With $M_2$ the hybrid reaches Recall@5 95.2--95.7 and MRR@10 84.7--85.1 (rows 7--11), against 82.9 for B2 and B3. This MRR gain of about 2 points is the only clear retrieval gain of the trained models; it is not one of the tests fixed in advance.
 
-\input{generated/ablation_table}
+\paragraph{Outdated answers.} The temporal resolver makes the largest difference in the table. Adding it to plain RAG lowers Stale@1 from 18.0 (B2) to 7.3 (B3), and removing it from the full system raises Stale@1 from 7.0 (row 10) to 15.0 (row 11). Every row with the resolver has Stale@1 between 7.0 and 7.3, and every row without it between 15.0 and 22.7. The trained models, the graph and the time words do not lower it further.
+
+\paragraph{Temporal accuracy.} TA@1 lies between 37.3 and 48.7 for all rows, and the differences between rows are smaller than the spread over seeds (sd 6.4--9.0). The spread comes from the answerer, not from retrieval: with seed 13 the answerer answers only 62--70\% of the changed questions, with seeds 42 and 2026 83--91\%, while retrieval for rows 1--4 is identical across seeds. Among the answered changed questions, Stale@1 is stable across seeds (8--11 with the resolver, 18--31 without it).
+
+\paragraph{Change flag, refusal and access.} The change flag is precise but rare: precision 95--100\% and recall 18--21\%, so F1 is 31.5--34.4 for every row with the resolver and 0 without it. Refusal accuracy is 82.0--84.5 for every row. Before the test run the three dev thresholds were frozen as off: the abstain gate, because the BM25 top-1 score did not separate unanswerable dev questions, the minimum reranker score, and the minimum similarity for a ``supersedes'' edge. All refusals therefore come from the answerer, which also refuses 7--30\% of the answerable questions, most of them with seed 13. No row returned a message the asking persona may not read (leak rate 0). The test set holds no trap questions, so this shows only that the masked indexes work on ordinary questions; the trap evaluation is reported in Section~\ref{sec:system-access}.
+
+\paragraph{Latency.} On the evaluation GPU the p95 retrieval latency grows from 16\,ms for BM25 to 73--130\,ms with dense retrieval and 178--192\,ms with the reranker. CPU numbers for the deployed system are in Section~\ref{sec:system-deploy}.
 
 \subsection{Hypothesis Verdicts}
 \label{sec:results-verdicts}
 
-Table~\ref{tab:verdicts} records the verdicts for H1, H2a, H2b, H2c, H2-NI, and H3 under the
-decision rules fixed in Table~\ref{tab:hypotheses}. The supported, partly supported, and rejected
-outcomes are reported without redefining the tests after seeing the test set.
+Table~\ref{tab:verdicts} applies the rules of Table~\ref{tab:hypotheses} without change. No hypothesis is supported.
 
 \input{generated/verdicts_table}
+
+\textbf{H1} is rejected in the opposite direction: $M_1$ loses 6.5 points of Recall@5 against the zero-shot encoder (95\% CI $[-10.5, -2.9]$). \textbf{H2a}: rows 9 and 10 give a stale answer on exactly the same questions, so the time words in $M_2$ have no effect on Stale@1 ($\Delta=0$). \textbf{H2b}: the graph changes TA@1 for one question in one direction (McNemar 1 vs.\ 0), $\Delta=0.0$, CI $[-1.0, +1.0]$. \textbf{H2c}, the main question, is rejected: the full system does not beat B3 on TA@1 ($\Delta=-0.3$, CI $[-7.0, +6.3]$; McNemar 8 vs.\ 7, $p=1.0$). \textbf{H2-NI} fails on one of its three checks: against row 9 the lower CI bound of standard Recall@5 is $-2.7$, below the margin of $-2$ ($\Delta=-0.6$); against row 8 it is $-0.9$ and against B3 $0.0$ ($\Delta=+4.2$). H3 depends on the human faithfulness ratings (Section~\ref{sec:results-faithfulness}).
+
+\paragraph{Answer to the research question.} On this test set a trained retriever, reranker and graph do not beat plain RAG with a temporal heuristic on choosing the current version of a decision. The heuristic resolver gives the whole reduction in outdated answers (Stale@1 from 18.0 to 7.3), and the trained reranker adds about 2 points of MRR@10 at roughly 1.5 times the GPU latency. TA@1 is limited mainly by how often the answerer answers at all.
 
 \subsection{Error Analysis}
 \label{sec:results-errors}
