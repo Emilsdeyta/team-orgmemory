@@ -6,19 +6,19 @@ This paper addressed the outdated-decision error in retrieval-augmented question
 \subsection{Results Summary}
 \label{sec:conclusion-results}
 
-Table~\ref{tab:conclusion-results} collects the headline outcomes of the frozen evaluation and CPU benchmark. The experiment, ablation, and benchmark issues (\#19, \#20, \#23, \#33) have not yet completed, so every measured value remains \texttt{[TBD]} and must be filled from the final artefacts before submission; no unmeasured number is reported here.
+Table~\ref{tab:conclusion-results} collects the headline outcomes of the frozen evaluation and CPU benchmark. The 3-seed test ablation (\#19) is complete; the error and faithfulness analysis (\#20), the CPU deployment benchmark (\#23), and the consolidated access evaluation (\#33) have not yet completed, so their values remain \texttt{[TBD]} until the final artefacts arrive. No unmeasured number is reported here. The \#19 trap leak metric is 0.0\% for all ablation rows, but the consolidated access-trap and persona leak rate depends on \#33 and is kept as \texttt{[TBD]}.
 
 \begin{table}[t]
 \centering
-\caption{Headline outcomes on the frozen Enron test set and the \texttt{row 10q} CPU deployment; measured values are filled once \#19, \#20, \#23, and \#33 complete.}
+\caption{Headline outcomes on the frozen Enron test set and the \texttt{row 10q} CPU deployment; \#19 ablation values are from the 3-seed test run, while \#20, \#23, and \#33 entries remain \texttt{[TBD]}.}
 \label{tab:conclusion-results}
 \begin{tabular}{lr}
 \hline
 Outcome & Value \\
 \hline
-Stale@1 (outdated-decision error) & [TBD] \\
-TA@1 (temporal accuracy) & [TBD] \\
-Recall@5 (retrieval) & [TBD] \\
+Stale@1 (outdated-decision error) & 7.0\% (B2 18.0\%, B3 7.3\%) \\
+TA@1 (temporal accuracy) & 45.0\% \\
+Recall@5 (retrieval) & 95.4\% \\
 Leak rate on access traps & [TBD] \\
 CPU p95 latency (s) & [TBD] \\
 Peak RSS (MB) & [TBD] \\
