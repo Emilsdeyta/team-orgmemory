@@ -7,9 +7,8 @@ The contribution report is checked against Git history, so these rules protect e
 1. **Pick an issue** from the current milestone and assign yourself. Split an issue before starting
    if it is more than a few days of work.
 2. **Branch** from `main`: `<name>/<topic>`, e.g. `aysel/enron-threads`.
-3. **Commit as yourself**: `git config user.name "<your real name>"` and
-   `git config user.email <the e-mail of your GitHub account>`; otherwise the commits do not count
-   as yours. Small, frequent commits; nothing dumped at the end.
+3. **Commit as yourself.** Set Git's author name and account email to match your GitHub identity;
+   otherwise commits may not be attributed to you. Make small, frequent commits.
 4. **Open a pull request** early (a draft is fine), fill in the template and link the issue with
    `Closes #N`.
 5. **Review.** `main` is protected: a pull request merges only with one approval from another
@@ -34,6 +33,25 @@ its own stage without waiting for the others.
    every owner's review.
 
 Who owns what, file by file: [docs/WORKPLAN.md](docs/WORKPLAN.md).
+
+## Local setup and checks
+
+Use Python 3.11, matching CI and README.md. The package metadata declares Python >=3.10. From the
+repository root, install the development dependencies and package, then run the test suite and linter:
+
+```bash
+make setup
+make test
+make lint
+```
+
+CI also validates the question sets with:
+
+```bash
+python -m orgmemory.labels.eval_items --dir questions --splits splits/enron_groups.csv.gz
+```
+
+For Windows without `make`, the Makefile documents the command run by each target.
 
 ## Commit messages
 
