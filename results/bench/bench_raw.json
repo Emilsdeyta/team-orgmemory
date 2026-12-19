@@ -1,0 +1,86 @@
+{
+  "timestamp_utc": "2026-12-19T07:38:43.494077+00:00",
+  "hardware": {
+    "cpu_model": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "cpu_cores": 12,
+    "ram_total_gb": 7.68,
+    "platform": "Windows-10-10.0.26300-SP0",
+    "python_version": "3.11.9",
+    "cgroup_cpu_limit": null,
+    "cgroup_ram_limit_gb": null
+  },
+  "warmup_queries": 5,
+  "timed_queries": 30,
+  "corpus_messages": 111539,
+  "pipeline_stages": {
+    "planner": "calendar",
+    "retriever": "hybrid",
+    "expander": "graph",
+    "reranker": "m2_time",
+    "resolver": "temporal",
+    "answerer": "m3"
+  },
+  "stages": {
+    "plan": {
+      "p50_ms": 2.43,
+      "p95_ms": 98.029,
+      "mean_ms": 31.701,
+      "max_ms": 213.07
+    },
+    "retrieve": {
+      "p50_ms": 3921.795,
+      "p95_ms": 6408.609,
+      "mean_ms": 3822.973,
+      "max_ms": 7056.85
+    },
+    "expand": {
+      "p50_ms": 25.365,
+      "p95_ms": 50.193,
+      "mean_ms": 25.989,
+      "max_ms": 71.05
+    },
+    "rerank": {
+      "p50_ms": 4614.445,
+      "p95_ms": 7738.528,
+      "mean_ms": 4962.596,
+      "max_ms": 8842.82
+    },
+    "resolve": {
+      "p50_ms": 18.66,
+      "p95_ms": 58.581,
+      "mean_ms": 23.239,
+      "max_ms": 83.26
+    },
+    "answer": {
+      "p50_ms": 12721.49,
+      "p95_ms": 27119.174,
+      "mean_ms": 13881.665,
+      "max_ms": 33438.24
+    }
+  },
+  "retrieval_total": {
+    "p50_ms": 8823.08,
+    "p95_ms": 13745.319,
+    "mean_ms": 8843.258,
+    "max_ms": 14779.43
+  },
+  "end_to_end": {
+    "p50_ms": 21337.061,
+    "p95_ms": 39567.609,
+    "mean_ms": 22762.917,
+    "max_ms": 48326.878
+  },
+  "ttft_ms": null,
+  "throughput_qps": 0.044,
+  "peak_rss_mb": 1878.55,
+  "sampled_peak_rss_mb": 1175.65,
+  "python_alloc_peak_mb": 9.25,
+  "vcpu_hourly_usd": 0.04,
+  "cost_per_1k_queries_usd": 3.0357,
+  "artifact_sizes_mb": {
+    "m1_onnx_mb": 104.67,
+    "m2_onnx_mb": 266.01,
+    "m3_gguf_mb": 940.37,
+    "total_artifacts_mb": 1311.05
+  }
+}
