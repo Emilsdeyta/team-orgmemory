@@ -26,5 +26,5 @@
 
 - **Review roles actually present in GitHub history:** `Eldar2107` reviewed/approved PRs #56, #59, #85; `Emilsdeyta` reviewed/approved PRs #71 and #84. No review by a Gasham account appears in the PRs listed above.
 - **Role D deliverables present on disk:** `docs/roles/D-product.md` (role brief), `report/sections/05_system.tex` (merged), `presentation/slides_role_d_system_demo.md` (this branch), plus PWA/offline-demo work in open PR #89; `report/contribution_eldar.md` explicitly documents Role A's share.
-- **Unmeasured results:** issues `#19`, `#20`, `#23`, and `#33` have not produced final measurements; all corresponding outcome values remain `[TBD]` and are not claimed in this statement or the slides.
+- **Measured results (19 Dec):** `#19` ablation (results/ablation), `#20` error analysis (127 / 290 errors), `#23` CPU benchmark (full answer p95 39.6 s) and `#33` access evaluation (0 leaks in 1,790 requests) are merged. Human faithfulness is still being rated.
 - **Statement consistency:** every attribution above matches commit author metadata and GitHub PR author/reviewer records as of 2026-12-16; corrections should be based on verifiable Git/PR evidence.

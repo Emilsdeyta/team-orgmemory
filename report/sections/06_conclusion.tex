@@ -6,11 +6,11 @@ This paper addressed the outdated-decision error in retrieval-augmented question
 \subsection{Results Summary}
 \label{sec:conclusion-results}
 
-Table~\ref{tab:conclusion-results} collects the headline outcomes of the frozen evaluation and CPU benchmark. The 3-seed test ablation (\#19), the error analysis (\#20; 127 errors across 290 test predictions, 43.8\%), and the CPU deployment benchmark (\#23) are complete; faithfulness scoring and the consolidated access evaluation (\#33) have not yet completed, so their values remain \texttt{[TBD]} until the final artefacts arrive. No unmeasured number is reported here. The \#19 trap leak metric is 0.0\% for all ablation rows, but the consolidated access-trap and persona leak rate depends on \#33 and is kept as \texttt{[TBD]}.
+Table~\ref{tab:conclusion-results} collects the headline outcomes of the frozen evaluation and CPU benchmark. The 3-seed test ablation (\#19), the error analysis (\#20; 127 errors across 290 test predictions, 43.8\%), the CPU deployment benchmark (\#23), and the consolidated access evaluation (\#33) are complete. The \#19 trap leak metric is 0.0\% for all ablation rows, and \#33 reports a trap leak rate of 0.0 (0 / 40) with 0 leaks in 1,750 persona re-runs (1,790 requests in total). Human faithfulness evaluations remain pending because the two rater sheets have not arrived; the key contains only M3 (LoRA), so Qwen2.5-1.5B zero-shot is marked ``Not run'' and H3 is not tested. No unmeasured number is reported here.
 
 \begin{table}[t]
 \centering
-\caption{Headline outcomes on the frozen Enron test set and the \texttt{row 10q} CPU deployment; \#19 ablation values are from the 3-seed test run, \#23 values from the CPU benchmark, and the access-trap leak rate remains \texttt{[TBD]} pending \#33.}
+\caption{Headline outcomes on the frozen Enron test set and the \texttt{row 10q} CPU deployment; \#19 ablation values are from the 3-seed test run, \#23 values from the CPU benchmark, and the access leak rate from \#33 (40 traps + 1,750 persona re-runs).}
 \label{tab:conclusion-results}
 \begin{tabular}{lr}
 \hline
@@ -19,7 +19,7 @@ Outcome & Value \\
 Stale@1 (outdated-decision error) & 7.0\% (B2 18.0\%, B3 7.3\%) \\
 TA@1 (temporal accuracy) & 45.0\% \\
 Recall@5 (retrieval) & 95.4\% \\
-Leak rate on access traps & [TBD] \\
+Leak rate on access traps & 0.0 (0 / 40) \\
 CPU p95 latency (s) & 39.57 (retrieval 13.75) \\
 Peak RSS (MB) & 1,878.5 (API process only) \\
 \hline
@@ -29,7 +29,7 @@ Peak RSS (MB) & 1,878.5 (API process only) \\
 \subsection{Limitations}
 \label{sec:conclusion-limitations}
 
-The current study has several limitations. First, the planned $L_3$ QMSum supervision (queries paired with relevant transcript spans) yielded no examples in the current build because the raw QMSum data was not available locally, so QMSum-based labels are not used for Enron evaluation and only $L_5$ grounded QA and $L_6$ summaries supervise $M_3$; the three corpora are never mixed in one index. Second, the corpus covers 30 Enron mailboxes and the evaluation questions are written in English, so the results do not establish how well temporal resolution or access policy generalises to other organisations, languages, or non-e-mail channels. Third, the reported peak RSS measures the API/benchmark process only: $M_3$ runs in a separate \texttt{llama.cpp} server whose memory is excluded, so total deployment memory is higher than the reported API-process figure. Fourth, the quantised GGUF deployment is evaluated from a single seed, which does not capture seed-to-seed variation in adapter merge and quantisation outcomes; the multi-seed ablation is reported separately on the GPU pipeline.
+The current study has several limitations. First, the planned $L_3$ QMSum supervision (queries paired with relevant transcript spans) yielded no examples in the current build because the raw QMSum data was not available locally, so QMSum-based labels are not used for Enron evaluation and only $L_5$ grounded QA and $L_6$ summaries supervise $M_3$; the three corpora are never mixed in one index. Second, the corpus covers 30 Enron mailboxes and the evaluation questions are written in English, so the results do not establish how well temporal resolution or access policy generalises to other organisations, languages, or non-e-mail channels. Third, the reported peak RSS measures the API/benchmark process only: $M_3$ runs in a separate \texttt{llama.cpp} server whose memory is excluded, so total deployment memory is higher than the reported API-process figure. Fourth, the quantised GGUF deployment is evaluated from a single seed, which does not capture seed-to-seed variation in adapter merge and quantisation outcomes; the multi-seed ablation is reported separately on the GPU pipeline. Fifth, the annotation reliability check is limited: Cohen's $\kappa$ is computed on a 15-question blind overlap rather than the planned 60-item ring, and the planned manual hand-check of 100 supersedes edges was not performed, so edge precision is not reported as a manually validated figure.
 
 \subsection{Future Work}
 \label{sec:conclusion-future}

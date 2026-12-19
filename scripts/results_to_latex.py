@@ -211,20 +211,8 @@ def _load_json_object(path: Path | None) -> dict[str, Any]:
 
 def render_verdicts_table(verdicts_path: Path | None) -> str:
     verdicts = _load_json_object(verdicts_path)
-    lines = [
-        _HEADER.rstrip("\n"),
-        r"\begin{table}[t]",
-        r"\centering",
-        r"\caption{Hypothesis verdicts under the rules fixed in Table~\ref{tab:hypotheses}. "
-        r"$\Delta$ is the first row minus the second; [TBD] marks pending verdicts.}",
-        r"\label{tab:verdicts}",
-        r"\scriptsize",
-        r"\setlength{\tabcolsep}{3.5pt}",
-        r"\begin{tabular}{llrrl}",
-        r"\toprule",
-        r"ID & Comparison & $\Delta$ & 95\% CI & Verdict \\",
-        r"\midrule",
-    ]
+    rows: list[str] = []
+    has_pending = False
     for hid in VERDICT_IDS:
         entry = verdicts.get(hid)
         if not isinstance(entry, Mapping):
@@ -239,22 +227,44 @@ def render_verdicts_table(verdicts_path: Path | None) -> str:
                 ci = f"[{lo:+.2f}, {hi:+.2f}]" if lo is not None and hi is not None else TBD
             else:
                 delta, ci = "---", "---"
-            verdict = str(entry.get("verdict") or TBD)
+            verdict = str(entry.get("verdict") or "")
+            if not verdict:
+                verdict = "not tested" if hid == "H3" and delta_val is None else TBD
         else:
-            delta = ci = verdict = TBD
-        lines.append(
-            " & ".join(
-                [
-                    latex_escape(hid),
-                    latex_escape(comparison),
-                    latex_escape(delta),
-                    latex_escape(ci),
-                    latex_escape(verdict),
-                ]
-            )
-            + r" \\"
-        )
-    lines += [
+            if hid == "H3":
+                delta, ci, verdict = "---", "---", "not tested"
+            else:
+                delta = ci = verdict = TBD
+        cells = [
+            latex_escape(hid),
+            latex_escape(comparison),
+            latex_escape(delta),
+            latex_escape(ci),
+            latex_escape(verdict),
+        ]
+        if any(cell == TBD for cell in cells):
+            has_pending = True
+        rows.append(" & ".join(cells) + r" \\")
+    caption = (
+        r"\caption{Hypothesis verdicts under the rules fixed in Table~\ref{tab:hypotheses}. "
+        r"$\Delta$ is the first row minus the second."
+    )
+    if has_pending:
+        caption += r" [TBD] marks pending verdicts."
+    caption += "}"
+    lines = [
+        _HEADER.rstrip("\n"),
+        r"\begin{table}[t]",
+        r"\centering",
+        caption,
+        r"\label{tab:verdicts}",
+        r"\scriptsize",
+        r"\setlength{\tabcolsep}{3.5pt}",
+        r"\begin{tabular}{llrrl}",
+        r"\toprule",
+        r"ID & Comparison & $\Delta$ & 95\% CI & Verdict \\",
+        r"\midrule",
+        *rows,
         r"\bottomrule",
         r"\end{tabular}",
         r"\end{table}",
@@ -291,52 +301,24 @@ def render_errors_table(summary_path: Path | None) -> str:
             )
     if not rows:
         rows = [(name, TBD, TBD, TBD) for name in ERROR_SCAFFOLD]
+    has_pending = any(TBD in row for row in rows)
 
     total_errors = _format_count(summary.get("total_errors"))
     total_predictions = _format_count(summary.get("total_predictions"))
     overall_rate = _format_pct(summary.get("overall_error_rate_pct"))
-    lines = [
-        _HEADER.rstrip("\n"),
-        r"\begin{table}[t]",
-        r"\centering",
+    errors_caption = (
         r"\caption{Error analysis on the test predictions. Total: "
         + total_errors
         + r" errors across "
         + total_predictions
         + r" predictions ("
         + overall_rate
-        + r"\%); [TBD] marks pending results.}",
-        r"\label{tab:errors}",
-        r"\scriptsize",
-        r"\setlength{\tabcolsep}{3pt}",
-        r"\begin{tabular}{p{4.4cm}rrr}",
-        r"\toprule",
-        r"Error category & Count & Share of errors (\%) & Share of total (\%) \\",
-        r"\midrule",
-    ]
-    for name, count, share_errors, share_total in rows:
-        lines.append(
-            " & ".join(
-                [r"\texttt{" + latex_escape(name) + "}", count, share_errors, share_total]
-            )
-            + r" \\"
-        )
-    lines += [
-        r"\bottomrule",
-        r"\end{tabular}",
-        r"\end{table}",
-        "",
-        r"\begin{table}[t]",
-        r"\centering",
-        r"\caption{Errors by question type. [TBD] marks pending results.}",
-        r"\label{tab:errors-by-type}",
-        r"\scriptsize",
-        r"\setlength{\tabcolsep}{3.5pt}",
-        r"\begin{tabular}{lrrr}",
-        r"\toprule",
-        r"Question type & Total & Errors & Error rate (\%) \\",
-        r"\midrule",
-    ]
+        + r"\%)."
+    )
+    if has_pending:
+        errors_caption += r" [TBD] marks pending results."
+    errors_caption += "}"
+
     by_qtype = summary.get("by_qtype") if isinstance(summary.get("by_qtype"), Mapping) else {}
     qtype_rows: list[tuple[str, str, str, str]] = []
     for qtype in QTYPE_SCAFFOLD:
@@ -363,6 +345,48 @@ def render_errors_table(summary_path: Path | None) -> str:
         )
     if not qtype_rows:
         qtype_rows = [(qtype, TBD, TBD, TBD) for qtype in QTYPE_SCAFFOLD]
+    qtype_pending = any(TBD in row for row in qtype_rows)
+    qtype_caption = r"\caption{Errors by question type."
+    if qtype_pending:
+        qtype_caption += r" [TBD] marks pending results."
+    qtype_caption += "}"
+
+    lines = [
+        _HEADER.rstrip("\n"),
+        r"\begin{table}[t]",
+        r"\centering",
+        errors_caption,
+        r"\label{tab:errors}",
+        r"\scriptsize",
+        r"\setlength{\tabcolsep}{3pt}",
+        r"\begin{tabular}{p{4.4cm}rrr}",
+        r"\toprule",
+        r"Error category & Count & Share of errors (\%) & Share of total (\%) \\",
+        r"\midrule",
+    ]
+    for name, count, share_errors, share_total in rows:
+        lines.append(
+            " & ".join(
+                [r"\texttt{" + latex_escape(name) + "}", count, share_errors, share_total]
+            )
+            + r" \\"
+        )
+    lines += [
+        r"\bottomrule",
+        r"\end{tabular}",
+        r"\end{table}",
+        "",
+        r"\begin{table}[t]",
+        r"\centering",
+        qtype_caption,
+        r"\label{tab:errors-by-type}",
+        r"\scriptsize",
+        r"\setlength{\tabcolsep}{3.5pt}",
+        r"\begin{tabular}{lrrr}",
+        r"\toprule",
+        r"Question type & Total & Errors & Error rate (\%) \\",
+        r"\midrule",
+    ]
     for qtype, total, errors, rate in qtype_rows:
         lines.append(
             " & ".join([r"\texttt{" + latex_escape(qtype) + "}", total, errors, rate]) + r" \\"
@@ -408,22 +432,40 @@ def render_bench_table(raw_path: Path) -> str:
     cores = _format_count(hardware.get("cpu_cores"))
     ram = _format_number(hardware.get("ram_total_gb"), 1)
     hardware_text = f"{cores} vCPU, {ram} GB RAM" if TBD not in (cores, ram) else TBD
+    ttft_p95 = ttft.get("p95_ms")
+    ttft_missing = _as_float(ttft_p95) is None
+    if ttft_missing:
+        ttft_value = "n/a (not measured)" if report else TBD
+    else:
+        ttft_value = _ms_to_seconds(ttft_p95)
     rows = [
         ("Deployment CPU / RAM", hardware_text),
         ("Retrieval p95 (s)", _ms_to_seconds(retrieval.get("p95_ms"))),
-        ("TTFT p95 (s)", _ms_to_seconds(ttft.get("p95_ms"))),
+        ("TTFT p95 (s)", ttft_value),
         ("Full-answer p95 (s)", _ms_to_seconds(end_to_end.get("p95_ms"))),
         ("API-process peak RSS (MB)", _format_number(report.get("peak_rss_mb"), 1)),
-        ("Throughput (queries/s)", _format_number(report.get("throughput_qps"), 2)),
+        ("Throughput (queries/s)", _format_number(report.get("throughput_qps"), 3)),
         ("Artifact footprint (MB)", footprint),
         ("Cost per 1,000 queries (USD)", _format_number(report.get("cost_per_1k_queries_usd"), 4)),
     ]
+    has_pending = any(value == TBD for _, value in rows)
+    caption = (
+        r"\caption{CPU-only deployment measurements for \texttt{row 10q} "
+        r"(\texttt{bench\_cpu}, \#23)."
+    )
+    if has_pending:
+        caption += r" [TBD] marks pending results."
+    elif ttft_missing:
+        caption += (
+            r" TTFT is n/a (not measured) because \texttt{/ask} returns one JSON response "
+            r"(no SSE stream)."
+        )
+    caption += "}"
     lines = [
         _HEADER.rstrip("\n"),
         r"\begin{table}[t]",
         r"\centering",
-        r"\caption{CPU-only deployment measurements for \texttt{row 10q} "
-        r"(\texttt{bench\_cpu}). [TBD] marks pending results.}",
+        caption,
         r"\label{tab:bench}",
         r"\small",
         r"\begin{tabular}{lr}",
@@ -454,12 +496,19 @@ def render_access_table(access_dir: Path) -> str:
         for name in sorted(by_persona):
             stats = by_persona[name]
             rows.append((f"Persona: {name}", stats if isinstance(stats, Mapping) else None))
+    has_pending = any(stats is None for _, stats in rows)
+    caption = (
+        r"\caption{Access evaluation over the trap and persona suites "
+        r"(\texttt{results/access}, \#33)."
+    )
+    if has_pending:
+        caption += r" [TBD] marks pending results."
+    caption += "}"
     lines = [
         _HEADER.rstrip("\n"),
         r"\begin{table}[t]",
         r"\centering",
-        r"\caption{Access evaluation over the trap and persona suites "
-        r"(\texttt{results/access}). [TBD] marks pending results.}",
+        caption,
         r"\label{tab:access}",
         r"\scriptsize",
         r"\setlength{\tabcolsep}{3pt}",
