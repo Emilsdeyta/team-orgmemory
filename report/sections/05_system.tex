@@ -28,23 +28,23 @@ The answerer sits behind a \texttt{Generator} interface. \texttt{LlamaServerClie
 
 \paragraph{Row 10q and the API/LLM boundary.} \texttt{configs/ablation/row\_10q\_deployed.yaml} defines the deployed configuration: it keeps the full-system pipeline (hybrid BM25~\cite{robertson2009bm25} + M1 dense retrieval with FAISS~\cite{johnson2019faiss}, temporal graph expansion, M2 time-aware reranking, temporal resolver, and M3 answer generation) while replacing the checkpoint paths with \texttt{artifacts/current/models/m1.onnx}, \texttt{m2.onnx}, and \texttt{m3.gguf}. The CPU-only API process does not compile \texttt{llama-cpp-python}; \texttt{LlamaServerClient} uses the Python standard library to call a separate llama.cpp HTTP server at \texttt{ORGMEMORY\_LLM\_URL} (default \texttt{http://llm:8080}) with greedy decoding and a request timeout, raising \texttt{LLMError} on transport or server failures; the current \texttt{/ask} handler does not translate that exception and returns HTTP 500. The same \texttt{Pipeline} object and configuration drive both serving and ablation evaluation.
 
-\paragraph{CPU benchmark method.} \texttt{orgmemory.deploy.bench\_cpu} enforces CPU-only execution by clearing \texttt{CUDA\_VISIBLE\_DEVICES}, builds the configured pipeline, and runs warm-up queries followed by timed repetitions (using default queries or an \texttt{EvalItem} file). It records per-stage \texttt{p50}/\texttt{p95}/\texttt{mean}/\texttt{max} latency for planning, retrieval, expansion, reranking, resolution, and answering, together with retrieval-total and end-to-end distributions, throughput, peak RSS of the benchmark/API process (process RSS polling, operating-system high-water mark, and Python allocator peak; the separate llama.cpp server is excluded), hardware and cgroup limits, artifact footprint sizes, and estimated cost per 1{,}000 queries from a configurable vCPU hourly rate. With \texttt{--url} it additionally measures HTTP round-trip latency against a running \texttt{/ask} endpoint using the same question payload; because \texttt{/ask} returns one JSON body, this is full-answer time rather than time to first token. Outputs are \texttt{bench\_raw.json}, \texttt{bench\_summary.csv}, and \texttt{bench\_table.md}. Table~\ref{tab:cpu-deployment} reserves the measured deployment values for \#23.
+\paragraph{CPU benchmark method.} \texttt{orgmemory.deploy.bench\_cpu} enforces CPU-only execution by clearing \texttt{CUDA\_VISIBLE\_DEVICES}, builds the configured pipeline, and runs warm-up queries followed by timed repetitions (using default queries or an \texttt{EvalItem} file). It records per-stage \texttt{p50}/\texttt{p95}/\texttt{mean}/\texttt{max} latency for planning, retrieval, expansion, reranking, resolution, and answering, together with retrieval-total and end-to-end distributions, throughput, peak RSS of the benchmark/API process (process RSS polling, operating-system high-water mark, and Python allocator peak; the separate llama.cpp server is excluded), hardware and cgroup limits, artifact footprint sizes, and estimated cost per 1{,}000 queries from a configurable vCPU hourly rate. With \texttt{--url} it additionally measures HTTP round-trip latency against a running \texttt{/ask} endpoint using the same question payload; because \texttt{/ask} returns one JSON body, this is full-answer time rather than time to first token. Outputs are \texttt{bench\_raw.json}, \texttt{bench\_summary.csv}, and \texttt{bench\_table.md}. Table~\ref{tab:cpu-deployment} reports the measured \texttt{row 10q} deployment values (\#23).
 
 \begin{table}[t]
 \centering
-\caption{CPU-only deployment measurements (\texttt{row 10q}); values are filled from \texttt{bench\_cpu} once \#23 completes.}
+\caption{CPU-only deployment measurements (\texttt{row 10q}) from \texttt{bench\_cpu} (\#23); the API-process peak RSS excludes the separate \texttt{llama.cpp} server, and the access-trap leak rate awaits \#33.}
 \label{tab:cpu-deployment}
 \begin{tabular}{lr}
 \hline
 Measurement & Value \\
 \hline
-Deployment CPU / RAM & [TBD] \\
-Retrieval p95 (s) & [TBD] \\
-Full-answer p95 (s) & [TBD] \\
-API-process peak RSS (MB) & [TBD] \\
-Throughput (queries/s) & [TBD] \\
-Artifact footprint (MB) & [TBD] \\
-Estimated cost per 1{,}000 queries (USD) & [TBD] \\
+Deployment CPU / RAM & 12 vCPU / 7.68 GB RAM \\
+Retrieval p95 (s) & 13.75 \\
+Full-answer p95 (s) & 39.57 \\
+API-process peak RSS (MB) & 1,878.5 \\
+Throughput (queries/s) & 0.044 \\
+Artifact footprint (MB) & 1,311.0 \\
+Estimated cost per 1{,}000 queries (USD) & 3.04 \\
 Leak rate on access traps & [TBD] \\
 \hline
 \end{tabular}
