@@ -1,0 +1,416 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{ragged2e}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\tolerance=2000
+\emergencystretch=1em
+\usepackage{booktabs}
+\usepackage{array}
+\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.misc,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+% ---------- Visual identity ----------
+\definecolor{navy}{HTML}{14213D}
+\definecolor{blue}{HTML}{2A6FDB}
+\definecolor{teal}{HTML}{159A8C}
+\definecolor{amber}{HTML}{E0A21A}
+\definecolor{alert}{HTML}{C0392B}
+\definecolor{bg}{HTML}{F7F8FA}
+\definecolor{muted}{HTML}{6B7280}
+\definecolor{card}{HTML}{FFFFFF}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{background canvas}{bg=bg}
+\setbeamercolor{normal text}{fg=navy}
+\setbeamercolor{frametitle}{fg=navy}
+\setbeamercolor{structure}{fg=teal}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{frametitle}{\vspace{0.35cm}\insertframetitle\par\vspace{-0.1cm}{\color{teal}\rule{1.2cm}{2pt}}}
+\setbeamertemplate{itemize item}{\color{teal}\raisebox{0.15ex}{\scriptsize$\blacksquare$}}
+\setbeamertemplate{footline}{\hfill{\color{muted}\scriptsize OrgMemory \quad \insertframenumber/\inserttotalframenumber}\hspace{0.5cm}\vspace{0.3cm}}
+
+\newcommand{\bignum}[2]{\begin{minipage}[t]{\linewidth}\centering{\fontsize{26}{28}\selectfont\bfseries\color{teal}#1}\\[2pt]{\small\color{muted}#2}\end{minipage}}
+\newcommand{\cardh}{3.1cm}
+\newcommand{\cardbox}[3][teal]{%
+  \begin{tikzpicture}
+    \path[draw=#1!60, fill=card, rounded corners=4pt, line width=0.8pt] (0,0) rectangle ++(\linewidth-1pt,-\cardh);
+    \node[anchor=north west, text width=\linewidth-15pt, inner sep=7pt, align=left] at (0,0)
+    {{\color{#1}\bfseries #2}\\[5pt]\small\linespread{1.1}\selectfont #3};
+  \end{tikzpicture}}
+\newcommand{\smallnote}[1]{{\scriptsize\color{muted}#1}}
+
+\tikzset{
+  funnelbox/.style={fill=#1, text=white, font=\small\bfseries, align=center, minimum height=0.62cm},
+  stagebox/.style={draw=#1, fill=card, rounded corners=4pt, line width=1pt, text width=1.75cm, inner sep=4pt, align=center, font=\scriptsize, minimum height=1.55cm},
+  chipbox/.style={fill=#1, text=white, rounded corners=3pt, font=\small\bfseries, inner sep=6pt},
+  rolebox/.style={draw=#1, fill=card, rounded corners=3pt, line width=1pt, text width=5.6cm, inner sep=6pt, font=\small},
+}
+\title{OrgMemory}
+\subtitle{Time-Aware Retrieval-Augmented Answering over Organisational E-mail}
+
+\begin{document}
+
+% ===== 1. Title =====
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[navy] (current page.south west) rectangle ([yshift=0.35cm]current page.south east);
+  \fill[teal] ([yshift=0.35cm]current page.south west) rectangle ([yshift=0.42cm]current page.south east);
+\end{tikzpicture}
+\begin{columns}[c]
+\column{0.42\linewidth}
+\raggedright
+{\fontsize{30}{32}\selectfont\bfseries OrgMemory}\\[8pt]
+{\small Time-Aware Retrieval-Augmented Answering over Organisational E-mail}\\[10pt]
+{\color{teal}\itshape Finding the right decision, not just the most similar message.}\\[20pt]
+{\small Gasham Huseynli \quad Emil Memmedov\\Orkhan Nuriyev \quad Eldar Samedov}\\[8pt]
+\smallnote{AI Academy, Cohort II 2026\\DLE-AI-202, Track 3 (Industry Product)\\[3pt]\texttt{github.com/Emilsdeyta/team-orgmemory}}
+\column{0.56\linewidth}
+\centering
+\begin{tikzpicture}
+  \node[inner sep=0pt, anchor=south west] (img) at (0,0) {\includegraphics[width=\linewidth]{cover.png}};
+  \fill[navy!12, rounded corners=6pt] ([xshift=3pt,yshift=-3pt]img.south west) rectangle ([xshift=3pt,yshift=-3pt]img.north east);
+  \node[inner sep=0pt, anchor=south west] at (0,0) {\includegraphics[width=\linewidth]{cover.png}};
+  \draw[muted!50, rounded corners=6pt, line width=0.6pt] (img.south west) rectangle (img.north east);
+\end{tikzpicture}\\[6pt]
+\smallnote{The product answering an as-of question, with its version timeline}
+\end{columns}
+\end{frame}
+
+% ===== 2. The problem =====
+\begin{frame}{When decisions change}
+\centering
+\begin{tikzpicture}[
+  mail/.style={draw, rounded corners=5pt, fill=card, line width=1pt, text width=4.9cm, inner sep=9pt, align=left, minimum height=2.4cm}]
+  \node[mail, draw=amber] (old) {{\color{amber}\bfseries Earlier message}\\{\scriptsize\color{muted}Original decision}\\[4pt]\itshape ``The meeting is scheduled for the original date.''};
+  \node[mail, draw=teal, right=3.1cm of old] (new) {{\color{teal}\bfseries Later message}\\{\scriptsize\color{muted}Revised decision}\\[4pt]\itshape ``The meeting has been moved to a new date.''};
+  \draw[-{Latex[length=3mm]}, line width=1.2pt, muted] (old) -- node[above=2pt, font=\scriptsize, align=center, text=muted]{later update\\new sender\\new subject} (new);
+  \node[below=0.35cm of old, font=\scriptsize, text=amber] {more similar to the question};
+  \node[below=0.35cm of new, font=\scriptsize, text=teal] {the one still valid};
+\end{tikzpicture}\\[0.8cm]
+{\Large\bfseries Which decision should the assistant return?}\\[0.5cm]
+\begin{minipage}{0.85\linewidth}\centering\small
+Plain RAG ranks by similarity. The original states the decision in full, so it often wins, and the assistant presents an outdated decision with a convincing citation.
+\end{minipage}\\[0.3cm]
+\smallnote{Illustrative example.}
+\end{frame}
+
+% ===== 3. Why difficult =====
+\begin{frame}{Why is this difficult?}
+\renewcommand{\cardh}{3.3cm}
+\begin{columns}[T]
+\column{0.31\linewidth}\cardbox[amber]{Temporal ambiguity}{Versions of one decision live in separate messages, often by different people under new subjects.}
+\column{0.31\linewidth}\cardbox[blue]{Access control}{Each user may only see mail they are allowed to read. Filtering after generation is too late.}
+\column{0.31\linewidth}\cardbox[teal]{Private deployment}{Internal mail should not leave the organisation, which calls for small offline models.}
+\end{columns}
+\vspace{0.7cm}
+\begin{tikzpicture}
+\node[fill=navy, text=white, rounded corners=4pt, text width=0.92\linewidth, inner sep=10pt, align=center]
+{\small\bfseries Research question\\[3pt]\normalfont How much do explicit dates and a temporal document graph reduce the outdated-decision error, compared with plain RAG and a simple date-based heuristic?};
+\end{tikzpicture}
+\end{frame}
+
+% ===== 4. What we built =====
+\begin{frame}{What we built}
+\renewcommand{\cardh}{4.0cm}
+\begin{columns}[T]
+\column{0.235\linewidth}\cardbox[teal]{1 \ Temporal evaluation}{Real Enron mail, 300 checked questions, 120 on changed decisions, 40 access traps.}
+\column{0.235\linewidth}\cardbox[blue]{2 \ Modular pipeline}{Hybrid retrieval, temporal graph, reranker, resolver, grounded answerer.}
+\column{0.235\linewidth}\cardbox[navy]{3 \ Controlled ablation}{11 configurations, 3 seeds, pre-registered verdicts, one locked test run.}
+\column{0.235\linewidth}\cardbox[amber]{4 \ Working product}{FastAPI, React PWA, personas, audit log, offline CPU deployment.}
+\end{columns}
+\vspace{0.8cm}
+\centering
+{\color{muted}One configuration file builds the same pipeline for the evaluation and for the product.}
+\end{frame}
+
+% ===== 5. Data =====
+\begin{frame}{Understanding the data}
+\begin{columns}[c]
+\column{0.5\linewidth}
+\begin{columns}
+\column{0.5\linewidth}\bignum{111,539}{cleaned messages}\\[0.5cm]\bignum{237,712}{text chunks}
+\column{0.5\linewidth}\bignum{30}{Enron mailboxes}\\[0.5cm]\bignum{89,824}{reconstructed threads}
+\end{columns}
+\column{0.46\linewidth}
+\begin{tikzpicture}
+  \node[funnelbox=navy, minimum width=6.2cm] (a) {295,419 files read};
+  \node[funnelbox=blue, minimum width=5.0cm, below=0.12cm of a] (b) {deduplicated and cleaned};
+  \node[funnelbox=teal, minimum width=3.8cm, below=0.12cm of b] (c) {111,539 messages};
+  \node[funnelbox=amber, minimum width=2.6cm, below=0.12cm of c] (d) {threads, groups};
+\end{tikzpicture}\\[0.4cm]
+\small
+\begin{itemize}
+\item 68,578 thread groups
+\item 1,378 change announcements
+\item 356 with a changed value
+\end{itemize}
+\end{columns}
+\vspace{0.4cm}
+\centering\smallnote{Reply links are rebuilt from quoted text. A change miner proposes candidate versions, annotators confirm them.}
+\end{frame}
+
+% ===== 6. Evaluation & leakage =====
+\begin{frame}{Evaluation set and leakage prevention}
+\begin{columns}[T]
+\column{0.48\linewidth}
+{\bfseries 250 frozen test questions}\\[0.3cm]
+\begin{columns}
+\column{0.33\linewidth}\bignum{110}{standard}
+\column{0.33\linewidth}\bignum{100}{changed}
+\column{0.33\linewidth}\bignum{40}{unanswerable}
+\end{columns}
+\vspace{0.4cm}
+\small
+\begin{itemize}
+\item Separate dev set of 50 questions
+\item 40 restricted-access traps
+\item Written before any model was trained
+\end{itemize}
+\column{0.48\linewidth}
+\begin{tikzpicture}[s/.style={draw=teal, fill=card, rounded corners=3pt, text width=4.6cm, align=center, font=\small, minimum height=0.7cm}, node distance=0.28cm]
+  \node[s] (a) {Related threads grouped into 67,327 split units};
+  \node[s, below=of a] (b) {Units assigned to train, validation, test};
+  \node[s, below=of b] (c) {Questions frozen};
+  \node[s, below=of c, draw=amber] (d) {Leakage guard removes 4,468 related training messages (5.13\%)};
+  \foreach \x/\y in {a/b,b/c,c/d} \draw[-{Latex}, teal] (\x) -- (\y);
+\end{tikzpicture}
+\end{columns}
+\end{frame}
+
+% ===== 7. Architecture =====
+\begin{frame}{The OrgMemory pipeline}
+\renewcommand{\cardh}{2.9cm}
+\centering
+\resizebox{0.97\linewidth}{!}{\begin{tikzpicture}[
+  ar/.style={-{Latex[length=2mm]}, line width=1pt, muted}, node distance=0.18cm]
+  \node[stagebox=navy] (q) {\bfseries Question\\[2pt]asker identity};
+  \node[stagebox=blue, right=of q] (p) {\bfseries Planner\\[2pt]time window, intent};
+  \node[stagebox=alert, right=of p] (r) {\bfseries Access\\[2pt]readable set};
+  \node[stagebox=blue, right=of r] (h) {\bfseries Hybrid search\\[2pt]BM25 + M1};
+  \node[stagebox=blue, right=of h] (g) {\bfseries Graph + M2\\[2pt]threads, reranking};
+  \node[stagebox=teal, right=of g] (t) {\bfseries Temporal resolver\\[2pt]version chain};
+  \node[stagebox=navy, right=of t] (a) {\bfseries M3 answer\\[2pt]citations or NOT\_FOUND};
+  \foreach \x/\y in {q/p,p/r,r/h,h/g,g/t,t/a} \draw[ar] (\x) -- (\y);
+  \draw[alert, dashed, line width=0.8pt, rounded corners] ([yshift=-0.35cm]r.south west) -- ([yshift=-0.35cm]a.south east);
+  \node[font=\scriptsize, text=alert, below=0.45cm of g] {access check after every stage};
+\end{tikzpicture}}\par\vspace{0.7cm}
+\begin{columns}[T]
+\column{0.31\linewidth}\cardbox[blue]{M1 \ Bi-encoder}{Dense retrieval from bge-base-en-v1.5, fused with BM25 by reciprocal rank fusion.}
+\column{0.31\linewidth}\cardbox[navy]{M2 \ Cross-encoder}{Reranks 30 candidates. One variant reads the date relation as words, a control does not.}
+\column{0.31\linewidth}\cardbox[teal]{M3 \ Answerer}{Qwen2.5-1.5B-\allowbreak Instruct with LoRA. Cited sentences or NOT\_FOUND.}
+\end{columns}
+\end{frame}
+
+% ===== 8. Temporal resolver =====
+\begin{frame}{Temporal resolver: choosing the valid version}
+\renewcommand{\cardh}{2.45cm}
+\centering
+\begin{tikzpicture}
+  \draw[muted, line width=1.2pt, -{Latex[length=3mm]}] (0,0) -- (12.5,0) node[right, font=\scriptsize]{time};
+  \foreach \x/\c/\t/\s in {1.5/amber/Version 1/original decision, 5.0/amber/Version 2/updated decision, 10/teal/Version 3/latest valid}{
+    \fill[\c] (\x,0) circle (6pt);
+    \node[above=0.3cm, font=\small\bfseries, text=\c] at (\x,0) {\t};
+    \node[below=0.3cm, font=\scriptsize, text=muted] at (\x,0) {\s};}
+  \draw[blue, dashed, line width=1pt] (7.5,-0.8) -- (7.5,0.9) node[above, font=\scriptsize, text=blue]{as-of date};
+  \draw[blue, -{Latex}, thin] (7.4,0.25) -- (5.35,0.08);
+\end{tikzpicture}\par\vspace{0.35cm}
+\begin{columns}[T]
+\column{0.31\linewidth}\cardbox[blue]{As-of question}{Latest version dated on or before the asked date.}
+\column{0.31\linewidth}\cardbox[teal]{Current question}{Latest version overall.}
+\column{0.31\linewidth}\cardbox[amber]{Change flag}{If the two differ, the answer is flagged and a timeline is shown.}
+\end{columns}
+\vspace{0.2cm}
+\centering\smallnote{Rule-based and untrained. Members join the chain by group, thread, supersedes hint or similar subject.}
+\end{frame}
+
+% ===== 10. Experimental design =====
+\begin{frame}{Experimental design}
+\begin{columns}[c]
+\column{0.40\linewidth}
+\centering
+\begin{minipage}[t]{0.48\linewidth}\bignum{11}{configurations}\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\bignum{3}{seeds}\end{minipage}\\[0.5cm]
+\begin{minipage}[t]{0.48\linewidth}\bignum{250}{test questions}\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\bignum{1}{locked run}\end{minipage}\\[0.5cm]
+\begin{minipage}{0.92\linewidth}\centering\smallnote{Seeds 13, 42, 2026. Paired bootstrap with 10,000 resamples, 95\% intervals, exact McNemar tests. Verdict rules fixed before training.}\end{minipage}
+\column{0.56\linewidth}
+\small
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{5.0cm}@{}}
+\toprule
+\textbf{Metric} & \textbf{What it measures} \\
+\midrule
+{\color{teal}\bfseries Stale@1} & Answered with an outdated version \textit{(headline)} \\
+TA@1 & Answered with the valid version \\
+Future@1 & As-of answer uses a later version \\
+Recall@5 & Relevant message in the top five \\
+Leak rate & Unreadable message cited or resolved \\
+\bottomrule
+\end{tabular}
+\end{columns}
+\end{frame}
+
+% ===== 11. Main result =====
+\begin{frame}{Main result: the resolver removes most stale answers}
+\begin{columns}[c]
+\column{0.58\linewidth}
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar shift=0pt, width=8.6cm, height=6.2cm, bar width=0.9cm,
+  ymin=0, ymax=27, ytick={0,5,10,15,20,25},
+  ylabel={Stale@1 (\%), lower is better}, ylabel style={font=\scriptsize, text=muted},
+  symbolic x coords={BM25,Dense,Plain RAG,B3,Full},
+  xtick={BM25,Dense,Plain RAG,B3,Full},
+  xticklabels={BM25,Dense\\zero-shot,Plain\\RAG,Hybrid +\\resolver,Full\\system},
+  xticklabel style={font=\scriptsize, align=center},
+  yticklabel style={font=\scriptsize, text=muted}, axis line style={muted}, tick style={draw=none},
+  ymajorgrids, grid style={muted!20},
+  nodes near coords, nodes near coords style={font=\small\bfseries, text=navy},
+  point meta=explicit symbolic,
+  axis x line*=bottom, axis y line*=left, enlarge x limits=0.13]
+\addplot[fill=amber, draw=none] coordinates {(BM25,22.7)[22.7] (Dense,17.0)[17.0] (Plain RAG,18.0)[18.0]};
+\addplot[fill=teal, draw=none] coordinates {(B3,7.3)[7.3] (Full,7.0)[7.0]};
+\end{axis}
+\end{tikzpicture}
+\column{0.38\linewidth}
+{\fontsize{24}{26}\selectfont\bfseries\color{amber}17.0--22.7\%}\\[2pt]
+{\small\color{muted}plain retrieval}\\[0.45cm]
+{\fontsize{24}{26}\selectfont\bfseries\color{teal}about 7\%}\\[2pt]
+{\small\color{muted}with the temporal resolver}\\[0.5cm]
+\begin{minipage}{\linewidth}\small\raggedright
+The untrained baseline (hybrid + resolver) matches the full system. Turning the resolver off brings Stale@1 back to 15.0. The drop is not caused by more refusals.
+\end{minipage}
+\end{columns}
+\vspace{0.3cm}
+\centering\smallnote{100 changed test decisions, mean over three seeds. Exploratory finding, not pre-registered, no confidence intervals.}
+\end{frame}
+
+% ===== 12. What worked and what did not =====
+\begin{frame}{What worked and what did not}
+\renewcommand{\cardh}{2.8cm}
+\begin{columns}[T]
+\column{0.31\linewidth}\cardbox[alert]{M1 fine-tuning\\{\normalfont\footnotesize rejected}}{Recall@5 84.0, against 90.5 for the zero-shot encoder.}
+\column{0.31\linewidth}\cardbox[alert]{Time words in M2\\{\normalfont\footnotesize no effect}}{Identical stale picks, Stale@1 7.0 in both configurations.}
+\column{0.31\linewidth}\cardbox[alert]{Temporal graph\\{\normalfont\footnotesize no effect}}{TA@1 differed on a single question.}
+\end{columns}
+\vspace{0.4cm}
+\begin{columns}[T]
+\column{0.44\linewidth}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{4pt}
+\item Full system TA@1 45.0, untrained baseline 45.3
+\item No tested hypothesis confirmed, H3 not evaluated
+\item Rejected means no measurable gain, not harm
+\end{itemize}
+\column{0.50\linewidth}
+{\footnotesize\bfseries Error sources (full system, seed 42)}\\[5pt]
+\begin{tikzpicture}[x=0.07cm]
+  \foreach \y/\v/\l/\c in {0/41.7/Reranker confusion/amber, -0.45/21.3/Missing supersedes link/amber, -0.9/4.7/Retrieval miss/teal}{
+    \fill[\c, rounded corners=1pt] (0,\y) rectangle (\v,\y-0.28);
+    \node[right, font=\scriptsize] at (\v,\y-0.14) {\textbf{\v\%} \ \l};}
+\end{tikzpicture}\\[4pt]
+{\footnotesize\bfseries\color{navy}The hard part is choosing among versions already found.}
+\end{columns}
+\end{frame}
+
+% ===== 13. Access control =====
+\begin{frame}{Access control and privacy}
+\begin{columns}[c]
+\column{0.5\linewidth}
+\begin{tikzpicture}[node distance=0.25cm]
+  \node[rolebox=navy] (e) {\bfseries Executive \normalfont reads all departments};
+  \node[rolebox=blue, below=of e] (h) {\bfseries Department head \normalfont reads own department};
+  \node[rolebox=teal, below=of h] (m) {\bfseries Employee \normalfont reads mail they sent or received};
+\end{tikzpicture}\\[0.4cm]
+\small Private by default. A refusal for lack of access looks the same as ``not found''.
+\column{0.46\linewidth}
+\centering
+\bignum{0}{leaks in 1,320 trap responses}\\[0.6cm]
+\bignum{0}{leaks in 1,790 separate access requests}\\[0.4cm]
+\smallnote{No quality cost for the executive. Restricted users often get an answer from other readable mail instead of a clear refusal.}
+\end{columns}
+\vspace{0.4cm}
+\centering
+\begin{tikzpicture}
+\node[fill=navy, text=white, rounded corners=4pt, inner sep=8pt, font=\bfseries] {Access control is enforced before retrieval, not after generation.};
+\end{tikzpicture}
+\end{frame}
+
+% ===== 14. Product & deployment =====
+\begin{frame}{Product and offline deployment}
+\begin{columns}[T]
+\column{0.5\linewidth}
+\centering
+\IfFileExists{screenshot.png}{%
+  \fbox{\includegraphics[width=0.96\linewidth,height=4.6cm,keepaspectratio]{screenshot.png}}}{%
+  \begin{tikzpicture}\node[draw=muted, dashed, rounded corners=4pt, minimum width=\linewidth, minimum height=4.4cm, align=center, font=\small, text=muted]{Product screenshot\\(place \texttt{screenshot.png} in this folder)};\end{tikzpicture}}\\[3pt]
+\smallnote{Sign-in with personas, chat with numbered citations, change banner, version timeline, as-of date chip.}
+\column{0.46\linewidth}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Backend & FastAPI \\
+Frontend & React PWA \\
+Retrieval models & ONNX int8 \\
+Answer model & GGUF Q4\_K\_M, llama.cpp \\
+Deployment & Docker Compose \\
+\bottomrule
+\end{tabular}\\[0.4cm]
+\begin{columns}
+\column{0.33\linewidth}\centering{\Large\bfseries\color{teal}21.3 s}\\{\scriptsize\color{muted}median}
+\column{0.33\linewidth}\centering{\Large\bfseries\color{amber}39.6 s}\\{\scriptsize\color{muted}p95}
+\column{0.33\linewidth}\centering{\Large\bfseries\color{navy}7.7 GB}\\{\scriptsize\color{muted}laptop RAM}
+\end{columns}
+\vspace{0.2cm}
+\smallnote{Intel Core i5-1235U, no GPU. Fine for a demo and asynchronous use, too slow for comfortable interactive use.}
+\end{columns}
+\end{frame}
+
+% ===== 15. Limitations & takeaways =====
+\begin{frame}{Limitations and takeaways}
+\begin{columns}[T]
+\column{0.48\linewidth}
+{\bfseries\color{amber}Limitations}
+\footnotesize
+\begin{itemize}
+\item One company, 30 mailboxes, English only
+\item 100 changed decisions, too few for small differences
+\item Resolver finding is exploratory
+\item Faithfulness not reported, H3 not evaluated
+\item 39.6 s p95 on a laptop CPU
+\end{itemize}
+\column{0.48\linewidth}
+{\bfseries\color{teal}Future work}
+\footnotesize
+\begin{itemize}
+\item Learned linking of decision versions
+\item Retrieval labels written as real questions
+\item Meeting notes and documents in the same pipeline
+\item Single sign-on for real deployment
+\end{itemize}
+\end{columns}
+\vspace{0.15cm}
+\begin{tikzpicture}
+\node[fill=navy, text=white, rounded corners=4pt, text width=0.92\linewidth, inner sep=8pt, align=center, font=\bfseries]
+{Reliable organisational memory is not only about finding relevant information. It is about knowing which information is still valid.};
+\end{tikzpicture}
+\end{frame}
+
+% ===== Closing =====
+\begin{frame}[plain]
+\centering
+\vspace{1.2cm}
+{\fontsize{34}{36}\selectfont\bfseries Thank you}\\[10pt]
+{\Large\color{teal}Questions?}\\[1.0cm]
+\small Eldar Samedov, data and evaluation \quad Orkhan Nuriyev, retrieval\\
+Emil Memmedov, memory and answers \quad Gasham Huseynli, product and API\\[0.6cm]
+\begin{minipage}{0.8\linewidth}\centering\smallnote{AI assistants helped us with code, planning and writing. All numbers come from the repository scripts and were checked against the result files. We take responsibility for all content.\\[3pt]\texttt{github.com/Emilsdeyta/team-orgmemory}}\end{minipage}
+\end{frame}
+
+\end{document}
