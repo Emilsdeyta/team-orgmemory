@@ -20,7 +20,7 @@
 
 - **#10, questions:** 75 items (65 questions, 10 traps), drafted with an LLM and marked `llm-drafted` (PR #58); Emil checked all of them against the source messages (PR #63). In the frozen sets: 11 dev, 51 test, 10 traps. Proposed the rule for marked LLM drafts (PR #55).
 - **#10, cross-labels:** the 15 items from Eldar's set were labelled by a language model, not by a person, and are marked so. They are not a human κ pair (PR #80).
-- **#27, paper:** Experimental Setup (PR #94, merged); Results from the locked test run (PR #104, in review).
+- **#27, paper:** Experimental Setup (PR #94, merged); Results from the locked test run (PR #104, merged).
 - **#28, slides:** Models & Results (PR #95, merged).
 - **Reviews:** 16 PRs approved (#41–#47, #54, #62, #63, #66, #67, #93, #100–#102); changes requested on #78.
 
