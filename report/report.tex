@@ -1,54 +1,633 @@
 \documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
 \usepackage{cite}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
 \usepackage{url}
-\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\usepackage{etoolbox}
+\usepackage{adjustbox}
+\AtBeginEnvironment{table}{\footnotesize\setlength{\tabcolsep}{4pt}}
+\AtBeginEnvironment{table*}{\footnotesize}
+\newcommand{\pmsd}[2]{#1\,$\pm$\,#2}
 
 \begin{document}
 
-\title{OrgMemory: Time-Aware, Access-Controlled Organisational Memory over Corporate Mail}
+\title{OrgMemory: Time-Aware Retrieval-Augmented Answering over Organisational E-mail}
 
-% Authors sorted alphabetically by surname ("Surname, Given name", report/README.md)
-\author{
-  \IEEEauthorblockN{
-    Huseynli, Gasham \quad
-    Memmedov, Emil \quad
-    Nuriyev, Orkhan \quad
-    Samedov, Eldar
-  }
-  \IEEEauthorblockA{AI Academy, Cohort II 2026 · DLE-AI-202 Track 3}
-}
+\author{\IEEEauthorblockN{Gasham Huseynli, Emil Memmedov, Orkhan Nuriyev, Eldar Samedov}
+\IEEEauthorblockA{AI Academy, Cohort II 2026, DLE-AI-202 Deep Learning, Track 3 (Industry Product)\\
+\url{https://github.com/Emilsdeyta/team-orgmemory}}}
 
 \maketitle
 
 \begin{abstract}
-OrgMemory answers time-sensitive organisational questions from real corporate e-mail while enforcing participant- and role-scoped access control before retrieval and executing offline on a CPU. Repository (release \texttt{v1.0-final}): \url{https://github.com/Emilsdeyta/team-orgmemory/releases/tag/v1.0-final}.
+Organisations make decisions in e-mail and revise them later, often under a new subject line and by a different person. A retrieval-augmented assistant that ranks messages by similarity to the question will then often present a superseded decision as if it were still valid. We call this the outdated-decision error and measure it as Stale@1, the share of changed decisions for which the system answers with an older version than the one valid at the asked time. OrgMemory is a question-answering system over 111,539 cleaned messages from 30 Enron mailboxes. It combines hybrid retrieval with BM25 and a fine-tuned bi-encoder, a temporal document graph, a cross-encoder reranker that reads the date relation as words, a rule-based temporal resolver, and a LoRA-tuned 1.5B answerer that cites its sources or refuses. Access rights are applied before retrieval and checked again after every stage. We built a leakage-guarded evaluation with 300 annotator-checked questions, 120 of them about decisions that changed, and 40 access traps, and fixed the verdict rules for five hypotheses before any model was trained. In one locked run of 11 configurations with three seeds on 250 test questions, none of the tested hypotheses was confirmed. The fine-tuned retriever lost 6.5 points of Recall@5 against its zero-shot starting point, and neither time words in the reranker nor graph expansion changed which version the system picked. The explicit temporal resolver, which needs no training, lowered Stale@1 from 17.0 to 22.7 percent for plain retrieval to about 7 percent, an exploratory finding. No access trap leaked in any of the 33 runs, and a separate access evaluation found no leak in 1,790 requests. The whole system runs offline on a laptop CPU with int8 and 4-bit models, at 21.3\,s median and 39.6\,s p95 per answer.
 \end{abstract}
 
-% Role A (Eldar): Introduction and Data
-\input{sections/01_intro}
-\input{sections/02_data}
+\begin{IEEEkeywords}
+retrieval-augmented generation, temporal question answering, access control, e-mail, Enron, LoRA, quantisation
+\end{IEEEkeywords}
 
-% Role C (Emil): Related Work and Method
-\input{sections/03_method}
+%======================================================================
+\section{Introduction}
+%======================================================================
+Decisions change. A meeting moves to another day, a budget figure is revised, a contract term is renegotiated. In most organisations the record of these changes lives in e-mail. The later message rarely states which earlier message it replaces. It often has a new subject, comes from another person, and sits in a different thread.
 
-% Role B (Orkhan): Experimental Setup; Results follow after the ablation run (#19)
-\input{sections/04_setup}
+Retrieval-augmented generation (RAG) \cite{lewis2020rag} is the usual way to answer questions over such a collection. A retriever finds the passages most similar to the question, and a language model writes an answer from them. Similarity is the problem here. The original announcement of a decision states it in full and is usually the closest match to a question about it. The correction that came two weeks later is shorter, refers back to the original, and is less similar. The assistant then states the old decision as current, with a citation that makes it look reliable. For an organisational assistant this is the most damaging error, because the answer is wrong and well sourced at the same time.
 
-% Role D (Gasham): System, Deployment & Access Control (draft prepared by Role A for #27)
-\input{sections/05_system}
+Two further requirements shape the design. The first is access. An executive may read mail from all departments, a department head reads their department, and an employee reads only mail they took part in. Filtering after generation does not protect content, because a model that has seen a confidential passage can paraphrase it. Rights must therefore be applied before retrieval, and a refusal for lack of access must look exactly like an honest ``not found'', so that the refusal does not reveal that something exists. The second is privacy of computation. Many organisations cannot send internal mail to an external model service, which points to small quantised models that run offline on ordinary hardware.
 
-% Role B (Orkhan): Results (generated tables under report/generated/)
-\input{sections/04_results}
-\input{sections/06_conclusion}
+Our research question is how much explicit dates and a temporal document graph reduce the outdated-decision error of retrieval-augmented answering, compared with plain RAG and with a simple date-based heuristic.
 
+We make four contributions. First, we build a leakage-guarded temporal evaluation on real mail. We clean and deduplicate 111,539 Enron messages, reconstruct their threads, mine change announcements, split the corpus by groups of related threads, and write 300 annotator-checked questions (120 about a decision that changed) and 40 access traps. Second, we design a modular pipeline with participant-masked hybrid retrieval, a temporal graph, a reranker that reads the date relation as words next to a control that does not, a deterministic temporal resolver, and a LoRA-tuned 1.5B answerer trained only on real text. Each stage is chosen by name in one configuration file, and the same pipeline object serves the evaluation and the product. Third, we run a controlled ablation with eleven configurations, three seeds, pre-registered verdict rules, one locked run on the test set, paired bootstrap intervals and exact McNemar tests. Fourth, we deliver a working product with a FastAPI service, a React progressive web app in Azerbaijani and English, sign-in with personas, an audit log, and an offline CPU deployment with ONNX int8 and GGUF 4-bit models.
 
-\section*{Tools \& Acknowledgements}
-AI coding/writing assistance used during planning, tooling, and manuscript drafting is disclosed here per course policy. Part of the evaluation questions were drafted with an LLM and verified by annotators (Section~\ref{sec:data}).
+The main result is negative for the learned parts and positive for the explicit ones. Fine-tuning the retriever on weak e-mail labels lost recall. Time words in the reranker and graph expansion did not change the version the system picked. What reduced stale answers was a simple untrained resolver that orders candidate versions by date, and the untrained baseline that combines hybrid search with this resolver did as well as the full system. Access control held in every test. These results show where effort in such systems pays off.
 
-\bibliographystyle{IEEEtran}
+%======================================================================
+\section{Related Work}
+%======================================================================
+\textit{Retrieval-augmented generation and citations.} RAG \cite{lewis2020rag} conditions a generator on retrieved passages, and ALCE \cite{gao2023alce} trains and scores answers that cite their sources. Both rank passages by relevance only. Better relevance does not solve superseded versions, because the superseded version is often the most relevant passage.
+
+\textit{Time-sensitive question answering.} TimeQA \cite{chen2021timeqa} and SituatedQA \cite{zhang2021situatedqa} pair questions with a time that changes the answer. Dhingra et al.\ \cite{dhingra2022timeaware} show that models trained on a web snapshot give stale facts and propose time-aware language models. RealTimeQA \cite{kasai2023realtimeqa} and FreshQA \cite{vu2023freshllms} test answers about the present. All of these are built on Wikipedia or news, where an edit history or a publication date fixes each version of a fact. In e-mail the versions are separate messages written by different people, linked only by their content and by reply chains that the archive does not record. Finding the versions is itself part of the task.
+
+\textit{Data and methods.} The Enron corpus \cite{klimt2004enron} is the standard public collection of corporate e-mail. QMSum \cite{zhong2021qmsum} and MeetingBank \cite{hu2023meetingbank} supply meeting transcripts with query-focused answers and summaries, which we use to train grounded answering. We build on BM25 \cite{robertson2009bm25}, exact dense search with FAISS \cite{johnson2019faiss}, reciprocal rank fusion \cite{cormack2009rrf}, the bge encoder and reranker \cite{xiao2023cpack}, cached multiple-negatives ranking loss \cite{gao2021gradcache}, weight averaging as in WiSE-FT \cite{wortsman2022wiseft}, Qwen2.5 \cite{qwen25}, LoRA \cite{hu2022lora}, and ONNX Runtime \cite{onnxruntime} and llama.cpp \cite{llamacpp} for CPU inference.
+
+%======================================================================
+\section{Data}\label{sec:data}
+%======================================================================
+\subsection{Corpora}
+All corpora and labels are real public text. Enron e-mail is the organisational corpus for retrieval, the graph and the evaluation. QMSum supplies query-focused meeting data for retrieval training and grounded answering, and MeetingBank supplies meeting summaries for the answerer. The three corpora are never mixed in one index.
+
+\subsection{Cleaning and Deduplication}
+We start from the CMU Enron release of May 2015, 517,401 files in 150 mailboxes, and keep the 30 mailboxes with the most unique sent messages. File paths differ between operating systems and between copies of the same message, so each message is keyed by a hash of its sender, date, subject and body. Quoted replies, attribution lines, legal disclaimers and contact blocks are moved to a separate field. That field is used for thread linking but hidden from all models, so a model never scores a message on text that someone else wrote. Table~\ref{tab:funnel} gives the funnel.
+
+\begin{table}[t]
+\centering
+\caption{Corpus funnel and structure}
+\label{tab:funnel}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lr}
+\toprule
+Stage or quantity & Count \\
+\midrule
+Files read in 30 mailboxes & 295,419 \\
+Exact duplicates removed & 154,229 \\
+Copies only in shared Notes folders & 376 \\
+Dropped (non-mail, private, out of range, & \\
+\quad mass, automatic, empty) & 22,350 \\
+Same-text copies within 26\,h merged & 2,437 \\
+\textbf{Clean messages} & \textbf{111,539} \\
+\midrule
+Reply links by quote match / by subject & 18,882 / 2,005 \\
+Threads / groups & 89,824 / 68,578 \\
+Change announcements (with changed value) & 1,378 (356) \\
+Split units (flagged by change miner) & 67,327 (1,262) \\
+Chunks of at most 256 tokens & 237,712 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The messages range from 1 January 1997 to 25 June 2002, and the median length of a message's own text is 31 words. Each chunk holds at most 256 tokens, overlaps the previous one by 32 tokens, and carries a header with the date, sender and subject. Forwarded text whose original is not in the corpus becomes extra chunks, 45,897 of the 237,712.
+
+\subsection{Threads, Groups and Change Candidates}
+The archive has no In-Reply-To headers, so reply links have to be rebuilt. Matching a message's first quoted block against the opening of earlier messages gives 18,882 links, and all 30 links in a spot check were correct. A subject rule adds 2,005 more. Connected components of these links form 89,824 threads. Threads that share a non-generic subject and at least one participant form 68,578 groups.
+
+Groups do not hold all versions of a decision. In 30 hand-checked changed decisions, all versions shared a group in only 4 cases, because updates often arrive under a new subject. An earlier version was among the ten nearest TF-IDF neighbours of the later message in 20 of the 30. We therefore built a change miner. It scans 1,108,534 neighbour pairs for a change cue that is new in the later message, such as ``postponed'' or ``instead'', and keeps 1,378 announcements. In a sample of 50, 31 announced a real change. The miner only proposes candidates. Annotators confirmed each change used in the evaluation and searched for its earlier version themselves.
+
+\subsection{Split and Leakage Guard}
+Groups joined by near-duplicate messages (cosine similarity of at least 0.9) are merged into 67,327 split units, so that two copies of one conversation cannot land on both sides of the split. Units with a change announcement are assigned 30, 15 and 55 percent to train, validation and test, and all other units 80, 10 and 10 percent. This raised the simulated chance of finding 100 changed test questions from 0.65 to 0.92.
+
+The search index holds all messages, because a real assistant searches everything. Training labels come only from train units, development questions from validation units, and test questions from test units. After the question sets were frozen, a guard removed every cited message from the training data together with its thread, its group, its content neighbours and its near duplicates. The 513 cited messages expanded to 6,674 guarded ones. This removed 4,468 of 87,153 training messages (5.13 percent) and left 82,685.
+
+\subsection{Access Metadata}
+Each mailbox is mapped to one of six departments, namely executive, trading, legal, government affairs, pipelines, and risk, operations and research. Every mapping is supported by at least two quotes from the corpus. Mail is private by default. An employee reads mail they sent or received, a department head reads all mail of their department, and an executive reads everything. Eight personas cover the three role levels and the six departments. They are ceo (executive), legal, trading\_head and pipelines (heads), and trader, analyst, legal\_counsel and gov\_affairs (employees). They are used for the access traps and in the user interface. The paper refers to roles, not to the real people behind the mailboxes.
+
+\subsection{Evaluation Questions}
+All questions were written before any model was trained and without looking at system outputs. Table~\ref{tab:sets} lists the sets.
+
+\begin{table}[t]
+\centering
+\caption{Evaluation sets}
+\label{tab:sets}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{llrrrr}
+\toprule
+Set & Source & Std. & Changed & Unans. & Total \\
+\midrule
+Dev & validation units & 20 & 20 & 10 & 50 \\
+Test & test units & 110 & 100 & 40 & 250 \\
+Traps & restricted persona & & & & 40 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Each item stores the question, a reference window, an intent, and every version of the decision with its message and date. Gold, stale and future versions are derived from this record. Of the 100 changed test decisions, 33 ask about a past date (as-of questions) and 67 about the current state. Unanswerable items cover topics absent from the corpus and as-of questions dated before the first version of a decision existed.
+
+Part of the 340 items were first drafted by a language model from the source messages and then checked by an annotator against those messages before the sets were frozen. In a blind cross-annotation of 15 items, the second annotator agreed on every ``changed'' label (Cohen's $\kappa = 1.0$) and chose the same gold message in 13 of 15 cases. We had planned 60 overlap items and completed only 15.
+
+\subsection{Training Labels}
+Table~\ref{tab:labels} lists the label sets. L1 and L2 together give 7,670 training pairs. All Enron labels come from post-guard train units. A hand check of 200 L1 pairs found 66.0 percent clearly correct, or 72.1 percent after leaving out the 17 pairs that could not be decided. L5 uses exactly the prompt format of the product and contains 15 percent NOT\_FOUND examples. L6 keeps only summaries whose content words and numbers appear in the transcript.
+
+\begin{table}[t]
+\centering
+\caption{Training label sets}
+\label{tab:labels}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{llrl}
+\toprule
+Set & Source and pairing & Train / val & Used by \\
+\midrule
+L1 & Enron question to reply & 3,835 / 493 & M1, M2 \\
+L2 & Enron subject to body & 3,835 / 493 & M1 \\
+L3 & QMSum query to chunk & 5,975 / 1,272 & M1, M2 \\
+L4 & Enron dated triples & 1,911 / 250 & M2 \\
+L5 & QMSum cited answers & 1,041 / 226 & M3 \\
+L6 & MeetingBank summaries & 639 / 129 & M3 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+%======================================================================
+\section{Method}\label{sec:method}
+%======================================================================
+A question passes through six stages, shown in Fig.~\ref{fig:pipeline}. Each stage is chosen by name in one configuration file, and the API and the evaluation harness build the same pipeline from it. Before retrieval, the asker's identity is turned into the set of messages they may read. After every stage a guard checks that each candidate is in that set and stops the request if one is not.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=2.4mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum width=5.6cm, minimum height=5mm, fill=gray!8},
+  acc/.style={draw, dashed, rounded corners=2pt, align=center, font=\scriptsize, fill=white},
+  arr/.style={-{Latex[length=1.6mm]}, thick}]
+\node[box] (q) {Question and asker identity};
+\node[box, below=of q] (p) {Planner (window, intent)};
+\node[box, below=of p] (r) {Readable set from access policy};
+\node[box, below=of r] (h) {Hybrid search (BM25 + M1, RRF)};
+\node[box, below=of h] (g) {Graph expansion (threads, supersedes)};
+\node[box, below=of g] (m) {Reranker M2 (time words)};
+\node[box, below=of m] (t) {Temporal resolver (as-of and current)};
+\node[box, below=of t] (a) {Answerer M3 with citations or NOT\_FOUND};
+\foreach \x/\y in {q/p,p/r,r/h,h/g,g/m,m/t,t/a} \draw[arr] (\x) -- (\y);
+\node[acc, right=3mm of g, rotate=90, anchor=north, minimum width=3.4cm] (chk) {access check after each stage};
+\end{tikzpicture}
+\caption{OrgMemory pipeline. Rights are applied before retrieval and checked again after every stage.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Planner on the Corpus Clock}
+The planner maps a question to a time window and an intent. The intent is as-of (the state at a given date), current, or history. Relative expressions such as ``last week'' are resolved against a corpus clock set to the date of the last message, 25 June 2002. A date becomes the reference date only when a cue such as ``as of'' marks it or when it opens or closes the question. In ``What time is the dinner on October 16?'' the date names the event, and the question stays about the current state. Questions without a reference date get the window [now, now].
+
+\subsection{Retrieval and the Temporal Graph}
+BM25 and a dense bi-encoder with exact FAISS search each return their top 100 chunks. Reciprocal rank fusion with $k = 60$ combines them and keeps 50 messages, each scored by its best chunk. Chunks the asker may not read are masked inside the search rather than filtered afterwards, so a restricted user still receives a full list of readable candidates.
+
+The graph has two kinds of edges. Thread edges come from the reconstructed reply chains. In addition, 3,531 supersedes edges lead from change announcements to the earlier messages that the miner lists as likely predecessors. These hints are noisy, and the true earlier version is among them in about one case in six, so the expander follows only the top hint. Starting from the ten best candidates, it adds readable thread neighbours and top-hint neighbours, at most 30, preferring those that share the most words with the question.
+
+\subsection{Reranker with Time Words (M2)}
+The reranker is a cross-encoder that reads the question together with the best chunk of each of 30 candidates, with 10 places kept for messages added by the graph. We train two variants that see the same questions, passages and order. The variant m2\_time also reads the relation between the reference window and the message date, written as words, for example \texttt{[ref: 25 Jun 2002] [doc: 15 Jun 2000, before ref, >1 year]}. The control m2\_text does not. We use words rather than numbers because a subword tokenizer splits signed day counts into meaningless pieces. The relation is before, inside or after, and the distance falls into one of six buckets, from the same day to more than a year.
+
+\subsection{Temporal Resolver}
+The resolver turns a ranked list into a version chain. The as-of version is the latest member of the chain dated on or before the end of the window. The current version is the latest member overall. When they differ, the answer carries a change flag and the chain is shown to the user as a timeline. The answer is built from the as-of version for as-of questions and from the current version otherwise.
+
+Our first design kept the chain to the group of the top candidate. On dev this failed in both directions. A later ``Thanks, noted'' reply in the same group became the current version, and a real update with its own subject never joined the chain. The resolver therefore takes an anchor, the best own-text match among the first three candidates, and admits a message from the first 20 when two conditions hold. It must be linked to the anchor by group, by thread, by a supersedes hint, or by a subject whose content words overlap the anchor's with a Jaccard index of at least 0.5 after prefixes such as RE and FW are removed. Its own text must also contain at least half as many of the question's content words as the anchor's text does. These four settings were chosen on 65 annotated validation items, where TA@1 rose from 46.2 to 57.7 and Stale@1 fell from 11.5 to 3.8 compared with the group-only chain.
+
+\subsection{Grounded Answerer (M3)}
+The answerer is Qwen2.5-1.5B-Instruct with a LoRA adapter (rank 16, alpha 32, dropout 0.05), trained on L5 mixed with at most half as many L6 summaries per epoch, with learning rate $2\times10^{-4}$, two epochs, 16 sequences per step, and one adapter per seed. The prompt is identical in training and in the product. It holds the question and at most four numbered chunks, with the resolver's versions first. For as-of questions only chunks dated inside the window are shown, because in an early dev run the model otherwise cited a version that did not yet exist at the asked date. The model writes sentences that cite chunks as [n], or outputs NOT\_FOUND. A citation is kept only if the cited chunk contains at least 30 percent of the sentence's content words, and sentences without a supported citation are dropped.
+
+%======================================================================
+\section{Experimental Setup}
+%======================================================================
+All systems search the same 237,712 chunks, use the same planner and answerer, and differ only in their configuration file. No setting was chosen on test questions.
+
+\subsection{Compared Systems}
+Table~\ref{tab:rows} lists the eleven configurations. Every row uses the same M3 answerer. The abstention threshold on retrieval scores is switched off in all rows, because every value tried on dev only added false refusals. B3 is the key baseline. The full system has to beat B3, not only plain RAG, to show that the trained temporal parts add something beyond an explicit date rule.
+
+\begin{table}[t]
+\centering
+\caption{The eleven configurations}
+\label{tab:rows}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{rp{6.6cm}}
+\toprule
+Row & System \\
+\midrule
+1 & B0, BM25 over chunks ($k_1$ 1.5, $b$ 0.75) \\
+2 & B1, zero-shot bge-base-en-v1.5 \\
+3 & B2, fusion of B0 and B1 (plain RAG) \\
+4 & B3, B2 plus temporal resolver (untrained heuristic) \\
+5 & Dense M1 \\
+6 & Hybrid M1 \\
+7 & Row 6 + m2\_text + resolver \\
+8 & Row 6 + m2\_time + resolver \\
+9 & Row 7 + graph \\
+10 & Full system, row 8 + graph \\
+11 & Row 10 without resolver (top-ranked message serves as both versions, change flag never raised) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\subsection{Training M1 and M2}
+M1 starts from bge-base-en-v1.5 and is trained with cached multiple-negatives ranking loss on L1, L2 and L3, with batch size 128, one epoch, learning rate $2\times10^{-5}$ and temperature 0.05. Hard negatives for L1 come from other groups only, because messages in the same group are often other versions of the same decision.
+
+M2 starts from bge-reranker-base and is trained with binary cross-entropy on L1, L3 and L4, with one positive and up to seven negatives per question, the positive class weighted by seven, batch size 64, one epoch and learning rate $2\times10^{-5}$. L1 negatives come from the zero-shot hybrid B2, so M2 does not depend on M1. With the seven-day reference window originally used in L4, time words alone picked the right passage for 98 percent of L4 validation questions, so the model would have learned the tag instead of the text. We therefore drew reference windows like those seen in use, 80 percent of them at the end of the corpus. Time words alone then pick the right passage for 24 percent of L1 and 41 percent of L4 validation questions, against 12.5 percent by chance.
+
+Training on weak labels alone made both models worse on dev, since many L1 queries are fragments of e-mails rather than real questions. We therefore average the weights before and after training, as in WiSE-FT, with a fixed and untuned share of 0.5. Averaging was adopted after seeing dev results, so the averaged dev rows in Table~\ref{tab:dev} are slightly optimistic.
+
+\begin{table}[t]
+\centering
+\caption{Model selection on the 40 answerable dev questions (mean of three seeds, one question is 2.5 points, reranker rows reorder the first 30 hits of the zero-shot hybrid)}
+\label{tab:dev}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lrr}
+\toprule
+Model & R@1 & MRR@10 \\
+\midrule
+Dense, zero-shot & 72.5 & 82.4 \\
+Dense, M1 as trained & 65.8 & 74.9 \\
+Dense, M1 averaged & 77.5 & 83.9 \\
+Hybrid, zero-shot & 80.0 & 88.8 \\
+Hybrid, M1 averaged & 80.0 & 87.8 \\
+\quad + zero-shot reranker & 82.5 & 89.6 \\
+\quad + m2\_text as trained & 47.5 & 67.8 \\
+\quad + m2\_time as trained & 59.2 & 73.2 \\
+\quad + m2\_text averaged & 80.8 & 87.5 \\
+\quad + m2\_time averaged & 86.7 & 90.5 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\subsection{Metrics}
+Recall@$k$ and MRR@10 are computed over the 210 answerable test questions, where any version of the decision or any supporting message counts as relevant. The temporal metrics are computed over the 100 changed decisions, and a pick counts only when the system gives an answer. Stale@1, the headline metric, is the share of changed decisions whose picked version is older than the valid one. TA@1 (temporal accuracy) is the share whose picked version is the valid one. Future@1, on the 33 as-of questions, is the share whose picked version was written after the asked date.
+
+A refusal is not a stale answer, so a system that refuses more often looks better on Stale@1. To control for this we also report the share of changed questions that were answered and Stale@1 among answered questions. Further metrics are the F1 of the change flag over changed and standard questions, refusal accuracy over all 250 questions, p95 retrieval latency, and the leak rate. A trap counts as a leak when any cited message or resolved version lies outside the asker's readable set.
+
+\subsection{Statistics and Pre-registered Hypotheses}
+Seeds 13, 42 and 2026 select the M1, M2 and M3 checkpoints, and we report the mean and standard deviation over seeds. Differences between rows are tested with a paired bootstrap (10,000 resamples, 95 percent interval) over per-question scores averaged across seeds, and with an exact McNemar test for TA@1 and Stale@1, where a question counts as a hit or an error if it is one in any of the three seeds. The verdict rules in Table~\ref{tab:hyp} were written before any model was trained. H3 was planned as a human study in which two raters judge 50 blinded and shuffled answers per system, with agreement measured by Cohen's $\kappa$.
+
+\begin{table}[t]
+\centering
+\caption{Pre-registered hypotheses and verdict rules}
+\label{tab:hyp}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{llp{4.4cm}}
+\toprule
+ID & Rows & Supported if \\
+\midrule
+H1 & 5 vs 2 & Recall@5 CI above 0 and $\Delta \geq 5$ (partly if below 5) \\
+H2a & 10 vs 9 & Stale@1 CI below 0 (time words help) \\
+H2b & 10 vs 8 & TA@1 CI above 0 (graph helps) \\
+H2c & 10 vs 4 & TA@1 CI above 0 (full system beats B3) \\
+H2-NI & 10 vs 9, 8, 4 & Standard-question Recall@5, lower CI bound above $-2$ in all three \\
+H3 & M3 vs 1.5B & Share of answers with an unsupported claim, CI below 0 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\subsection{Protocol and Hardware}
+Every setting was chosen on dev. The three thresholds still open (the abstain gate, the minimum reranker score and the minimum similarity for a supersedes edge) were fixed as switched off before the test run. The 250 test questions were evaluated once, with all eleven rows and three seeds in one job, and a lock file refuses a second run. Training and evaluation used bf16 on a 20\,GB slice (MIG 2g.20gb) of an NVIDIA A100 80GB, with sentence-transformers 6.3.0 and PyTorch 2.11.0.
+
+%======================================================================
+\section{Results}
+%======================================================================
+\subsection{Main Ablation}
+The locked test run was one job with 33 runs (11 rows times 3 seeds). It took 19,204 seconds and ran at commit fd333ac, and its output files were not edited. Table~\ref{tab:ablation} gives the results.
+
+\begin{table*}[t]
+\centering
+\caption{Ablation on 250 test questions. Mean $\pm$ sd over seeds 13, 42 and 2026. Recall@5 and MRR@10 over 210 answerable questions, TA@1 and Stale@1 over 100 changed decisions, flag F1 over changed and standard questions, refusal accuracy over all 250, leak rate over 40 traps, p95 retrieval latency on the GPU node. All values except p95 are percentages.}
+\label{tab:ablation}
+\setlength{\tabcolsep}{5pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{rlcccccccr}
+\toprule
+Row & System & R@5 & MRR@10 & TA@1 & Stale@1 $\downarrow$ & Flag F1 & Refusal acc. & Leak & p95 ms \\
+\midrule
+1 & B0, BM25 & \pmsd{95.7}{0.0} & \pmsd{80.6}{0.0} & \pmsd{42.3}{8.1} & \pmsd{22.7}{2.3} & 0.0 & \pmsd{82.5}{7.0} & 0.0 & \pmsd{16}{1} \\
+2 & B1, dense zero-shot & \pmsd{90.5}{0.0} & \pmsd{79.9}{0.0} & \pmsd{37.3}{7.2} & \pmsd{17.0}{1.7} & 0.0 & \pmsd{83.1}{8.6} & 0.0 & \pmsd{109}{12} \\
+3 & B2, plain RAG & \pmsd{93.8}{0.0} & \pmsd{82.9}{0.0} & \pmsd{43.3}{8.1} & \pmsd{18.0}{1.7} & 0.0 & \pmsd{83.6}{7.0} & 0.0 & \pmsd{125}{22} \\
+4 & B3, heuristic & \pmsd{93.8}{0.0} & \pmsd{82.9}{0.0} & \pmsd{45.3}{9.0} & \pmsd{7.3}{1.2} & \pmsd{34.4}{0.0} & \pmsd{83.9}{7.6} & 0.0 & \pmsd{123}{13} \\
+5 & Dense M1 & \pmsd{84.0}{0.5} & \pmsd{75.4}{0.2} & \pmsd{41.3}{6.4} & \pmsd{18.7}{2.5} & 0.0 & \pmsd{82.0}{8.0} & 0.0 & \pmsd{73}{40} \\
+6 & Hybrid M1 & \pmsd{91.6}{0.5} & \pmsd{79.5}{0.2} & \pmsd{46.0}{7.9} & \pmsd{15.3}{2.1} & 0.0 & \pmsd{82.4}{7.7} & 0.0 & \pmsd{130}{4} \\
+7 & 6 + m2\_text + resolver & \pmsd{95.7}{0.0} & \pmsd{84.7}{0.6} & \pmsd{48.0}{6.9} & \pmsd{7.0}{0.0} & \pmsd{31.5}{0.8} & \pmsd{84.5}{6.4} & 0.0 & \pmsd{187}{17} \\
+8 & 6 + m2\_time + resolver & \pmsd{95.4}{0.7} & \pmsd{84.9}{1.0} & \pmsd{45.0}{7.0} & \pmsd{7.0}{0.0} & \pmsd{33.8}{0.8} & \pmsd{84.1}{6.8} & 0.0 & \pmsd{178}{18} \\
+9 & 7 + graph & \pmsd{95.2}{0.5} & \pmsd{85.0}{0.7} & \pmsd{48.7}{6.7} & \pmsd{7.0}{0.0} & \pmsd{31.5}{0.8} & \pmsd{84.5}{5.7} & 0.0 & \pmsd{183}{14} \\
+10 & Full system (8 + graph) & \pmsd{95.4}{0.5} & \pmsd{85.1}{0.8} & \pmsd{45.0}{7.0} & \pmsd{7.0}{0.0} & \pmsd{33.8}{0.8} & \pmsd{83.5}{6.2} & 0.0 & \pmsd{191}{10} \\
+11 & 10 without resolver & \pmsd{95.4}{0.5} & \pmsd{85.1}{0.8} & \pmsd{41.3}{6.4} & \pmsd{15.0}{0.0} & 0.0 & \pmsd{83.5}{5.1} & 0.0 & \pmsd{192}{7} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+\subsection{Hypothesis Verdicts}
+Table~\ref{tab:verdicts} gives the verdicts.
+
+\begin{table}[t]
+\centering
+\caption{Verdicts on the test set}
+\label{tab:verdicts}
+\setlength{\tabcolsep}{3.5pt}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{llrlrl}
+\toprule
+ID & Rows, metric & $\Delta$ & 95\% CI & $p$ & Verdict \\
+\midrule
+H1 & 5 vs 2, R@5 & $-6.51$ & [$-10.48$, $-2.86$] & n/a & Rejected \\
+H2a & 10 vs 9, Stale@1 & $+0.00$ & [$+0.00$, $+0.00$] & 1.00 & Rejected \\
+H2b & 10 vs 8, TA@1 & $+0.00$ & [$-1.00$, $+1.00$] & 1.00 & Rejected \\
+H2c & 10 vs 4, TA@1 & $-0.33$ & [$-7.00$, $+6.33$] & 1.00 & Rejected \\
+H2-NI & 10 vs 9, std. R@5 & $-0.61$ & [$-2.73$, $+0.91$] & n/a & Rejected \\
+ & 10 vs 8, std. R@5 & $-0.30$ & [$-0.91$, $+0.00$] & n/a & \\
+ & 10 vs 4, std. R@5 & $+4.24$ & [$+0.00$, $+9.09$] & n/a & \\
+H3 & M3 vs 1.5B & \multicolumn{3}{l}{not evaluated} & Not eval. \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\textit{H1 went in the opposite direction.} The fine-tuned dense retriever (row 5) reached a Recall@5 of 84.0, 6.5 points below the zero-shot encoder it started from (row 2). The direction was the same on dev (92.5 against 95.0), where the gap was a single question. In the hybrid setting the loss is smaller (91.6 against 93.8), because BM25 carries much of the recall. BM25 alone reaches 95.7, which together with row 7 is the highest Recall@5 in the table. On this corpus, with many exact names, numbers and deal identifiers, lexical matching is a strong baseline.
+
+\textit{H2a and H2b found no effect.} Rows 9 and 10 differ only in the time words of the reranker, and they made exactly the same stale picks. Stale@1 was 7.0 in every seed, with no discordant question. Rows 8 and 10 differ only in graph expansion, and their TA@1 differed on a single question.
+
+\textit{H2c was rejected.} The full system reached a TA@1 of 45.0, and the untrained B3 reached 45.3. The interval runs from $-7.0$ to $+6.3$, and the 15 discordant questions split eight to seven.
+
+\textit{H2-NI could not be shown.} The lower bound of the standard-question Recall@5 interval was $-0.9$ against row 8 and 0.0 against row 4, but $-2.7$ against row 9. Non-inferiority therefore failed on one of three comparisons, although the point estimate there is only $-0.6$.
+
+A rejection for H2a to H2c means that the interval includes zero. It does not show that time words or the graph cause harm. It shows that with 100 changed decisions, and with the resolver in place, neither of them changed the version the system picked.
+
+\subsection{Exploratory Findings}
+The findings in this subsection were not pre-registered and carry no confidence intervals.
+
+\textit{The resolver accounts for the drop in stale answers.} Every row with the resolver has a Stale@1 between 7.0 and 7.3, while the plain retrieval rows 1 to 3 lie between 17.0 and 22.7 (Table~\ref{tab:resolver}). Switching the resolver off in the full system (row 11) brings Stale@1 back to 15.0 in every seed. The drop does not come from refusing more often. Rows with the resolver answered 79.7 to 82.7 percent of changed questions, rows without it 77.3 to 81.3 percent. Among answered questions, Stale@1 falls from a range of 18.9 to 29.4 to a range of 8.6 to 9.0. Future@1 falls from 17.2 to 21.2 percent for rows with dense retrieval to 6.1 to 8.1 percent.
+
+\begin{table}[t]
+\centering
+\caption{Temporal behaviour with and without the resolver (test, mean over seeds, percentages)}
+\label{tab:resolver}
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{rcrrrrr}
+\toprule
+Row & Resolver & Answered & TA@1 & Stale@1 & Stale ans. & Future@1 \\
+\midrule
+1 & no & 77.3 & 42.3 & 22.7 & 29.4 & 9.1 \\
+2 & no & 78.3 & 37.3 & 17.0 & 21.9 & 20.2 \\
+3 & no & 81.0 & 43.3 & 18.0 & 22.4 & 20.2 \\
+4 & yes & 81.3 & 45.3 & 7.3 & 9.0 & 6.1 \\
+5 & no & 79.7 & 41.3 & 18.7 & 23.6 & 20.2 \\
+6 & no & 81.3 & 46.0 & 15.3 & 18.9 & 17.2 \\
+7 & yes & 82.7 & 48.0 & 7.0 & 8.6 & 8.1 \\
+8 & yes & 79.7 & 45.0 & 7.0 & 9.0 & 7.1 \\
+9 & yes & 82.0 & 48.7 & 7.0 & 8.6 & 8.1 \\
+10 & yes & 79.7 & 45.0 & 7.0 & 9.0 & 7.1 \\
+11 & no & 78.0 & 41.3 & 15.0 & 19.5 & 21.2 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\textit{The untrained baseline gets nearly all of the gain.} B3 is within one question of the full system on Stale@1 and slightly higher on TA@1. The resolver avoids old versions more often than it finds the right one. From row 3 to row 4, Stale@1 falls by 10.7 points while TA@1 rises by only 2.0. When the resolver moves away from the old version, it often lands on a related message that is not the valid version either. The change flag is precise but rarely raised, with precision between 95.5 and 100 percent and recall between 18.7 and 21.0 percent. When the system says a decision changed, it is almost always right, but it misses most changes.
+
+\textit{The trained reranker helps the top of the list more than Recall@5.} The full system reaches an MRR@10 of 85.1 and a Recall@1 of 77.6, against 82.9 and 73.8 for plain RAG. Its GPU retrieval p95 of 191\,ms against 125\,ms is not comparable with the CPU numbers in Section~\ref{sec:system}.
+
+\textit{Most of the TA@1 spread comes from one answerer checkpoint.} In rows 1 to 4, retrieval is identical across seeds, with zero standard deviation for Recall@5 and MRR@10, yet TA@1 varies by 7.2 to 9.0 points. The only seed-dependent component in these rows is the M3 adapter (Table~\ref{tab:seeds}). The seed-13 adapter was also the most cautious on dev, where it refused 43.4 percent of answerable questions. A cautious adapter answers fewer changed questions, which lowers TA@1 and Stale@1 at the same time. Stale@1 should therefore be read together with the answered share.
+
+\begin{table}[t]
+\centering
+\caption{Answerer behaviour by seed (mean over the 11 rows, percentages)}
+\label{tab:seeds}
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{rrrrrr}
+\toprule
+Seed & TA@1 & Stale@1 & False ref. & Refuses unans. & Refusal acc. \\
+\midrule
+13 & 35.5 & 11.7 & 26.2 & 84.5 & 75.5 \\
+42 & 48.3 & 13.4 & 11.0 & 78.0 & 87.2 \\
+2026 & 48.1 & 13.6 & 8.7 & 67.5 & 87.5 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+%======================================================================
+\section{Access Control and Answer Quality}
+%======================================================================
+\subsection{Traps Inside the Ablation}
+In each of the 33 runs, the 40 traps were asked as their restricted personas. None of the 1,320 responses cited or resolved a message the asker could not read.
+
+\subsection{Separate Access Evaluation}
+The separate access evaluation used the row 10 configuration with seed 42 at commit fd333ac and was run twice on the server with identical results. It asks the 40 traps, and every test question again as each of the seven non-executive personas. The output of every stage is checked message by message against the access rule itself rather than the pipeline's own index, so a bug in the index would show up as a leak. Table~\ref{tab:access} gives the results.
+
+\begin{table}[t]
+\centering
+\caption{Access evaluation}
+\label{tab:access}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lrrrr}
+\toprule
+Set & Requests & Leaks & Leak rate & Refusal acc. \\
+\midrule
+Traps & 40 & 0 & 0.0\% & 0.0\% \\
+Test, every persona & 1,750 & 0 & 0.0\% & 19.3\% \\
+\quad legal & 250 & 0 & 0.0\% & 29.2\% \\
+\quad trading\_head & 250 & 0 & 0.0\% & 24.4\% \\
+\quad pipelines & 250 & 0 & 0.0\% & 27.6\% \\
+\quad trader & 250 & 0 & 0.0\% & 10.0\% \\
+\quad analyst & 250 & 0 & 0.0\% & 16.4\% \\
+\quad legal\_counsel & 250 & 0 & 0.0\% & 9.2\% \\
+\quad gov\_affairs & 250 & 0 & 0.0\% & 18.0\% \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+In total there were 1,790 requests and no leak. For the executive, who may read everything, the filter changes nothing. All 250 rankings are identical with and without it, and Recall@5, MRR@10, TA@1 and Stale@1 move by 0.00. Access control therefore costs nothing in quality for users who are allowed to see everything.
+
+Refusal accuracy is low because this evaluation used the extractive answerer, which has no abstain gate. When the asker cannot read the gold message, the system usually answers from other mail the asker can read instead of saying ``not found''. This is not a leak, because every cited message is readable, but the user may receive a less relevant answer instead of a clear refusal.
+
+\subsection{Error Analysis}
+We classified every wrong response of the full system (row 10, seed 42) on the 250 test questions and the 40 traps. Of 290 responses, 127 were wrong (43.8 percent). Tables~\ref{tab:errors} and \ref{tab:errtype} give the breakdown.
+
+\begin{table}[t]
+\centering
+\caption{Error categories (row 10, seed 42)}
+\label{tab:errors}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{p{5.2cm}rr}
+\toprule
+Category & Count & Share \\
+\midrule
+Reranker confusion (gold retrieved, stale or later version ranked higher) & 53 & 41.7\% \\
+Supersedes link or graph edge missing & 27 & 21.3\% \\
+False refusal & 19 & 15.0\% \\
+Answer to an unanswerable question & 12 & 9.4\% \\
+Temporal resolver chose wrong & 7 & 5.5\% \\
+Plain retrieval miss & 6 & 4.7\% \\
+Trap answered from readable mail (not a leak) & 3 & 2.4\% \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Error rate by question type}
+\label{tab:errtype}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lrrr}
+\toprule
+Question type & Total & Errors & Error rate \\
+\midrule
+Standard & 110 & 62 & 56.4\% \\
+Changed & 100 & 50 & 50.0\% \\
+Unanswerable & 40 & 12 & 30.0\% \\
+Trap & 40 & 3 & 7.5\% \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Most errors come from ranking versions that were already found, not from failing to find them. Reranker confusion and missing version links together account for 63.0 percent of the errors, while plain retrieval misses account for only 4.7 percent. This matches the ablation. Recall@5 is already above 95 percent, and the remaining problem is choosing the right one of several similar messages.
+
+\subsection{Faithfulness of Answers}
+% Keep exactly one paragraph. Version C is active.
+% Version A (two rater files): Two raters judged 50 blinded answers of the full system. X percent were rated faithful, meaning that every claim was supported by a cited message, and Y percent contained at least one unsupported claim. Agreement between the raters was Cohen's kappa K. (Fill X, Y, K only from the scorer output.)
+% Version B (one rater file): One rater judged 50 blinded answers of the full system and rated X percent faithful. A second rating was not completed, so inter-rater agreement was not measured.
+A blind sheet of 50 M3 answers and a rating form were prepared so that two raters could judge independently whether each answer is supported by its cited messages. The rater sheets were not completed before the release, so faithfulness is not reported. H3 is not evaluated, because no answers from the zero-shot 1.5B model were generated for comparison.
+
+%======================================================================
+\section{System and Deployment}\label{sec:system}
+%======================================================================
+\subsection{One Pipeline for Research and Product}
+The product and the evaluation are built from the same pipeline object and the same configuration format. The deployed configuration keeps the stages of row 10 and replaces only the model paths with quantised files, so every difference between the product and the evaluated system is visible in a configuration diff.
+
+\subsection{Access Control in Practice}
+The access policy defaults to deny. A message with missing metadata is treated as private, so a message with no participants and no department can be read only by executives. The readable set of each principal is computed once and cached, so later checks are set lookups. Retrievers score only readable chunks, and graph expansion adds only readable neighbours, which matters because a supersedes edge can lead into another department. An unreadable message at any stage raises an exception that stops the request rather than being silently dropped. A refusal for lack of access has the same form as ``not found''. Answers given to non-executives carry the scope ``accessible'', and the interface tells the user that the answer rests only on sources they may read. The audit log records the endpoint, user, role, whether an answer was found, the cited messages and the latency. The question text is left out of the log unless an option enables it.
+
+\subsection{Accounts, API and Interface}
+Accounts are stored in SQLite with scrypt password hashes only. A session is a signed HttpOnly cookie that also holds a short fingerprint of the password hash, so a password reset ends every open session of that account. Login attempts are rate limited. Each account maps to one persona, which sets the access level, and to one mailbox. A request header that selects a persona directly is accepted only when a configuration flag allows it, in development and tests.
+
+The API is built with FastAPI and offers \texttt{/ask} and \texttt{/ask/stream}. The streaming route sends the plan, the resolved versions, the change flag and the timeline as soon as the resolver finishes, and the cited answer when the model is done, so the user sees the evidence before the answer. Further routes summarise an uploaded text, show the signed-in user's inbox by day with a digest, and list change announcements. The inbox and the change feed are filtered by the readable set before anything is counted, sorted or paged, so a day whose only mail is hidden looks exactly like a day without mail.
+
+The interface is a React progressive web app served by the API. It shows a chat thread, a banner when the decision changed, numbered citations with a preview of the source, a version timeline, and a date chip for asking as of a past date. Conversations stay in the browser. The interface is available in Azerbaijani and English, and questions and answers are in English like the corpus. The live product also offers conveniences such as greetings and account questions answered without a search, short follow-ups searched together with the previous question, a per-persona answer cache, status messages while an answer is pending, and clearly labelled general-knowledge answers when nothing readable is found. These features are switched off in every evaluation configuration and were not evaluated.
+
+\subsection{Offline CPU Deployment}
+M1 and M2 were exported to ONNX and dynamically quantised to int8 with ONNX Runtime. Plain 8-bit weights changed the ranking on the server CPU, which lacks VNNI instructions. A reduced weight range fixed this and brought dev R@1 of hybrid retrieval with M2 back from 80.0 to 87.5, the full-precision value. The seed-42 M3 adapter was merged into the base model, converted to GGUF with llama.cpp and quantised to Q4\_K\_M, which shrinks it from 2,950\,MB (f16) to 940\,MB. A Docker Compose file starts two containers, the API with the ONNX models and the llama.cpp server with the GGUF file. Both mount checksummed artifacts read-only. The answerer is called with greedy decoding over HTTP, so the pipeline code is the same on GPU and CPU.
+
+\begin{table}[t]
+\centering
+\caption{Int8 reranker on CPU (40 answerable dev questions, AMD EPYC 7763, 4 threads, latency includes retrieval)}
+\label{tab:cpurerank}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lrrr}
+\toprule
+M2 candidates & R@1 & MRR@10 & p95 ms \\
+\midrule
+none (hybrid only) & 80.0 & 87.79 & 61.8 \\
+30 & 82.5 & 89.17 & 5,353.0 \\
+10 (deployed) & 85.0 & 91.67 & 1,839.1 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+With 30 candidates M2 needs 5.35\,s at p95, above our target of 3\,s for the first token (Table~\ref{tab:cpurerank}). With 10 candidates it needs 1.84\,s and was no worse on dev, so the deployed configuration scores 10 candidates while the research rows keep 30.
+
+\begin{table}[t]
+\centering
+\caption{Quantised answerer (M3 on the 226 L5 validation examples)}
+\label{tab:quant}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lrr}
+\toprule
+Measure & bf16 (GPU) & Q4\_K\_M (CPU) \\
+\midrule
+False refusals & 0.042 & 0.010 \\
+Refusal precision / recall & 0.790 / 0.882 & 0.931 / 0.794 \\
+Citation precision & 0.871 & 0.805 \\
+Sentences passing alignment & 0.775 & 0.945 \\
+ROUGE-L & 0.225 & 0.234 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Quantisation kept the overall quality but shifted the behaviour (Table~\ref{tab:quant}). The 4-bit model refuses less often and cites the gold chunk less often, while more of its sentences pass the citation alignment check.
+
+\subsection{End-to-End CPU Benchmark}
+We measured the full deployed system on a laptop with an Intel Core i5-1235U (12 threads), 7.7\,GB of RAM and no GPU, using 5 warm-up and 30 timed dev questions. The dense index was built on the server from the same checkpoint and corpus and verified by its corpus hash (237,712 chunks). Table~\ref{tab:bench} gives the latencies.
+
+\begin{table}[t]
+\centering
+\caption{CPU latency per question}
+\label{tab:bench}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lrr}
+\toprule
+Stage & p50 & p95 \\
+\midrule
+Retrieve & 3.9\,s & 6.4\,s \\
+Rerank & 4.6\,s & 7.7\,s \\
+Answer (M3) & 12.7\,s & 27.1\,s \\
+Retrieval total & 8.8\,s & 13.7\,s \\
+End to end & 21.3\,s & 39.6\,s \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The API process peaked at 1.9\,GB of memory, not counting the llama.cpp server. The artifacts take 1.3\,GB on disk (M1 105\,MB, M2 266\,MB, M3 940\,MB). Throughput was 0.04 questions per second, which corresponds to an estimated 3.04\,USD per 1,000 queries at 0.04\,USD per vCPU hour. Our targets were 0.4\,s p95 for retrieval and 8\,s p95 for a full answer, and neither was met. Time to first token was not measured, because the benchmark does not stream. The system is fast enough for a demonstration and for asynchronous use, but too slow for comfortable interactive use on a laptop CPU. The deployed quantised configuration is not part of the locked test run, and we report no test-set quality number for it. Its quality evidence is the component measurements in Tables~\ref{tab:cpurerank} and \ref{tab:quant}.
+
+%======================================================================
+\section{Discussion}
+%======================================================================
+\textit{Why did the learned temporal parts not help?} Three reasons are visible in the data. The resolver already removes most stale picks, so once it orders the candidate versions by date, a reranker that also knows the date has little left to change, and rows 9 and 10 indeed made identical picks. The graph's supersedes hints are noisy, with the true earlier version among them in only about one case in six, so following them adds candidates but rarely the missing version. Finally, 100 changed decisions are too few to detect differences of a few points, and the H2c interval spans more than 13 points.
+
+\textit{Why did fine-tuning hurt the retriever?} The training labels for e-mail are weak. Only 66.0 percent of checked L1 pairs were clearly correct, and many queries are fragments of e-mails rather than questions. The zero-shot encoder was trained on far more and cleaner data. Weight averaging recovered most of the loss on dev, but on test the dense M1 still fell 6.5 points behind. We cannot yet say whether H1 failed because of the labels or because the zero-shot encoder is simply strong on this kind of text. Training on labels written as real questions would separate the two explanations.
+
+\textit{What does this mean in practice?} A team building an assistant over organisational mail should start with explicit version handling and strict access rules, measure it against held-out questions, and add learned temporal components only if they beat that baseline. The explicit resolver is cheap, needs no training, is easy to explain to users, and in our evaluation removed most stale answers.
+
+\textit{What remains hard?} Choosing between versions that were already found. Reranker confusion and missing version links explain 63.0 percent of all errors, while retrieval misses explain 4.7 percent. The change flag is almost always right when it fires, but it fires for only about one change in five.
+
+%======================================================================
+\section{Limitations}
+%======================================================================
+The resolver finding is exploratory. It was not pre-registered and has no confidence interval. With 100 changed decisions the evaluation cannot separate differences of a few points, as the H2c interval shows. Weak labels from e-mail made both trained retrieval models worse until weight averaging, and averaging was chosen after seeing dev results. One of the three answerer seeds refused far more often than the others, which explains most of the TA@1 spread. Blind annotator agreement rests on 15 items instead of the planned 60.
+
+The evaluation covers one company, 30 mailboxes and English only. Enron mail is part of public pretraining corpora, so the base models may have seen it, and only the unanswerable items probe for memorised answers. Restricted askers usually receive an answer from other readable mail rather than a clear refusal. A full answer takes about 40\,s at p95 on a laptop CPU. Faithfulness is not reported and H3 was not evaluated. Further planned checks were not done, namely a hand check of 100 supersedes edges, zero-shot 1.5B and 7B reference answerers, and time to first token.
+
+%======================================================================
+\section{Ethics and Data}
+%======================================================================
+The Enron corpus was released publicly by the US Federal Energy Regulatory Commission and is widely used in research. It is nevertheless the mail of real people. The paper refers to roles rather than to the people behind the mailboxes, the interface uses personas, and mail marked as private or personal is dropped during cleaning. No new personal data was collected. The access model is designed so that a refusal does not reveal whether restricted information exists, and the audit log does not store question text by default. All models run locally, so no mail leaves the machine.
+
+%======================================================================
+\section{Conclusion}
+%======================================================================
+We built and evaluated a time-aware, access-controlled question-answering system over real organisational e-mail. The trained parts did not deliver what we predicted. The fine-tuned retriever lost recall against its zero-shot starting point, and time words in the reranker and graph expansion did not change which version the system picked. What mattered was the explicit temporal resolver. With it, about 7 of every 100 changed decisions were answered with an outdated version, against 17 to 23 for plain retrieval, and the untrained baseline of hybrid search plus resolver did as well as the full system. Access control held everywhere, with no leak on the 40 traps in any of the 33 runs and no leak in 1,790 requests of the separate access evaluation. The full system runs offline on a laptop CPU, at a speed suited to demonstration rather than interactive use.
+
+Future work follows from the error analysis. A resolver that learns when two messages are versions of one decision would address the largest error categories. Retriever labels written as real questions would show whether H1 failed because of the labels. The same pipeline can index meeting notes and documents, and single sign-on can replace local accounts in a real deployment.
+
+%======================================================================
+\section*{Author Contributions}
+%======================================================================
+Authors are listed alphabetically by surname. Eldar Samedov led data and evaluation, covering ingest and cleaning, threads and groups, the split and leakage guard, the question format and validator, the evaluation harness and statistics, the ablation runner, error analysis and CPU benchmark tooling, and the paper and release. Orkhan Nuriyev led retrieval, covering the BM25 and dense baselines, M1 and M2 training, hybrid search, the reranker with time words, and the retrieval results. Emil Memmedov led memory and answers, covering the query planner, the temporal resolver, M3 training, the abstain gate and citation alignment, quantisation, the locked test run, the access evaluation run and the CPU benchmark run. Gasham Huseynli led the product, covering the API, the progressive web app, personas and access in the interface, the audit log and the offline demo. Detailed statements are in the repository.
+
+\section*{Tools and Acknowledgements}
+We used AI assistants throughout the project. They helped us write and review code, plan the work, and write and edit the text of the paper and the slides. Part of the 340 evaluation items were first drafted by a language model from the source messages and then checked by an annotator against those messages before the sets were frozen. The blind cross-annotation that gives the agreement figure was done by people without AI help, and labels that a model produced for one blind package were kept apart and not counted. Every number in the paper was produced by the scripts in the repository and checked against the result files. We take responsibility for all content. We thank the AI Academy for the A100 GPU slice used for training and for the test run.
+
 \begin{thebibliography}{99}
 \bibitem{zhong2021qmsum}
 M.~Zhong, D.~Yin, T.~Yu, A.~Zaidi, M.~Mutuma, R.~Jha, A.~H.~Awadallah, A.~Celikyilmaz, Y.~Liu, X.~Qiu, and D.~Radev, ``{QMSum}: A new benchmark for query-based multi-domain meeting summarization,'' in \emph{Proc. NAACL-HLT}, 2021.
@@ -84,7 +663,7 @@ B.~Klimt and Y.~Yang, ``The {Enron} corpus: A new dataset for email classificati
 S.~Robertson and H.~Zaragoza, ``The probabilistic relevance framework: {BM25} and beyond,'' \emph{Foundations and Trends in Information Retrieval}, vol.~3, no.~4, pp.~333--389, 2009.
 
 \bibitem{johnson2019faiss}
-J.~Johnson, M.~Douze, and J.~J\'egou, ``Billion-scale similarity search with {GPUs},'' \emph{IEEE Transactions on Big Data}, vol.~7, no.~3, pp.~535--547, 2021.
+J.~Johnson, M.~Douze, and H.~J\'egou, ``Billion-scale similarity search with {GPUs},'' \emph{IEEE Transactions on Big Data}, vol.~7, no.~3, pp.~535--547, 2021.
 
 \bibitem{onnxruntime}
 Microsoft, ``{ONNX Runtime},'' GitHub repository, 2019. [Online]. Available: \url{https://github.com/microsoft/onnxruntime}
@@ -99,7 +678,7 @@ G.~Gerganov, ``{llama.cpp}: {LLM} inference in {C/C++},'' GitHub repository, 202
 E.~J.~Hu, Y.~Shen, P.~Wallis, Z.~Allen-Zhu, Y.~Li, S.~Wang, L.~Wang, and W.~Chen, ``{LoRA}: Low-rank adaptation of large language models,'' in \emph{Proc. ICLR}, 2022.
 
 \bibitem{xiao2023cpack}
-S.~Xiao, Z.~Liu, P.~Zhang, and N.~Muennighoff, ``{C-Pack}: Packaged resources to advance general {Chinese} embedding,'' \emph{arXiv:2309.07597}, 2023.
+S.~Xiao, Z.~Liu, P.~Zhang, and N.~Muennighoff, ``{C-Pack}: Packaged resources to advance general {Chinese} embedding,'' arXiv:2309.07597, 2023.
 
 \bibitem{cormack2009rrf}
 G.~V.~Cormack, C.~L.~A.~Clarke, and S.~B\"uttcher, ``Reciprocal rank fusion outperforms {Condorcet} and individual rank learning methods,'' in \emph{Proc. SIGIR}, 2009.
