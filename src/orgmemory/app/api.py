@@ -25,6 +25,9 @@ without a search (app/smalltalk.py); the UI words the reply from the account. A 
 "and when did it change?" is searched together with the previous question of the conversation, which
 the browser sends as `context` (app/followup.py). Answers are kept in a small in-memory cache per
 principal and question, so asking the same thing again is instant and never crosses personas.
+
+With `answer.general_fallback` on (the live product, never the evaluation), a question the mail does not
+answer goes to the model once more for a general-knowledge reply, labelled as such (app/general.py).
 """
 
 from __future__ import annotations
@@ -35,7 +38,7 @@ import os
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
@@ -49,6 +52,7 @@ from orgmemory import __version__
 from orgmemory.access import PersonaSpec, access_scope
 from orgmemory.app import auth
 from orgmemory.app.followup import followup
+from orgmemory.app.general import general_answer, is_clock_question
 from orgmemory.app.inbox import digest_text, inbox_day, parse_before, visible_changes
 from orgmemory.app.smalltalk import MAX_CHARS as SMALLTALK_MAX_CHARS
 from orgmemory.app.smalltalk import smalltalk
@@ -416,34 +420,71 @@ def _with_question(body: dict, asked_as: str, question: str) -> dict:
     return {**body, "asked_as": asked_as, "followup": asked_as != question}
 
 
+def _general_on() -> bool:
+    return bool((config().get("answer") or {}).get("general_fallback", False))
+
+
+def _general(question: str, c: Caller, body: dict | None = None) -> dict | None:
+    """`body` (or an empty one) answered from general knowledge; None when the model declines."""
+    name = c.user.display_name if c.user else c.persona
+    title = c.user.title if c.user else ""
+    try:
+        text = general_answer(summary_generator(), question, datetime.now().astimezone(), name, title)
+    except LLMError as e:
+        audit_log.error("general answer failed: %s", type(e).__name__)
+        return None
+    if text is None:
+        return None
+    _audit({"endpoint": "ask", "user": c.principal.user_id, "role": c.principal.role, "general": True})
+    sentences = [{"text": text, "sources": []}]
+    return {**(body or _not_found(c.principal)), "sentences": sentences, "sources": [], "general": True}
+
+
+def _or_general(out: dict, asked_as: str, c: Caller) -> dict:
+    if out["found"] or not _general_on():
+        return out
+    return _general(asked_as, c, out) or out
+
+
 @app.post("/ask")
-def ask(body: AskIn, who: AsPrincipal) -> dict:
+def ask(body: AskIn, c: AsCaller) -> dict:
+    who = c.principal
     small = _smalltalk(body.question, who)
     if small is not None:
         return small
+    if _general_on() and is_clock_question(body.question):
+        clock = _general(body.question, c)
+        if clock is not None:
+            return _with_question(clock, body.question, body.question)
     asked_as = followup(body.question, body.context)
     hit = _cached(asked_as, who)
     if hit is not None:
         return _with_question(hit, asked_as, body.question)
     pipe = pipeline()
-    out = _answer_body(pipe, pipe.ask(asked_as, who))
+    out = _or_general(_answer_body(pipe, pipe.ask(asked_as, who)), asked_as, c)
     answer_cache.put(who, asked_as, out)
     return _with_question(out, asked_as, body.question)
 
 
 @app.post("/ask/stream")
-def ask_stream(body: AskIn, who: AsPrincipal) -> StreamingResponse:
+def ask_stream(body: AskIn, c: AsCaller) -> StreamingResponse:
     """/ask as server-sent events: `front` (plan, change banner, versions) as soon as the resolver is
-    done, then `answer` (the /ask body). The caller is checked before the stream starts. Small talk
-    is a single `answer` event."""
+    done, then `answer` (the /ask body). The caller is checked before the stream starts. Small talk,
+    a time or date question and a cached answer are a single `answer` event."""
+    who = c.principal
     small = _smalltalk(body.question, who)
+    clock = _general_on() and small is None and is_clock_question(body.question)
     asked_as = followup(body.question, body.context)
-    hit = _cached(asked_as, who) if small is None else None
-    pipe = pipeline() if small is None and hit is None else None
+    hit = _cached(asked_as, who) if small is None and not clock else None
+    pipe = pipeline() if small is None and hit is None and not clock else None
 
     def events():
         if small is not None:
             yield f"event: answer\ndata: {json.dumps(small)}\n\n"
+            return
+        if clock:
+            data = _general(body.question, c) or _not_found(who)
+            yield f"event: answer\ndata: {json.dumps(_with_question(data, body.question, body.question))}\n\n"
             return
         if hit is not None:
             yield f"event: answer\ndata: {json.dumps(_with_question(hit, asked_as, body.question))}\n\n"
@@ -453,7 +494,7 @@ def ask_stream(body: AskIn, who: AsPrincipal) -> StreamingResponse:
                 if step == "front":
                     data = _with_question(_front_body(pipe, answer), asked_as, body.question)
                 else:
-                    data = _answer_body(pipe, answer)
+                    data = _or_general(_answer_body(pipe, answer), asked_as, c)
                     answer_cache.put(who, asked_as, data)
                     data = _with_question(data, asked_as, body.question)
                 yield f"event: {step}\ndata: {json.dumps(data)}\n\n"
@@ -466,6 +507,20 @@ def ask_stream(body: AskIn, who: AsPrincipal) -> StreamingResponse:
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+def _not_found(who: Principal) -> dict:
+    return {
+        "found": False,
+        "scope": access_scope(who),
+        "plan": None,
+        "resolution": None,
+        "timeline": [],
+        "timings_ms": {},
+        "sentences": [],
+        "sources": [],
+        "smalltalk": None,
+    }
 
 
 def _front_body(pipe: Pipeline, answer: Answer) -> dict:

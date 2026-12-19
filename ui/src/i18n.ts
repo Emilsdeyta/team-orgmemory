@@ -132,6 +132,7 @@ const az = {
   'banner.scope': '{who} kimi yalnız görə bildiyin mənbələrdən cavab verilir.',
 
   'answer.title': 'Cavab',
+  'answer.general': 'Ümumi bilikdən cavab, məktublara əsaslanmır',
   'answer.notFound.title': 'Mənbələrdə tapılmadı',
   'answer.notFound.body': 'Görə bildiyin yazışmalarda bu suala cavab verən məktub tapmadım. Şəxsin, layihənin və ya şirkətin adını, yaxud tarixi əlavə edib yenidən soruş, məsələn "As of May 2001, ...". Ümumi biliyə əsaslanan cavab vermirəm, yalnız məktublardan.',
   'answer.unsupported': 'Bu cümlənin mənbəsi yoxdur, ehtiyatla oxu',
@@ -323,6 +324,7 @@ const en: Record<Key, string> = {
   'banner.scope': 'As {who}, the answer uses only the sources you can read.',
 
   'answer.title': 'Answer',
+  'answer.general': 'From general knowledge, not from the mail',
   'answer.notFound.title': 'Not found in the sources',
   'answer.notFound.body': 'I found no message you can read that answers this. Add the name of a person, project or company, or a date, and ask again, for example "As of May 2001, ...". I answer only from the mail, not from general knowledge.',
   'answer.unsupported': 'No source supports this sentence; read it with care',

@@ -562,7 +562,18 @@ function AnswerBlock({ turn, activeDoc, onCite, me }: { turn: Turn; activeDoc: s
   if (turn.finished !== null && !answer && !turn.front) {
     return <p className="muted small">{t('ask.stopped')}</p>;
   }
-  if (front && !front.found) {
+  if (answer?.general) {
+    return (
+      <div className="answer is-general" aria-live="polite">
+        <p className="general-label muted small">
+          <Icon name="globe" size={14} /> {t('answer.general')}
+        </p>
+        <p>{answer.sentences.map((s) => s.text).join(' ')}</p>
+      </div>
+    );
+  }
+  // while the answer is on its way a "not found" front may still turn into a general answer
+  if (front && !front.found && (answer || turn.finished !== null)) {
     return (
       <div className="answer is-empty" aria-live="polite">
         <strong>{t('answer.notFound.title')}</strong>
