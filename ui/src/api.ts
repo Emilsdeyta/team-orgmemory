@@ -42,6 +42,7 @@ export const api = {
 export interface AskHandlers {
   onFront: (front: Front) => void;
   onAnswer: (answer: AnswerBody) => void;
+  onStatus?: (step: 'general') => void;
 }
 
 /** POST /ask/stream: the versions arrive first, the answer when the model is done. */
@@ -63,6 +64,7 @@ export async function askStream(
   for await (const ev of readSse(r.body)) {
     const data = JSON.parse(ev.data);
     if (ev.event === 'front') handlers.onFront(data as Front);
+    else if (ev.event === 'status') handlers.onStatus?.(data.step);
     else if (ev.event === 'answer') {
       answered = true;
       handlers.onAnswer(data as AnswerBody);

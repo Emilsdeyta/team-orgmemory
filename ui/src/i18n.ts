@@ -141,6 +141,10 @@ const az = {
   'answer.copy': 'Kopyala',
   'answer.copied': 'Kopyalandı',
   'answer.waiting': 'Model cavabı yazır. Bu, prosessorda 10–20 saniyə çəkə bilər.',
+  'ask.status.searching': 'Oxuya bildiyin məktublarda axtarıram…',
+  'ask.status.writing': '{n} məktub tapdım, onlardan cavab yazıram…',
+  'ask.status.checking': 'Uyğun məktub tapmadım, yoxlayıram…',
+  'ask.status.general': 'Məktublarda yoxdur, ümumi biliklə cavab yazıram…',
   'answer.error': 'Cavab alınmadı: {error}',
 
   'evidence.sources': 'Mənbələr',
@@ -333,6 +337,10 @@ const en: Record<Key, string> = {
   'answer.copy': 'Copy',
   'answer.copied': 'Copied',
   'answer.waiting': 'The model is writing the answer. On a CPU this can take 10–20 seconds.',
+  'ask.status.searching': 'Searching the mail you can read…',
+  'ask.status.writing': 'Found {n} message(s), writing the answer from them…',
+  'ask.status.checking': 'No matching mail found, checking…',
+  'ask.status.general': 'Not in the mail, answering from general knowledge…',
   'answer.error': 'No answer: {error}',
 
   'evidence.sources': 'Sources',

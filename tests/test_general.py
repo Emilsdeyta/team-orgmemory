@@ -127,3 +127,13 @@ def test_company_question_the_model_declines_stays_not_found(client, dev_cfg, mo
         "/ask", json={"question": "What is the Zanzibar pipeline budget?"}, headers={"X-Persona": "ceo"}
     ).json()
     assert body["found"] is False and not body.get("general")
+
+
+def test_stream_says_it_falls_back_before_the_general_answer(client, dev_cfg, monkeypatch):
+    monkeypatch.setattr(api, "summary_generator", lambda: Fake("Tokyo."))
+    monkeypatch.setattr(api, "_answer_body", lambda pipe, answer: api._not_found(api.principal("ceo")))
+    c = client(_flag(dev_cfg, True))
+    q = {"question": "What is the capital of Japan?"}
+    r = c.post("/ask/stream", json=q, headers={"X-Persona": "ceo"})
+    events = [b.split("\n", 1)[0] for b in r.text.strip().split("\n\n")]
+    assert events == ["event: front", "event: status", "event: answer"]

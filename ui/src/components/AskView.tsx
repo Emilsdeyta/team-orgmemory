@@ -87,6 +87,7 @@ export function AskView(props: AskViewProps) {
           persona.id,
           {
             onFront: (front) => patch(id, { front }),
+            onStatus: (status) => patch(id, { status }),
             onAnswer: (answer) => patch(id, { answer, finished: Date.now() }),
           },
           ctrl.signal,
@@ -587,7 +588,16 @@ function AnswerBlock({ turn, activeDoc, onCite, me }: { turn: Turn; activeDoc: s
       <div className="answer is-loading" aria-busy="true">
         <div className="skeleton" />
         <div className="skeleton short" />
-        {turn.front && <p className="muted small">{t('answer.waiting')}</p>}
+        <p className="muted small status-line">
+          <span className="pulse" aria-hidden="true" />
+          {turn.status === 'general'
+            ? t('ask.status.general')
+            : turn.front
+              ? turn.front.found
+                ? t('ask.status.writing', { n: Math.max(turn.front.timeline.length, 1) })
+                : t('ask.status.checking')
+              : t('ask.status.searching')}
+        </p>
       </div>
     );
   }

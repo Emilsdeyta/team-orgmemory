@@ -471,7 +471,8 @@ def ask(body: AskIn, c: AsCaller) -> dict:
 @app.post("/ask/stream")
 def ask_stream(body: AskIn, c: AsCaller) -> StreamingResponse:
     """/ask as server-sent events: `front` (plan, change banner, versions) as soon as the resolver is
-    done, then `answer` (the /ask body). The caller is checked before the stream starts. Small talk,
+    done, then `answer` (the /ask body); `status` {"step": "general"} in between when the mail had nothing and
+the model answers from general knowledge. The caller is checked before the stream starts. Small talk,
     a time or date question and a cached answer are a single `answer` event."""
     who = c.principal
     small = _smalltalk(body.question, who)
@@ -496,7 +497,11 @@ def ask_stream(body: AskIn, c: AsCaller) -> StreamingResponse:
                 if step == "front":
                     data = _with_question(_front_body(pipe, answer), asked_as, body.question)
                 else:
-                    data = _or_general(_answer_body(pipe, answer), asked_as, c)
+                    data = _answer_body(pipe, answer)
+                    if not data["found"] and _general_on():
+                        # tell the UI why the wait goes on: the mail had nothing, the model is asked
+                        yield f"event: status\ndata: {json.dumps({'step': 'general'})}\n\n"
+                    data = _or_general(data, asked_as, c)
                     answer_cache.put(who, asked_as, data)
                     data = _with_question(data, asked_as, body.question)
                 yield f"event: {step}\ndata: {json.dumps(data)}\n\n"
