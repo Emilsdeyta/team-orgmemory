@@ -55,7 +55,7 @@ Dev numbers come from `results/retrieval_dev/README.md`, test numbers from `resu
 - **Verdicts, rules fixed in advance: none supported.** H1 (M1) rejected the other way: Recall@5 −6.5 (CI −10.5 to −2.9). H2a (time words) Δ 0. H2b (graph) Δ 0. H2c (beats the heuristic) TA@1 45.0 against 45.3, Δ −0.3 (CI −7.0 to +6.3).
 - **What the models did add:** M2 lifts MRR@10 from 82.9 to 85.1 and wins back the Recall@5 that M1 lost (95.4).
 - **Access:** no unreadable message in any of the 33 test runs (leak 0). The trap run (#33) is still open; on dev 0 of 390.
-- **Deployed on a CPU (int8, M2 reads 10 candidates):** retrieval p95 1.8 s on 4 threads (#22). Not in the test run; full answer latency is open (#23).
+- **Deployed on a CPU (int8, M2 reads 10 candidates):** retrieval p95 1.8 s on 4 threads (#22); full-system benchmark (#23): retrieval p95 13.75 s, full answer p95 39.57 s, peak RSS 1,878.5 MB (API process). Not in the test run.
 
 **Figure:** Stale@1 of rows 3, 4, 10 and 11 (18.0, 7.3, 7.0, 15.0), mean ± sd over three seeds.
 
