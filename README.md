@@ -69,11 +69,17 @@ make stats     # corpus statistics -> results/enron_stats/
 make dev       # whole pipeline on the toy corpus -> http://localhost:8000/docs
 ```
 
+For the live demo flow, see the [demo guide](docs/DEMO.md).
+
 Ask as different people (the same question, answers limited to what each may read):
 
 ```bash
-curl -s localhost:8000/ask -H "X-Persona: ceo" -H "Content-Type: application/json" \n     -d '{"question": "What is the litigation reserve?"}'      # found
-curl -s localhost:8000/ask -H "X-Persona: trader" -H "Content-Type: application/json" \n     -d '{"question": "What is the litigation reserve?"}'      # not found
+curl -s localhost:8000/ask \
+  -H "X-Persona: ceo" -H "Content-Type: application/json" \
+  -d '{"question": "What is the litigation reserve?"}'      # found
+curl -s localhost:8000/ask \
+  -H "X-Persona: trader" -H "Content-Type: application/json" \
+  -d '{"question": "What is the litigation reserve?"}'      # not found
 ```
 
 Without `make` (e.g. Windows), run the command listed under each target in the [Makefile](Makefile).
@@ -83,8 +89,8 @@ CPU container: `make docker && docker run -p 8000:8000 orgmemory`.
 
 `make reproduce` evaluates every configuration of the ablation table
 ([docs/ARCHITECTURE.md §7.5](docs/ARCHITECTURE.md#75-ablation-table-make-reproduce)) on the frozen
-test set and prints the table; `make artifacts` downloads the trained checkpoints and indexes. Both
-targets arrive with the *Models and ablation* milestone.
+test set and prints the table; `make artifacts` verifies the local artifact bundle or fetches it when
+`ARTIFACTS_URL` is set.
 
 ## Repository layout
 

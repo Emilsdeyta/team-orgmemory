@@ -98,6 +98,25 @@ statement). Your PRs are reviewed by **A**; you review **C**.
    Phone over HTTPS (cloudflared tunnel or hotspot with a local CA); backup: browser in device mode and
    a recorded video. Full rehearsal without internet.
 
+### Current status (19 Dec 2026)
+
+GitHub marks #7, #21, #22, #24 and #26 closed. The merged work and repository evidence show:
+
+- **#7 and #21 — implemented:** API/LLM deployment and the Ask/Timeline PWA are present in the
+  `src/orgmemory/app/api.py`, `docker-compose.yml` and `ui/` (merged PRs #59, #71, #89, #98 and
+  #101). The CPU benchmark is recorded in `results/bench/`; full-answer p95 is 39.57 seconds.
+  `/ask` returns JSON; streaming is provided by `/ask/stream`.
+- **#22 — implementation and measurements:** ONNX int8 and GGUF Q4 artifacts and export paths are
+  implemented in `src/orgmemory/deploy/` (PRs #71 and #85). Quality comparisons are recorded for
+  M1/M2 on dev and M3 on L5 validation (`results/retrieval_dev/`, `DATA.md`; PRs #91 and #92). The
+  deployed 10q row was not part of the locked test run.
+- **#24 — demo partly rehearsed:** artifact verification and offline deployment support are
+  implemented (`tests/test_deploy_offline.py`; PR #89); the issue reports a live phone demo over
+  HTTPS through a tunnel. A full offline rehearsal and the backup video remain pending.
+- **#26 — partly implemented:** the inbox/day digest and changes feed are in the API and UI (PR
+  #101; `src/orgmemory/app/api.py`, `ui/`). Commitments, live ingest and the MeetingBank tenant were
+  not built.
+
 ### 6. Mandatory decisions
 
 1. **The corpus clock, never the machine clock.** "Last year" is relative to `corpus.now`.

@@ -49,21 +49,23 @@ flowchart LR
   class train trained
 ```
 
-Online, `/ask` (orange = trained models):
+Online, `/ask` (JSON) and `/ask/stream` (SSE; orange = trained models):
 
 ```mermaid
 flowchart LR
   q["Question<br/>from the PWA"] --> plan["1 · QueryPlan<br/>window · intent<br/>corpus clock"]
-  plan --> ret["2 · Hybrid retrieval<br/>BM25 + M1, RRF<br/>ACL filter · 50"]
+  principal["Caller"] --> acl["Readable set<br/>once per principal"]
+  plan --> ret["2 · Hybrid retrieval<br/>BM25 + M1, RRF<br/>top 50"]
+  acl --> ret
   ret --> exp["3 · Graph expansion<br/>thread + supersedes<br/>at most +30"]
   exp --> m2["4 · M2 rerank<br/>≤30 × 256 tokens"]
-  m2 --> res["5 · Temporal resolver<br/>as_of · current · changed"]
-  res --> gate{"6 · best score<br/>≥ τ_abstain?"}
+  m2 --> gate{"5 · abstain gate<br/>non-empty ranked list AND<br/>(threshold off OR score ≥ τ_abstain)"}
   gate -->|no| nf["Not found"]
-  gate -->|yes| m3["7 · M3 answer<br/>≤4 chunks · streamed"]
+  gate -->|yes| res["6 · Temporal resolver<br/>as_of · current · changed"]
+  res --> m3["7 · M3 answer<br/>≤4 chunks"]
   m3 --> cite["8 · Citation alignment"]
-  res -.->|"sources, timeline, changed flag (~0.4 s)"| ui["Phone"]
-  cite -.->|"answer tokens (SSE)"| ui
+  res -.->|"sources, timeline, changed flag (~0.4 s; stream)"| ui["Phone"]
+  cite -.->|"completed answer event (SSE)"| ui
   nf -.-> ui
   classDef trained fill:#fdf1e6,stroke:#b4540a,color:#14202b
   class ret,m2,m3 trained
@@ -218,32 +220,29 @@ them silently ruins retrieval.
 | # | Stage | What it does | p95 target (measure) |
 |---|---|---|---|
 | 1 | QueryPlan [Product] | `dateparser` with `RELATIVE_BASE = corpus.now`; `get_date_data().period` turns "March 2000" into a month window; seasons and quarters from a small rule table; no date → [now, now]. Intent: as_of (a past window), current (no window, or "still / now / current"), history ("timeline", "how did … change"). English questions. | 10 ms |
-| 2 | Hybrid retrieval [Retrieval] | bm25s top-100 + M1 (ONNX int8) on FAISS top-100 → RRF (k = 60) → 50 messages, scored only inside the asker's readable set (§4.1) | 80 ms |
-| 3 | Graph expansion [Graph] | from the top 10: thread neighbours and the supersedes chain in both directions; at most +30, by similarity to the query | 15 ms |
-| 4 | M2 rerank [Retrieval] | ≤30 messages × their best chunk, ≤256 tokens | 200 ms |
-| 5 | Temporal resolver [Graph+Summary] | rule below | <1 ms |
-| 6 | Abstain gate | best score < τ_abstain → "not found"; the LLM is not called | — |
-| 7 | M3 [Summary] | ≤4 chunks (as_of, current, two supporting), ≤1,024 prompt tokens, ≤150 new tokens, streamed | first token ≤3 s, all ≤8 s |
-| 8 | Citation alignment [Summary] | every sentence → its most similar chunk (≥ τ_cite); unsupported sentences are flagged | 30 ms |
+| 2 | Hybrid retrieval [Retrieval] | bm25s top-100 + dense M1 top-100 → RRF (k = 60) → 50 messages; each retriever searches only the asker's readable set (§4.1). The deployed config uses ONNX int8 M1. | 80 ms |
+| 3 | Graph expansion [Graph] | from the top 10: thread neighbours and the top supersedes hint in either direction; add only readable messages, capped at 30 and ranked by query-word overlap | 15 ms |
+| 4 | M2 rerank [Retrieval] | up to 30 messages × one selected chunk each, ≤256 tokens (10 candidates in deployed row 10q) | 200 ms |
+| 5 | Abstain gate | no ranked candidates, or configured threshold fails → "not found"; the resolver and answerer are skipped | — |
+| 6 | Temporal resolver [Graph+Summary] | rule below | <1 ms |
+| 7 | M3 [Summary] | ≤4 selected chunks (as_of, current, then ranked candidates), ≤150 new tokens | completed answer ≤8 s; SSE answer event follows generation |
+| 8 | Citation alignment [Summary] | keep supported cited sources at τ_cite. Only if none remain supported, select the best-supported source if it meets τ_cite; otherwise leave the sentence uncited and let the UI flag it. | 30 ms |
 
 The resolver is deterministic; all thresholds come from dev. `score` is the last ranking stage's
-score (M2, or RRF when there is no reranker):
+score (M2, or RRF when there is no reranker). It limits candidates to `resolver.pool` after the
+relevance threshold, then uses the top candidate as anchor unless configured own-text matching picks
+a better anchor from the first `resolver.anchor_from` candidates. Its chain includes same-group
+candidates and the threshold-connected supersedes component. When own-text matching is configured,
+same-thread and subject-linked candidates can join, subject links use the configured Jaccard limit,
+and candidates must pass the own-text overlap filter.
 
-```
-R       = [c for c in ranked if score(c) >= τ_rel]                 # relevant
-anchor  = R[0]
-chain   = [c for c in R if same_group(c, anchor) or supersedes_connected(c, anchor)]
-as_of   = latest(c for c in chain if c.date <= plan.window.end)    # None: nothing decided yet
-current = latest(chain)
-changed = as_of is not None and current is not as_of and supersedes_path(current, as_of)
-pick    = as_of if plan.intent == "as_of" else current
-```
+`as_of` is the latest chain candidate on or before `plan.window.end`; `current` is the latest in the
+chain. `changed` requires different `as_of` and current candidates; when a supersedes threshold is
+configured, it also requires a supersedes path between them.
 
-Without the graph, `changed` falls back to "current differs from as_of within the group".
-
-**Response order.** Sources, timeline and the "decision changed" flag reach the phone first (~0.4 s);
-the answer streams after them (server-sent events). The person asking sees the evidence before the LLM
-finishes, which is what makes the 8 s target usable.
+**Response order.** On `/ask/stream`, sources, timeline and the "decision changed" flag reach the phone
+first (~0.4 s); after generation, the completed answer follows in an SSE event. `/ask` returns the
+complete answer as JSON.
 
 **Latency arithmetic to check in week 1.** A 1.5B Q4 model on an 8-core laptop CPU pre-fills on the
 order of a few hundred tokens per second and decodes a few tens per second, so 1,600 prompt tokens
@@ -423,16 +422,18 @@ across groups; effective date ≠ message date ("from September the budget is �
   so llama-cpp-python never has to compile inside the API image.
 
 Demo day:
-- `make artifacts` downloads models and indexes (with checksums) in advance; the demo runs offline.
+- `make artifacts` verifies a local artifact bundle, or fetches it when `ARTIFACTS_URL` is set.
+  Prepare the bundle and Docker images before running offline.
 - Installing a PWA needs HTTPS (service workers). A phone opening `http://<laptop-ip>` will not
   install it, and venue Wi-Fi may isolate clients. Use a tunnel (e.g. cloudflared) or the phone's
   hotspot with a local CA. Backup: laptop browser in device mode, plus a pre-recorded demo video.
 - Set Docker Desktop's CPU and RAM limits explicitly and report them with the latency numbers.
-- Endpoints. Tier 0: `/ask` (SSE), `/timeline`, `/health`, `/ready` (manifest check). Tier 1:
-  `/summarize`. Tier 2: `/commitments`, `/digest`, `/ingest`.
-- Access: demo personas (one per role level) are chosen with the `X-Persona` header and a persona
-  switch in the PWA; the same question asked by the executive and by an employee shows §4.1 live.
-  A real deployment replaces the header with single sign-on; nothing after the `Principal` changes.
+- Endpoints. Tier 0: `/ask` (JSON), `/ask/stream` (SSE), `/timeline`, `/health`, `/ready`
+  (pipeline, messages and personas), `/personas`. Tier 1: `/summarize`. The inbox digest endpoint
+  is `/inbox/digest`; `/commitments` and `/ingest` are planned, not implemented.
+- Access: the PWA signs in with an account and uses its configured persona. `X-Persona` is accepted
+  only when enabled for development and tests (or the CPU benchmark). The readable set is enforced
+  before retrieval; the pipeline stages remain the same for each account.
 
 ## 9. Scope and critical path
 
@@ -440,7 +441,7 @@ Demo day:
 |---|---|---|
 | 0, must | ingest, threads, group split; B0–B3 end to end; dev and test sets; M1; M2 (both variants); resolver; graph (reply, thread, supersedes); M3; eval harness and ablation; Docker on CPU; PWA with "Soruş" and "Zaman xətti" | needed for the grade |
 | 1, should | change banner (free from the resolver); `/summarize`; human faithfulness evaluation; ONNX/GGUF benchmark; small usability test (5 people × 6 questions: time and correctness with OrgMemory vs a BM25 search box) | once Tier 0 works |
-| 2, could | `/commitments` (M4), `/digest`, `/ingest`, a MeetingBank tenant with temporal questions, questions in Azerbaijani | only if ahead of plan |
+| 2, could | `/commitments` (M4), `/ingest`, a MeetingBank tenant with temporal questions, questions in Azerbaijani | only if ahead of plan |
 | cut | ICSI (already inside QMSum), EmailSum (licence unclear), spaCy NER, 3B LoRA | |
 
 Critical path, as GitHub milestones (due dates live there): **Data foundation** (change candidates mined, then
