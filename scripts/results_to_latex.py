@@ -246,7 +246,7 @@ def render_verdicts_table(verdicts_path: Path | None) -> str:
             has_pending = True
         rows.append(" & ".join(cells) + r" \\")
     caption = (
-        r"\caption{Hypothesis verdicts under the rules fixed in Table~\ref{tab:hypotheses}. "
+        r"\caption{Hypothesis verdicts under the rules fixed in Table~\ref{tab:hyp}. "
         r"$\Delta$ is the first row minus the second."
     )
     if has_pending:

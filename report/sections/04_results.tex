@@ -1,76 +1,105 @@
 \section{Results}
 \label{sec:results}
-
-All numbers in this section come from the single locked test run (\#19), which evaluated rows 1--11 with seeds 13, 42 and 2026 on the 250 test questions (110 standard, 100 changed, 40 unanswerable). The tables are generated from \texttt{results/ablation/} by \texttt{scripts/results\_to\_latex.py}. The deployed variant (row 10q) was not part of this run; its quality was measured on dev and its cost on the CPU (Section~\ref{sec:system}). One changed question is one point of TA@1 and Stale@1; one answerable question is 0.48 points of Recall@5.
+%======================================================================
+\subsection{Main Ablation}
+The locked test run was one job with 33 runs (11 rows times 3 seeds). It took 19,204 seconds and ran at commit fd333ac, and its output files were not edited. Table~\ref{tab:ablation} gives the results.
 
 \input{generated/ablation_table}
 
-\subsection{Main Ablation}
-\label{sec:results-ablation}
-
-\paragraph{Retrieval.} BM25 alone (B0) is a strong first stage on this corpus: Recall@5 95.7, against 90.5 for the zero-shot dense encoder (B1) and 93.8 for the zero-shot hybrid (B2). Our trained retriever $M_1$ is worse than the encoder it started from: 84.0 dense (row 5) and 91.6 in the hybrid (row 6), so weight averaging (Section~\ref{sec:setup-averaging}) did not remove the harm of the weak labels on the test set. The reranker recovers the loss. With $M_2$ the hybrid reaches Recall@5 95.2--95.7 and MRR@10 84.7--85.1 (rows 7--11), against 82.9 for B2 and B3. This MRR gain of about 2 points is the only clear retrieval gain of the trained models; it is not one of the tests fixed in advance.
-
-\paragraph{Outdated answers.} The temporal resolver makes the largest difference in the table. Adding it to plain RAG lowers Stale@1 from 18.0 (B2) to 7.3 (B3), and removing it from the full system raises Stale@1 from 7.0 (row 10) to 15.0 (row 11). Every row with the resolver has Stale@1 between 7.0 and 7.3, and every row without it between 15.0 and 22.7. The trained models, the graph and the time words do not lower it further.
-
-\paragraph{Temporal accuracy.} TA@1 lies between 37.3 and 48.7 for all rows, and the differences between rows are smaller than the spread over seeds (sd 6.4--9.0). The spread comes from the answerer, not from retrieval: with seed 13 the answerer answers only 62--70\% of the changed questions, with seeds 42 and 2026 83--91\%, while retrieval for rows 1--4 is identical across seeds. Among the answered changed questions, Stale@1 is stable across seeds (8--11 with the resolver, 18--31 without it).
-
-\paragraph{Change flag, refusal and access.} The change flag is precise but rare: precision 95--100\% and recall 18--21\%, so F1 is 31.5--34.4 for every row with the resolver and 0 without it. Refusal accuracy is 82.0--84.5 for every row. Before the test run the three dev thresholds were frozen as off: the abstain gate, because the BM25 top-1 score did not separate unanswerable dev questions, the minimum reranker score, and the minimum similarity for a ``supersedes'' edge. All refusals therefore come from the answerer, which also refuses 7--30\% of the answerable questions, most of them with seed 13. No row returned a message the asking persona may not read (leak rate 0). The test set holds no trap questions, so this shows only that the masked indexes work on ordinary questions; the trap evaluation is reported in Section~\ref{sec:system-access}.
-
-\paragraph{Latency.} On the evaluation GPU the p95 retrieval latency grows from 16\,ms for BM25 to 73--130\,ms with dense retrieval and 178--192\,ms with the reranker. CPU numbers for the deployed system are in Section~\ref{sec:system-deploy}.
-
 \subsection{Hypothesis Verdicts}
-\label{sec:results-verdicts}
-
-Table~\ref{tab:verdicts} applies the rules of Table~\ref{tab:hypotheses} without change. No hypothesis is supported.
+Table~\ref{tab:verdicts} gives the verdicts.
 
 \input{generated/verdicts_table}
 
-\textbf{H1} is rejected in the opposite direction: $M_1$ loses 6.5 points of Recall@5 against the zero-shot encoder (95\% CI $[-10.5, -2.9]$). \textbf{H2a}: rows 9 and 10 give a stale answer on exactly the same questions, so the time words in $M_2$ have no effect on Stale@1 ($\Delta=0$). \textbf{H2b}: the graph changes TA@1 for one question in one direction (McNemar 1 vs.\ 0), $\Delta=0.0$, CI $[-1.0, +1.0]$. \textbf{H2c}, the main question, is rejected: the full system does not beat B3 on TA@1 ($\Delta=-0.3$, CI $[-7.0, +6.3]$; McNemar 8 vs.\ 7, $p=1.0$). \textbf{H2-NI} fails on one of its three checks: against row 9 the lower CI bound of standard Recall@5 is $-2.7$, below the margin of $-2$ ($\Delta=-0.6$); against row 8 it is $-0.9$ and against B3 $0.0$ ($\Delta=+4.2$). H3 is not tested: the faithfulness key covers only M3 (LoRA), so the Qwen2.5-1.5B zero-shot baseline was not run, and human ratings are pending (Section~\ref{sec:results-faithfulness}).
+\textit{H1 went in the opposite direction.} The fine-tuned dense retriever (row 5) reached a Recall@5 of 84.0, 6.5 points below the zero-shot encoder it started from (row 2). The direction was the same on dev (92.5 against 95.0), where the gap was a single question. In the hybrid setting the loss is smaller (91.6 against 93.8), because BM25 carries much of the recall. BM25 alone reaches 95.7, which together with row 7 is the highest Recall@5 in the table. On this corpus, with many exact names, numbers and deal identifiers, lexical matching is a strong baseline.
 
-\paragraph{Answer to the research question.} On this test set a trained retriever, reranker and graph do not beat plain RAG with a temporal heuristic on choosing the current version of a decision. The heuristic resolver gives the whole reduction in outdated answers (Stale@1 from 18.0 to 7.3), and the trained reranker adds about 2 points of MRR@10 at roughly 1.5 times the GPU latency. TA@1 is limited mainly by how often the answerer answers at all.
+\textit{H2a and H2b found no effect.} Rows 9 and 10 differ only in the time words of the reranker, and they made exactly the same stale picks. Stale@1 was 7.0 in every seed, with no discordant question (McNemar's exact $p=1.00$). Rows 8 and 10 differ only in graph expansion, and their TA@1 differed on a single question (McNemar's exact $p=1.00$).
 
-\subsection{Error Analysis}
-\label{sec:results-errors}
+\textit{H2c was rejected.} The full system reached a TA@1 of 45.0, and the untrained B3 reached 45.3. The interval runs from $-7.0$ to $+6.3$, and the 15 discordant questions split eight to seven.
 
-Failed predictions are grouped by question type and by root-cause category using the
-anonymised error analysis (\#20). Of 290 test predictions, 127 are errors (43.8\%;
-Table~\ref{tab:errors}). The error rate is 56.4\% on standard questions (62/110), 50.0\% on
-changed questions (50/100), 30.0\% on unanswerable questions (12/40), and 7.5\% on traps (3/40)
-(Table~\ref{tab:errors-by-type}). The leading causes are \texttt{reranker\_confusion} (53 errors,
-41.7\% of all errors), where the gold version is retrieved but a stale or future version is ranked
-first; \texttt{supersedes\_or\_graph\_miss} (27, 21.3\%), where a supersedes/thread link is absent
-or unexpanded; and \texttt{false\_refusal} (19, 15.0\%), where an answerable question is refused.
-The remaining errors split into \texttt{false\_answer\_on\_unanswerable} (12, 9.4\%),
-\texttt{temporal\_resolver\_error} (7, 5.5\%), \texttt{retrieval\_miss} (6, 4.7\%), and
-\texttt{trap\_answered\_from\_readable\_mail} (3, 2.4\%). Those three trap answers exposed no
-restricted message, so the access leak count is zero. Categorical descriptions and anonymised
-examples remain in the generated error report.
+\textit{H2-NI could not be shown.} Against row 9, $\Delta=-0.61$ with 95\% CI $[-2.73, +0.91]$; against row 8, $\Delta=-0.30$ with 95\% CI $[-0.91, +0.00]$; against row 4, $\Delta=+4.24$ with 95\% CI $[+0.00, +9.09]$. Non-inferiority therefore failed on one of three comparisons: the lower bound was $-2.7$ against row 9, below the $-2$ margin. The point estimate there is only $-0.6$.
 
-\input{generated/errors_table}
+A rejection for H2a to H2c means that the interval includes zero. It does not show that time words or the graph cause harm. It shows that with 100 changed decisions, and with the resolver in place, neither of them changed the version the system picked.
 
-\subsection{Faithfulness and Inter-Rater Agreement}
-\label{sec:results-faithfulness}
+\subsection{Exploratory Findings}
+The findings in this subsection were not pre-registered and carry no confidence intervals.
 
-A blinded sample of 50 answers from the M3 (LoRA) system was prepared for two independent
-raters. Their submissions are not yet in the repository, so faithfulness and Cohen's $\kappa$
-remain \texttt{[TBD]} in Table~\ref{tab:faithfulness}; no rater score is reported until both
-sheets arrive. If only one rater sheet is available by the deadline, faithfulness is reported
-from that rater and Cohen's $\kappa$ is marked as not measured. The rating key contains only M3 (LoRA) answers and no Qwen2.5-1.5B zero-shot
-answers, so the zero-shot baseline is marked ``Not run'' and H3 is not tested.
+\textit{The resolver accounts for the drop in stale answers.} Every row with the resolver has a Stale@1 between 7.0 and 7.3, while the plain retrieval rows 1 to 3 lie between 17.0 and 22.7 (Table~\ref{tab:resolver}). Switching the resolver off in the full system (row 11) brings Stale@1 back to 15.0 in every seed. The drop does not come from refusing more often. Rows with the resolver answered 79.7 to 82.7 percent of changed questions, rows without it 77.3 to 81.3 percent. Among answered questions, Stale@1 falls from a range of 18.9 to 29.4 to a range of 8.6 to 9.0. Future@1 falls from 17.2 to 21.2 percent for rows with dense retrieval to 6.1 to 8.1 percent.
 
 \begin{table}[t]
 \centering
-\caption{Human faithfulness evaluation on the blinded 50-answer M3 (LoRA) sample and inter-rater
-Cohen's $\kappa$. The rating key contains only M3 (LoRA), so Qwen2.5-1.5B zero-shot was not run;
-\texttt{[TBD]} marks pending rater submissions.}
+\caption{Temporal behaviour with and without the resolver (test, mean over seeds, percentages)}
+\label{tab:resolver}
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{rcrrrrr}
+\toprule
+Row & Resolver & Answered & TA@1 & Stale@1 & Stale ans. & Future@1 \\
+\midrule
+1 & no & 77.3 & 42.3 & 22.7 & 29.4 & 9.1 \\
+2 & no & 78.3 & 37.3 & 17.0 & 21.9 & 20.2 \\
+3 & no & 81.0 & 43.3 & 18.0 & 22.4 & 20.2 \\
+4 & yes & 81.3 & 45.3 & 7.3 & 9.0 & 6.1 \\
+5 & no & 79.7 & 41.3 & 18.7 & 23.6 & 20.2 \\
+6 & no & 81.3 & 46.0 & 15.3 & 18.9 & 17.2 \\
+7 & yes & 82.7 & 48.0 & 7.0 & 8.6 & 8.1 \\
+8 & yes & 79.7 & 45.0 & 7.0 & 9.0 & 7.1 \\
+9 & yes & 82.0 & 48.7 & 7.0 & 8.6 & 8.1 \\
+10 & yes & 79.7 & 45.0 & 7.0 & 9.0 & 7.1 \\
+11 & no & 78.0 & 41.3 & 15.0 & 19.5 & 21.2 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\textit{The untrained baseline gets nearly all of the gain.} B3 is within one question of the full system on Stale@1 and slightly higher on TA@1. The resolver avoids old versions more often than it finds the right one. From row 3 to row 4, Stale@1 falls by 10.7 points while TA@1 rises by only 2.0. When the resolver moves away from the old version, it often lands on a related message that is not the valid version either. The change flag is precise but rarely raised, with precision between 95.5 and 100 percent and recall between 18.7 and 21.0 percent. When the system says a decision changed, it is almost always right, but it misses most changes.
+
+\textit{The trained reranker helps the top of the list more than Recall@5.} The full system reaches an MRR@10 of 85.1 and a Recall@1 of 77.6, against 82.9 and 73.8 for plain RAG. Its GPU retrieval p95 of 191\,ms against 125\,ms is not comparable with the CPU numbers in Section~\ref{sec:system}.
+
+\textit{Most of the TA@1 spread comes from one answerer checkpoint.} In rows 1 to 4, retrieval is identical across seeds, with zero standard deviation for Recall@5 and MRR@10, yet TA@1 varies by 7.2 to 9.0 points. The only seed-dependent component in these rows is the M3 adapter (Table~\ref{tab:seeds}). The seed-13 adapter was also the most cautious on dev, where it refused 43.4 percent of answerable questions. A cautious adapter answers fewer changed questions, which lowers TA@1 and Stale@1 at the same time. Stale@1 should therefore be read together with the answered share.
+
+\begin{table}[t]
+\centering
+\caption{Answerer behaviour by seed (mean over the 11 rows, percentages)}
+\label{tab:seeds}
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{rrrrrr}
+\toprule
+Seed & TA@1 & Stale@1 & False ref. & Refuses unans. & Refusal acc. \\
+\midrule
+13 & 35.5 & 11.7 & 26.2 & 84.5 & 75.5 \\
+42 & 48.3 & 13.4 & 11.0 & 78.0 & 87.2 \\
+2026 & 48.1 & 13.6 & 8.7 & 67.5 & 87.5 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\subsection{Error Analysis}
+We classified every wrong response of the full system (row 10, seed 42) on the 250 test questions and the 40 traps. Of 290 responses, 127 were wrong (43.8 percent). Tables~\ref{tab:errors} and \ref{tab:errors-by-type} give the breakdown.
+
+\input{generated/errors_table}
+
+Most errors come from ranking versions that were already found, not from failing to find them. Reranker confusion and missing version links together account for 63.0 percent of the errors, while plain retrieval misses account for only 4.7 percent. This matches the ablation. Recall@5 is already above 95 percent, and the remaining problem is choosing the right one of several similar messages.
+
+\subsection{Faithfulness of Answers}
+% Keep exactly one paragraph. Version C is active.
+% Version A (two rater files): Two raters judged 50 blinded answers of the full system. X percent were rated faithful, meaning that every claim was supported by a cited message, and Y percent contained at least one unsupported claim. Agreement between the raters was Cohen's kappa K. (Fill X, Y, K only from the scorer output.)
+% Version B (one rater file): One rater judged 50 blinded answers of the full system and rated X percent faithful. A second rating was not completed, so inter-rater agreement was not measured.
+A blind sheet of 50 M3 answers and a rating form were prepared so that two raters could judge independently whether each answer is supported by its cited messages. The rater sheets were not completed before the release, so faithfulness is not reported. H3 is not evaluated, because no answers from the zero-shot 1.5B model were generated for comparison.
+
+\begin{table}[t]
+\centering
+\caption{Faithfulness evaluation status. Ratings are pending; the zero-shot baseline was not evaluated.}
 \label{tab:faithfulness}
 \small
 \begin{tabular}{lrr}
 \toprule
-System & Faithfulness (\%) & Unsupported claim (\%) \\
+System & Faithfulness (\%) & Unsupported claims (\%) \\
 \midrule
 M3 (LoRA) & [TBD] & [TBD] \\
-Qwen2.5-1.5B zero-shot & Not run & Not run \\
+Qwen2.5-1.5B zero-shot & Not evaluated & Not evaluated \\
 \midrule
 Cohen's $\kappa$ (two raters) & \multicolumn{2}{c}{[TBD]} \\
 \bottomrule

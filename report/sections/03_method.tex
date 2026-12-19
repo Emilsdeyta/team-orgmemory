@@ -8,7 +8,6 @@
 \textbf{E-mail corpora.} The Enron corpus~\cite{klimt2004enron} is the standard public collection of corporate mail. We add what an organisational assistant needs on top of it: reply threads, links between the versions of a decision, a split by thread groups so that no question's evidence leaks into training (Section~\ref{sec:data}), and per-message access metadata.
 
 \section{Method}
-\label{sec:method}
 
 A question passes through six stages, each chosen by name in one configuration file and shared by the API and the evaluation harness: a planner, a retriever, a graph expander, a reranker, a temporal resolver and an answerer. Before retrieval the asker's identity is turned into the set of messages they may read; after every stage a guard checks that each candidate is in that set and stops the request otherwise, so a stage that misbehaves cannot pass an unreadable message on.
 
