@@ -252,9 +252,23 @@ def test_report_wires_results_and_has_no_label_collisions():
         "H2c",
         "H2-NI",
         "H3",
-        "[TBD]",
+        "Rater sheets were not completed",
+        "Not reported",
     ):
         assert required in results_tex, required
+    faithfulness_table = results_tex.split(r"\label{tab:faithfulness}", 1)[1].split(
+        r"\end{table}", 1
+    )[0]
+    assert "[TBD]" not in faithfulness_table
+    assert faithfulness_table.count("Not reported") == 3
+
+    for name in ("verdicts_table", "errors_table", "access_table"):
+        table = (ROOT / "report" / "generated" / f"{name}.tex").read_text(encoding="utf-8")
+        assert table.count(r"\begin{adjustbox}{max width=\columnwidth}") == table.count(
+            r"\begin{tabular}"
+        )
+        assert table.count(r"\end{adjustbox}") == table.count(r"\end{tabular}")
+
     for generated in (
         "ablation_table.tex",
         "verdicts_table.tex",

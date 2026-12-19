@@ -260,13 +260,15 @@ def render_verdicts_table(verdicts_path: Path | None) -> str:
         r"\label{tab:verdicts}",
         r"\scriptsize",
         r"\setlength{\tabcolsep}{3.5pt}",
-        r"\begin{tabular}{llrrl}",
+        r"\begin{adjustbox}{max width=\columnwidth}",
+        r"\begin{tabular}{lp{2.4cm}rrl}",
         r"\toprule",
         r"ID & Comparison & $\Delta$ & 95\% CI & Verdict \\",
         r"\midrule",
         *rows,
         r"\bottomrule",
         r"\end{tabular}",
+        r"\end{adjustbox}",
         r"\end{table}",
         "",
     ]
@@ -359,7 +361,8 @@ def render_errors_table(summary_path: Path | None) -> str:
         r"\label{tab:errors}",
         r"\scriptsize",
         r"\setlength{\tabcolsep}{3pt}",
-        r"\begin{tabular}{p{4.4cm}rrr}",
+        r"\begin{adjustbox}{max width=\columnwidth}",
+        r"\begin{tabular}{p{4.6cm}rrr}",
         r"\toprule",
         r"Error category & Count & Share of errors (\%) & Share of total (\%) \\",
         r"\midrule",
@@ -374,6 +377,7 @@ def render_errors_table(summary_path: Path | None) -> str:
     lines += [
         r"\bottomrule",
         r"\end{tabular}",
+        r"\end{adjustbox}",
         r"\end{table}",
         "",
         r"\begin{table}[t]",
@@ -382,6 +386,7 @@ def render_errors_table(summary_path: Path | None) -> str:
         r"\label{tab:errors-by-type}",
         r"\scriptsize",
         r"\setlength{\tabcolsep}{3.5pt}",
+        r"\begin{adjustbox}{max width=\columnwidth}",
         r"\begin{tabular}{lrrr}",
         r"\toprule",
         r"Question type & Total & Errors & Error rate (\%) \\",
@@ -394,6 +399,7 @@ def render_errors_table(summary_path: Path | None) -> str:
     lines += [
         r"\bottomrule",
         r"\end{tabular}",
+        r"\end{adjustbox}",
         r"\end{table}",
         "",
     ]
@@ -512,6 +518,7 @@ def render_access_table(access_dir: Path) -> str:
         r"\label{tab:access}",
         r"\scriptsize",
         r"\setlength{\tabcolsep}{3pt}",
+        r"\begin{adjustbox}{max width=\columnwidth}",
         r"\begin{tabular}{lrrrr}",
         r"\toprule",
         r"Set & Asked & Leaks & Leak rate (\%) & Refusal acc (\%) \\",
@@ -534,6 +541,7 @@ def render_access_table(access_dir: Path) -> str:
     lines += [
         r"\bottomrule",
         r"\end{tabular}",
+        r"\end{adjustbox}",
         r"\end{table}",
         "",
     ]
