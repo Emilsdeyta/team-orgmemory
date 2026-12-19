@@ -11,6 +11,7 @@ export interface Turn {
   error: string | null;
   started: number; // Date.now()
   finished: number | null;
+  status?: 'general' | null; // what the server is doing while the answer is pending
 }
 
 export interface Conversation {

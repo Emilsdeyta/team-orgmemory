@@ -438,7 +438,7 @@ export function App() {
                 persona={persona}
                 personas={[]}
                 onPersona={setPersonaId}
-                greetName={me.first_name}
+                me={me}
                 corpusNow={corpusNow}
                 lens={lens}
                 onLens={setLens}

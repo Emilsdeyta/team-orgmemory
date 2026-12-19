@@ -29,6 +29,9 @@ export interface Resolution {
 }
 
 export interface Front {
+  /** The text that was searched: a short follow-up is read with the previous question. */
+  asked_as?: string;
+  followup?: boolean;
   found: boolean;
   scope: Scope;
   plan: Plan | null;
@@ -45,9 +48,15 @@ export interface AnswerSentence {
 export interface AnswerBody extends Front {
   sentences: AnswerSentence[];
   sources: Source[];
-  /** Set when the question was only a greeting or thanks: no search was run. */
-  smalltalk?: 'greeting' | 'thanks' | null;
+  /** Set when the question was only small talk: no search was run. */
+  smalltalk?: SmallTalk | null;
+  // answered from the model's general knowledge, not from the mail (answer.general_fallback)
+  general?: boolean;
+  /** For "who am I" and "what can I see": the asker's role and departments. */
+  about?: { role: string; departments: string[] } | null;
 }
+
+export type SmallTalk = 'greeting' | 'thanks' | 'identity' | 'access' | 'help';
 
 export interface Me {
   username: string;

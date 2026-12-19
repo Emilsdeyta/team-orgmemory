@@ -33,6 +33,16 @@ from orgmemory.app.smalltalk import smalltalk
         ("tesekkur edirem", "thanks"),
         ("Спасибо большое!", "thanks"),
         ("salam, sağ ol", "thanks"),
+        ("Mən kiməm?", "identity"),
+        ("who am I?", "identity"),
+        ("salam, mən kiməm?", "identity"),
+        ("What is my name?", "identity"),
+        ("What can I see?", "access"),
+        ("hansı mailləri görürəm?", "access"),
+        ("What can you do?", "help"),
+        ("help", "help"),
+        ("Kömək", "help"),
+        ("Nə edə bilərsən?", "help"),
     ],
 )
 def test_smalltalk_is_recognised(text, kind):
@@ -51,6 +61,9 @@ def test_smalltalk_is_recognised(text, kind):
         "hello 2001",
         "Привет, какой бюджет?",
         "salam " * 30,
+        "help me find the budget",
+        "who is the CEO?",
+        "What can I see about the Koch request?",
     ],
 )
 def test_content_goes_to_the_pipeline(text):
@@ -90,3 +103,15 @@ def test_real_questions_carry_smalltalk_null(client):
         "/ask", json={"question": "Salam, what is the litigation reserve?"}, headers={"X-Persona": "ceo"}
     ).json()
     assert body["smalltalk"] is None and body["found"]
+
+
+def test_identity_and_access_carry_the_principal(client, monkeypatch):
+    def no_search(*args):
+        raise AssertionError("small talk must not reach the pipeline")
+
+    monkeypatch.setattr(api.pipeline(), "ask_steps", no_search)
+    body = client.post("/ask", json={"question": "who am I?"}, headers={"X-Persona": "trader"}).json()
+    assert body["smalltalk"] == "identity" and body["about"]["role"] == "employee"
+    assert body["about"]["departments"] == ["trading"]
+    body = client.post("/ask", json={"question": "what can you do?"}, headers={"X-Persona": "trader"}).json()
+    assert body["smalltalk"] == "help" and body["about"] is None
