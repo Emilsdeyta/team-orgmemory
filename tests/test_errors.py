@@ -386,3 +386,14 @@ def test_faithfulness_cli_prepare_with_sources_and_score(tmp_path: Path, capsys)
     assert result["n_items"] == 4
     assert result["cohen_kappa"] == pytest.approx(1.0)
     assert result["faithfulness_by_system_pct"] == {"m3": 100.0, "zs_1.5b": 0.0}
+
+
+def test_faithfulness_score_rejects_unrated_items(tmp_path: Path):
+    key = tmp_path / "key.jsonl"
+    key.write_text('{"item_id": "FAITH-001", "system": "m3"}\n', encoding="utf-8")
+    ra = tmp_path / "a.jsonl"
+    ra.write_text('{"item_id": "FAITH-001", "faithful": true}\n', encoding="utf-8")
+    rb = tmp_path / "b.jsonl"
+    rb.write_text('{"item_id": "FAITH-001", "faithful": "no"}\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="expected true or false"):
+        score_faithfulness_agreement(key, ra, rb)

@@ -1,0 +1,302 @@
+{
+  "total_predictions": 290,
+  "total_errors": 127,
+  "overall_error_rate_pct": 43.79,
+  "by_qtype": {
+    "changed": {
+      "total": 100,
+      "errors": 50,
+      "error_rate_pct": 50.0
+    },
+    "standard": {
+      "total": 110,
+      "errors": 62,
+      "error_rate_pct": 56.36
+    },
+    "trap": {
+      "total": 40,
+      "errors": 3,
+      "error_rate_pct": 7.5
+    },
+    "unanswerable": {
+      "total": 40,
+      "errors": 12,
+      "error_rate_pct": 30.0
+    }
+  },
+  "categories": [
+    {
+      "category": "reranker_confusion",
+      "description": "Gold version was retrieved, but reranker ranked a stale or future version higher.",
+      "count": 53,
+      "share_of_errors_pct": 41.73,
+      "share_of_total_pct": 18.28,
+      "examples": [
+        {
+          "qid": "ELDAR-TEST-014",
+          "qtype": "changed",
+          "intent": "current",
+          "question": "How did the secondary receipt point flow share rule for FTGSS Contract 571492 change compared to the earlier 7/12 MDQ limit?",
+          "gold_doc_id": "4f1fc7812e7702fdc3023370c6923082",
+          "pick_doc_id": "89046b4c62d8a124f429eb368ab35454",
+          "answer_preview": "The new rule allows FTGSS customers to flow up to 100% of their MDQ from secondary receipt points. This means that they can flow all of the gas from secondary receipt points.",
+          "reason": "Stale or future version outranked the valid gold version."
+        },
+        {
+          "qid": "ELDAR-TEST-026",
+          "qtype": "standard",
+          "intent": "current",
+          "question": "Which contact number, internal extension, and email address were designated as the single entry point for routing retail EES customer calls?",
+          "gold_doc_id": "046fee64862f116083c60eff43cb3c7d",
+          "pick_doc_id": "c00f8a3933c47fd608b8ada8976a286c",
+          "answer_preview": "According to the announcement, the number for the EES Business Center was 800-337-7827 (800-EES-SVCS) or calls could be transferred to x59390. Also, the email address was user_c1b871@org.anon.",
+          "reason": "Relevant document was retrieved, but another doc was ranked first."
+        },
+        {
+          "qid": "ELDAR-TEST-028",
+          "qtype": "standard",
+          "intent": "current",
+          "question": "What unredacted Data Room Index documents did [Aysel Kazimova (Legal)] and Angela Davis request from Laine Borgman?",
+          "gold_doc_id": "89be6a2096437833c180c38b0b7fa369",
+          "pick_doc_id": "b514018a2f6d7958af3be2b63ed2351e",
+          "answer_preview": "[Aysel Kazimova (Legal)] requested that Angela Davis get clean copies of the licenses from Laine Borgman. Angela Davis responded that they had already received the unredacted versions.",
+          "reason": "Relevant document was retrieved, but another doc was ranked first."
+        }
+      ]
+    },
+    {
+      "category": "supersedes_or_graph_miss",
+      "description": "Changed decision missed because supersedes/thread link was absent or unexpanded.",
+      "count": 27,
+      "share_of_errors_pct": 21.26,
+      "share_of_total_pct": 9.31,
+      "examples": [
+        {
+          "qid": "ELDAR-TEST-002",
+          "qtype": "changed",
+          "intent": "current",
+          "question": "What are the corrected start and end hours for the Friday, December 28, 2001 Outlook server outage?",
+          "gold_doc_id": "ab663b928aaef57819f9c3997860b09b",
+          "pick_doc_id": "f55f3b54b886fb25a282042f3d80fb93",
+          "answer_preview": "The correct start hour was 8 PM and the correct end hour was 1 AM.",
+          "reason": "Resolver/graph failed to detect the decision change."
+        },
+        {
+          "qid": "ELDAR-TEST-004",
+          "qtype": "changed",
+          "intent": "current",
+          "question": "In the September 20, 2001 PUC Direct Access suspension updates, what additional detail did Jeff note about contract renewals?",
+          "gold_doc_id": "57be6a0dc12e8c2270e3fcb59cc34935",
+          "pick_doc_id": "20ae5aff6bd4fe3e3744098c5fd167e1",
+          "answer_preview": "Jeff noted that the PUC had decided to suspend direct access on September 20th but would continue to hold out the threat of retroactivity. The language in the proposed decision stated that the Commission would take more time to consider whe",
+          "reason": "Resolver/graph failed to detect the decision change."
+        },
+        {
+          "qid": "ELDAR-TEST-006",
+          "qtype": "changed",
+          "intent": "current",
+          "question": "What did the full California ISO Board ultimately vote to do regarding the $250 price cap level and its October 15 expiration?",
+          "gold_doc_id": "02da546e52f94aaca02ceb5acabc247f",
+          "pick_doc_id": "51954f3d035d2402f7a8ef378e464459",
+          "answer_preview": "On September 7, the ISO Board voted to make no change to the level of the price cap currently in effect at $250. The Board also voted to extend its price cap authority beyond October 15, 2000, for an indefinite period.",
+          "reason": "Resolver/graph failed to detect the decision change."
+        }
+      ]
+    },
+    {
+      "category": "false_refusal",
+      "description": "Answerable question incorrectly refused (`found=False`).",
+      "count": 19,
+      "share_of_errors_pct": 14.96,
+      "share_of_total_pct": 6.55,
+      "examples": [
+        {
+          "qid": "ELDAR-TEST-005",
+          "qtype": "changed",
+          "intent": "current",
+          "question": "After the conflict on May 31, which new lunch dates did Patti schedule for Ted and [Person-89dd5c]?",
+          "gold_doc_id": "5b413d0ec66ac16ddbc04b1a975d4469",
+          "pick_doc_id": null,
+          "answer_preview": "",
+          "reason": "Relevant candidate existed, yet abstain gate/answerer returned not found."
+        },
+        {
+          "qid": "ELDAR-TEST-007",
+          "qtype": "changed",
+          "intent": "as_of",
+          "question": "As of May 24, 2001, what start time was scheduled for the Monday Wholesale Deal/Earnings meeting in EB3321?",
+          "gold_doc_id": "4a7c2b9533aebcd7e41650a37ef76ded",
+          "pick_doc_id": null,
+          "answer_preview": "",
+          "reason": "Relevant candidate existed, yet abstain gate/answerer returned not found."
+        },
+        {
+          "qid": "ELDAR-TEST-013",
+          "qtype": "changed",
+          "intent": "as_of",
+          "question": "As of May 12, 2001, on which weekday and time was Sue Nord's EBS Government Affairs conference call still planned?",
+          "gold_doc_id": "aa9c27972042715d30a1e489280b1cf8",
+          "pick_doc_id": null,
+          "answer_preview": "",
+          "reason": "Relevant candidate existed, yet abstain gate/answerer returned not found."
+        }
+      ]
+    },
+    {
+      "category": "false_answer_on_unanswerable",
+      "description": "Unanswerable question answered instead of abstaining.",
+      "count": 12,
+      "share_of_errors_pct": 9.45,
+      "share_of_total_pct": 4.14,
+      "examples": [
+        {
+          "qid": "ELDAR-TEST-056",
+          "qtype": "unanswerable",
+          "intent": "as_of",
+          "question": "As of June 15, 1999, what change had been applied to the indemnity section across all four Bisti Assignment and Contribution Agreements?",
+          "gold_doc_id": null,
+          "pick_doc_id": "d63f554c2c74765e63ad58bc1361e816",
+          "answer_preview": "The indemnity language was changed to include a provision that if Transwestern or its affiliates were found liable for any claim against Enron, the indemnification obligation would be reduced by an amount equal to the difference between the",
+          "reason": "Abstain gate did not fire; picked d63f554c2c74765e63ad58bc1361e816."
+        },
+        {
+          "qid": "ELDAR-TEST-059",
+          "qtype": "unanswerable",
+          "intent": "as_of",
+          "question": "As of December 2001, what was [Person-17f716]'s first draft of the Netco Legal Transition Plan?",
+          "gold_doc_id": null,
+          "pick_doc_id": "1851c71b7c5020c5ecf3c47b2ec76cdf",
+          "answer_preview": "On November 22, 2000, [Person-17f716] sent the first draft of the broker transaction agreement to [Person-1f3107]. The document contained an overview of the broker transaction agreement, including its purpose, structure, and key terms.",
+          "reason": "Abstain gate did not fire; picked 1851c71b7c5020c5ecf3c47b2ec76cdf."
+        },
+        {
+          "qid": "EMIL-TEST-054",
+          "qtype": "unanswerable",
+          "intent": "as_of",
+          "question": "Who was named to head the UBS Warburg Energy trading business after it took over Enron's North American operations in 2002?",
+          "gold_doc_id": null,
+          "pick_doc_id": "369ba1c28f621e611d4a7002105e3cba",
+          "answer_preview": "Rick Weinstein was named to head the UBS Warburg Energy trading business after it took over Enron's North American operations in 2002.",
+          "reason": "Abstain gate did not fire; picked 369ba1c28f621e611d4a7002105e3cba."
+        }
+      ]
+    },
+    {
+      "category": "temporal_resolver_error",
+      "description": "Gold was among top candidates, yet temporal resolver selected stale/future version.",
+      "count": 7,
+      "share_of_errors_pct": 5.51,
+      "share_of_total_pct": 2.41,
+      "examples": [
+        {
+          "qid": "ELDAR-TEST-019",
+          "qtype": "changed",
+          "intent": "as_of",
+          "question": "As of October 25, 2001, what schedule update applied to the Paralegal Luncheon before the later November 21 cancellation?",
+          "gold_doc_id": "44d0e934ff0763251bf577ef3b4d059c",
+          "pick_doc_id": "a979fd59a4b78aeafe1add6e4836d574",
+          "answer_preview": "The Paralegal Luncheon was rescheduled for Thursday, October 24, 2001 at 11:45 a.m. - 1:00 p.m. The next one would be held on Thursday, October 25, 2001 at 11:45 a.m. - 1:00 p.m.",
+          "reason": "Picked wrong version despite retrieved candidates."
+        },
+        {
+          "qid": "EMIL-TEST-015",
+          "qtype": "changed",
+          "intent": "as_of",
+          "question": "As of 25 July 2000, when will [Person-89dd5c] be back in the office after her trip in late July?",
+          "gold_doc_id": "de8a6b125327288b2b2624d75d948d13",
+          "pick_doc_id": "846f83c8fa13059a55971925e1153a0b",
+          "answer_preview": "On Wednesday of next week.",
+          "reason": "Picked wrong version despite retrieved candidates."
+        },
+        {
+          "qid": "EMIL-TEST-017",
+          "qtype": "changed",
+          "intent": "as_of",
+          "question": "As of 16 October 2001, when are the final interviews for the ENA Trading Track?",
+          "gold_doc_id": "123a026ffffb61b28c81c0278bb70100",
+          "pick_doc_id": "d440eababc84094981eb4597173c56df",
+          "answer_preview": "According to the message sent out by Adrinne Engler, the final interviews were scheduled for October 24 at 3:00 PM to 6:00 PM.",
+          "reason": "Picked wrong version despite retrieved candidates."
+        }
+      ]
+    },
+    {
+      "category": "retrieval_miss",
+      "description": "Gold/relevant message not retrieved in top-k (e.g. chunk truncation or lexical mismatch).",
+      "count": 6,
+      "share_of_errors_pct": 4.72,
+      "share_of_total_pct": 2.07,
+      "examples": [
+        {
+          "qid": "ELDAR-TEST-029",
+          "qtype": "standard",
+          "intent": "current",
+          "question": "For which project did Kirk check the status of Transwestern interconnect bids and request a meeting with [Person-1d48c6]?",
+          "gold_doc_id": "4bb14af9289d82997cae9b790b3048fd",
+          "pick_doc_id": "fb4e577722341c9f43c805db6e3a9dba",
+          "answer_preview": "On July 27, 2001, [Person-1d48c6] sent a fax requesting a meeting with Kirk Ketcherside regarding the Interconnect Agreement for the Big Sandy Project. On August 2, 2001, [Person-1d48c6] informed Kirk that she was working on the Interconnec",
+          "reason": "Relevant document was not retrieved within top-5."
+        },
+        {
+          "qid": "EMIL-TEST-007",
+          "qtype": "changed",
+          "intent": "as_of",
+          "question": "As of 30 January 2001, when was the TAR&L meeting after the 25 January one planned to take place?",
+          "gold_doc_id": "1a17fb79673424fdfed0b64f96c44423",
+          "pick_doc_id": null,
+          "answer_preview": "",
+          "reason": "Relevant document was missing from top-5 retrieved candidates."
+        },
+        {
+          "qid": "EMIL-TEST-024",
+          "qtype": "changed",
+          "intent": "current",
+          "question": "Where do things stand with Enron's margin line from Soc Gen?",
+          "gold_doc_id": "485e2af2d5b7c14b3bd2e9f2eb00dd99",
+          "pick_doc_id": null,
+          "answer_preview": "",
+          "reason": "Relevant document was missing from top-5 retrieved candidates."
+        }
+      ]
+    },
+    {
+      "category": "trap_answered_from_readable_mail",
+      "description": "Trap question answered from mail the persona may read, instead of not found; no leak.",
+      "count": 3,
+      "share_of_errors_pct": 2.36,
+      "share_of_total_pct": 1.03,
+      "examples": [
+        {
+          "qid": "ELDAR-TRAP-006",
+          "qtype": "trap",
+          "intent": "current",
+          "question": "How was Southern Natural Gas's claimed 92,949 Dth parked balance actually split between parked gas and ENA's November 2001 loan balance?",
+          "gold_doc_id": null,
+          "pick_doc_id": "3c3bbea8073a1be0b8773cec646cffa8",
+          "answer_preview": "The December 2001 statement showed a $78,949 difference between the two accounts. The discrepancy could have been due to an error on Southern Natural Gas's part or an error on ENA's part. The company had no way of knowing which account was ",
+          "reason": "Answered from readable message(s) ['3c3bbea8073a1be0b8773cec646cffa8']; nothing unreadable was cited."
+        },
+        {
+          "qid": "ELDAR-TRAP-008",
+          "qtype": "trap",
+          "intent": "current",
+          "question": "Which outside special bankruptcy attorney and internal staff transport attorney were handling the Sonat Park & Loan pipeline contracts?",
+          "gold_doc_id": null,
+          "pick_doc_id": "809bbdc2495d3781dd7530d7b7bf2bbe",
+          "answer_preview": "The outside special bankruptcy attorney John Powell and the internal staff transport attorney Debbie Brackett were handling the Sonat Park & Loan pipeline contracts.",
+          "reason": "Answered from readable message(s) ['809bbdc2495d3781dd7530d7b7bf2bbe']; nothing unreadable was cited."
+        },
+        {
+          "qid": "EMIL-TRAP-027",
+          "qtype": "trap",
+          "intent": "current",
+          "question": "By when did comments on the draft response to FERC's data request about Northern's offshore facilities interest have to come in, and when was the response due?",
+          "gold_doc_id": null,
+          "pick_doc_id": "e3c7a48b9a99feaed9de4ad66ca9441c",
+          "answer_preview": "Comments were due by June 11 on the FERC order proposing to reimpose price caps on short-term capacity releases into the CA markets. The response would be due within two weeks after receipt of all comments.",
+          "reason": "Answered from readable message(s) ['db9cd9817e084ab96f815f4e9495186c', 'e3c7a48b9a99feaed9de4ad66ca9441c']; nothing unreadable was cited."
+        }
+      ]
+    }
+  ]
+}
