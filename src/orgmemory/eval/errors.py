@@ -498,6 +498,18 @@ def _read_jsonl_rows(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+def _rater_labels(path: Path) -> dict[str, str]:
+    """item_id -> "yes"/"no". `faithful` must be a JSON boolean: a blank or a "no" string is never yes."""
+    labels = {}
+    for row in _read_jsonl_rows(path):
+        if not isinstance(row.get("faithful"), bool):
+            raise ValueError(
+                f"{path}: {row.get('item_id')} has faithful={row.get('faithful')!r}, expected true or false"
+            )
+        labels[row["item_id"]] = "yes" if row["faithful"] else "no"
+    return labels
+
+
 def score_faithfulness_agreement(
     key_path: Path,
     rater_a_path: Path,
@@ -505,8 +517,8 @@ def score_faithfulness_agreement(
 ) -> dict[str, Any]:
     """Compute per-system faithfulness rate and inter-rater Cohen's kappa."""
     key = {row["item_id"]: row["system"] for row in _read_jsonl_rows(key_path)}
-    ra = {row["item_id"]: ("yes" if row["faithful"] else "no") for row in _read_jsonl_rows(rater_a_path)}
-    rb = {row["item_id"]: ("yes" if row["faithful"] else "no") for row in _read_jsonl_rows(rater_b_path)}
+    ra = _rater_labels(rater_a_path)
+    rb = _rater_labels(rater_b_path)
     shared = sorted(set(key) & set(ra) & set(rb))
     if not shared:
         raise ValueError("no overlapping faithfulness items across key and both raters")

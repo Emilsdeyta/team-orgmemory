@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Faithfulness rating</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ink:#1f1d1a; --muted:#6b665e; --line:#e4dfd6; --bg:#faf8f4; --yes:#2f7d4f; --no:#b23b2e; --accent:#3f4bb8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { position:sticky; top:0; background:#fff; border-bottom:1px solid var(--line); padding:12px 20px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; z-index:1; }
+  header h1 { font-size:16px; margin:0 12px 0 0; }
+  input[type=text] { padding:6px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  button { font:inherit; padding:6px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  .progress { color:var(--muted); }
+  main { max-width:900px; margin:0 auto; padding:20px; }
+  .intro { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 20px; }
+  .item { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 20px; margin:16px 0; }
+  .item.done { border-left:4px solid var(--accent); }
+  .id { font-size:12px; color:var(--muted); }
+  .q { font-weight:600; margin:4px 0 10px; }
+  .ans { background:#f3f1ec; border-radius:8px; padding:10px 12px; white-space:pre-wrap; }
+  details { margin-top:10px; }
+  summary { cursor:pointer; color:var(--accent); }
+  .src { border-top:1px solid var(--line); padding:8px 0; font-size:14px; white-space:pre-wrap; }
+  .src .doc { font-size:12px; color:var(--muted); }
+  .src.cited .doc::after { content:"  cited"; color:var(--accent); font-weight:600; }
+  .choice { display:flex; gap:10px; margin-top:12px; align-items:center; flex-wrap:wrap; }
+  .choice button.on.yes { background:var(--yes); color:#fff; border-color:var(--yes); }
+  .choice button.on.no { background:var(--no); color:#fff; border-color:var(--no); }
+  .choice input { flex:1; min-width:200px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Faithfulness rating</h1>
+  <label>Your name <input type="text" id="rater" placeholder="e.g. eldar" size="12"></label>
+  <input type="file" id="file" accept=".jsonl">
+  <span class="progress" id="progress"></span>
+  <button class="primary" id="export" disabled>Download my ratings</button>
+</header>
+<main>
+  <div class="intro">
+    <p><b>How to rate.</b> Open <code>faithfulness_blind_items.jsonl</code> from this folder with the file button.
+    For each answer, read the cited sources and choose <b>Yes</b> if every claim in the answer is supported by them,
+    <b>No</b> if at least one claim is not supported or is contradicted. A refusal is <b>Yes</b> only if the sources
+    really do not hold the answer. Do not judge style or length, and do not look at other raters' files.</p>
+    <p>Your choices are kept in this browser while you work. When all items are rated, download the file and send
+    <code>rater_&lt;name&gt;.jsonl</code> to Emil.</p>
+  </div>
+  <div id="items"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let items = [];
+let ratings = {};
+const storeKey = () => "faith-ratings-" + ($("rater").value.trim().toLowerCase() || "anon");
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function save() {
+  localStorage.setItem(storeKey(), JSON.stringify(ratings));
+  update();
+}
+
+function load() {
+  try { ratings = JSON.parse(localStorage.getItem(storeKey()) || "{}"); } catch { ratings = {}; }
+  render();
+}
+
+function update() {
+  const done = items.filter((it) => typeof ratings[it.item_id]?.faithful === "boolean").length;
+  $("progress").textContent = items.length ? `${done} / ${items.length} rated` : "";
+  $("export").disabled = !items.length || done < items.length || !$("rater").value.trim();
+}
+
+function render() {
+  const root = $("items");
+  root.replaceChildren();
+  for (const it of items) {
+    const r = ratings[it.item_id] || {};
+    const card = el("div", "item" + (typeof r.faithful === "boolean" ? " done" : ""));
+    card.append(el("div", "id", it.item_id), el("div", "q", it.question), el("div", "ans", it.answer_text || "(empty answer)"));
+    const det = el("details");
+    det.open = true;
+    det.append(el("summary", null, `Sources (${(it.sources || []).length})`));
+    const cited = new Set(it.cited_doc_ids || []);
+    for (const s of it.sources || []) {
+      const box = el("div", "src" + (cited.has(s.doc_id) ? " cited" : ""));
+      box.append(el("div", "doc", s.doc_id), el("div", null, s.excerpt || ""));
+      det.append(box);
+    }
+    card.append(det);
+    const row = el("div", "choice");
+    const yes = el("button", "yes" + (r.faithful === true ? " on" : ""), "Yes, supported");
+    const no = el("button", "no" + (r.faithful === false ? " on" : ""), "No, not supported");
+    const note = el("input");
+    note.type = "text";
+    note.placeholder = "Optional note: which claim is unsupported";
+    note.value = r.note || "";
+    const set = (v) => { ratings[it.item_id] = { ...ratings[it.item_id], faithful: v }; save(); render(); };
+    yes.onclick = () => set(true);
+    no.onclick = () => set(false);
+    note.oninput = () => { ratings[it.item_id] = { ...ratings[it.item_id], note: note.value }; save(); };
+    row.append(yes, no, note);
+    card.append(row);
+    root.append(card);
+  }
+  update();
+}
+
+$("file").onchange = async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const text = await f.text();
+  items = text.split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
+  load();
+};
+$("rater").onchange = load;
+$("export").onclick = () => {
+  const name = $("rater").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  const lines = items.map((it) => JSON.stringify({
+    item_id: it.item_id, rater: name, faithful: ratings[it.item_id].faithful, note: ratings[it.item_id].note || "",
+  }));
+  const blob = new Blob([lines.join("\n") + "\n"], { type: "application/jsonl" });
+  const a = el("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `rater_${name}.jsonl`;
+  a.click();
+};
+</script>
+</body>
+</html>
