@@ -3,11 +3,12 @@
     python scripts/results_to_latex.py
     python scripts/results_to_latex.py --results-dir results --out-dir report/generated
 
-Always writes ``ablation_table.tex``, ``verdicts_table.tex`` and ``errors_table.tex`` from
-``results/ablation/ablation_table.csv``, ``results/ablation/verdicts.json`` and
-``results/errors/error_summary.json``. Missing inputs produce clean ``[TBD]`` tables. When
-``results/bench/bench_raw.json`` or ``results/access/access_eval.json`` exist, the script also
-writes ``bench_table.tex`` and ``access_table.tex``. No result number is ever fabricated.
+Always writes ``ablation_table.tex``, ``verdicts_table.tex``, ``errors_table.tex`` and
+``access_table.tex`` from ``results/ablation/ablation_table.csv``,
+``results/ablation/verdicts.json``, ``results/errors/error_summary.json`` and
+``results/access/access_eval.json``. Missing inputs produce clean ``[TBD]`` tables. When
+``results/bench/bench_raw.json`` exists, the script also writes ``bench_table.tex``. No result
+number is ever fabricated.
 """
 
 from __future__ import annotations
@@ -69,6 +70,10 @@ ERROR_SCAFFOLD = (
     "llm_hallucination",
 )
 QTYPE_SCAFFOLD = ("standard", "changed", "unanswerable", "trap")
+ACCESS_SCAFFOLD = (
+    ("Traps", "traps"),
+    ("Questions as every persona", "questions_as_personas"),
+)
 
 _LATEX_ESCAPES = {
     "\\": r"\textbackslash{}",
@@ -437,19 +442,12 @@ def render_bench_table(raw_path: Path) -> str:
     return "\n".join(lines)
 
 
-def render_access_table(access_dir: Path) -> str | None:
+def render_access_table(access_dir: Path) -> str:
     path = access_dir / "access_eval.json"
-    if not path.is_file():
-        return None
     summary = _load_json_object(path)
     rows: list[tuple[str, Mapping[str, Any] | None]] = [
-        ("Traps", summary.get("traps") if isinstance(summary.get("traps"), Mapping) else None),
-        (
-            "Questions as every persona",
-            summary.get("questions_as_personas")
-            if isinstance(summary.get("questions_as_personas"), Mapping)
-            else None,
-        ),
+        (label, summary.get(key) if isinstance(summary.get(key), Mapping) else None)
+        for label, key in ACCESS_SCAFFOLD
     ]
     by_persona = summary.get("by_persona")
     if isinstance(by_persona, Mapping):
@@ -497,7 +495,7 @@ def generate_all(
     results_dir: str | Path = DEFAULT_RESULTS_DIR,
     out_dir: str | Path = DEFAULT_OUT_DIR,
 ) -> dict[str, Path]:
-    """Write the LaTeX tables; always emit ablation/verdicts/errors, plus optional bench/access."""
+    """Write the LaTeX tables; always emit ablation/verdicts/errors/access, plus optional bench."""
     results = Path(results_dir)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -533,11 +531,13 @@ def generate_all(
         bench_path.write_text(render_bench_table(bench_raw), encoding="utf-8", newline="\n")
         outputs["bench_table"] = bench_path
 
-    access_text = render_access_table(results / "access")
-    if access_text is not None:
-        access_path = out / "access_table.tex"
-        access_path.write_text(access_text, encoding="utf-8", newline="\n")
-        outputs["access_table"] = access_path
+    access_path = out / "access_table.tex"
+    access_path.write_text(
+        render_access_table(results / "access"),
+        encoding="utf-8",
+        newline="\n",
+    )
+    outputs["access_table"] = access_path
 
     return outputs
 

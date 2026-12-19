@@ -33,25 +33,33 @@ Table~\ref{tab:verdicts} applies the rules of Table~\ref{tab:hypotheses} without
 \label{sec:results-errors}
 
 Failed predictions are grouped by question type and by root-cause category using the
-anonymised error analysis (\#20). Table~\ref{tab:errors} gives the share of each category among
-errors and among all predictions, and Table~\ref{tab:errors-by-type} breaks the errors down by
-question type. Categorical descriptions and anonymised examples remain in the generated error
-report.
+anonymised error analysis (\#20). Of 290 test predictions, 127 are errors (43.8\%;
+Table~\ref{tab:errors}). The error rate is 56.4\% on standard questions (62/110), 50.0\% on
+changed questions (50/100), 30.0\% on unanswerable questions (12/40), and 7.5\% on traps (3/40)
+(Table~\ref{tab:errors-by-type}). The leading causes are \texttt{reranker\_confusion} (53 errors,
+41.7\% of all errors), where the gold version is retrieved but a stale or future version is ranked
+first; \texttt{supersedes\_or\_graph\_miss} (27, 21.3\%), where a supersedes/thread link is absent
+or unexpanded; and \texttt{false\_refusal} (19, 15.0\%), where an answerable question is refused.
+The remaining errors split into \texttt{false\_answer\_on\_unanswerable} (12, 9.4\%),
+\texttt{temporal\_resolver\_error} (7, 5.5\%), \texttt{retrieval\_miss} (6, 4.7\%), and
+\texttt{trap\_answered\_from\_readable\_mail} (3, 2.4\%). Those three trap answers exposed no
+restricted message, so the access leak count is zero. Categorical descriptions and anonymised
+examples remain in the generated error report.
 
 \input{generated/errors_table}
 
 \subsection{Faithfulness and Inter-Rater Agreement}
 \label{sec:results-faithfulness}
 
-Two independent raters judged a blinded sample of answers per system for unsupported claims.
-Table~\ref{tab:faithfulness} reports per-system faithfulness and the share of answers with an
-unsupported claim, together with Cohen's $\kappa$ for inter-rater agreement.
+Two independent raters judged a blinded sample of 50 answers from the M3 (LoRA) system for
+unsupported claims. Table~\ref{tab:faithfulness} reports faithfulness and the share of answers
+with an unsupported claim, together with Cohen's $\kappa$ for inter-rater agreement.
 
 \begin{table}[t]
 \centering
-\caption{Human faithfulness evaluation on blinded answers per system and inter-rater Cohen's
-$\kappa$. Values are filled from the two independent rater sheets (\#20); \texttt{[TBD]} marks
-pending results.}
+\caption{Human faithfulness evaluation on the blinded 50-answer M3 (LoRA) sample and inter-rater
+Cohen's $\kappa$. Values are filled from the two independent rater sheets (\#20); \texttt{[TBD]}
+marks pending results.}
 \label{tab:faithfulness}
 \small
 \begin{tabular}{lrr}
@@ -59,7 +67,6 @@ pending results.}
 System & Faithfulness (\%) & Unsupported claim (\%) \\
 \midrule
 M3 (LoRA) & [TBD] & [TBD] \\
-Qwen2.5-1.5B zero-shot & [TBD] & [TBD] \\
 \midrule
 Cohen's $\kappa$ (two raters) & \multicolumn{2}{c}{[TBD]} \\
 \bottomrule
