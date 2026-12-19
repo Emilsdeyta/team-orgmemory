@@ -5,7 +5,8 @@
 \label{tab:errors}
 \scriptsize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{p{4.4cm}rrr}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{p{4.6cm}rrr}
 \toprule
 Error category & Count & Share of errors (\%) & Share of total (\%) \\
 \midrule
@@ -18,6 +19,7 @@ Error category & Count & Share of errors (\%) & Share of total (\%) \\
 \texttt{trap\_answered\_from\_readable\_mail} & 3 & 2.4 & 1.0 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{table}[t]
@@ -26,6 +28,7 @@ Error category & Count & Share of errors (\%) & Share of total (\%) \\
 \label{tab:errors-by-type}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
+\begin{adjustbox}{max width=\columnwidth}
 \begin{tabular}{lrrr}
 \toprule
 Question type & Total & Errors & Error rate (\%) \\
@@ -36,4 +39,5 @@ Question type & Total & Errors & Error rate (\%) \\
 \texttt{trap} & 40 & 3 & 7.5 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}

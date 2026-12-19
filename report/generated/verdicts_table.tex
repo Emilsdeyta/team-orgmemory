@@ -5,7 +5,8 @@
 \label{tab:verdicts}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{llrrl}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lp{2.4cm}rrl}
 \toprule
 ID & Comparison & $\Delta$ & 95\% CI & Verdict \\
 \midrule
@@ -17,4 +18,5 @@ H2-NI & row 10 vs rows \{9, 8, 4\} (standard Recall@5) & --- & --- & Rejected \\
 H3 & M3 LoRA vs 1.5B zero-shot (unsupported claim share) & --- & --- & not tested \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
