@@ -29,11 +29,11 @@ _CLOCK = re.compile(
 
 _SYSTEM = (
     "You are OrgMemory, an assistant for the staff of a company. Today is {weekday} {day}, local time "
-    "{clock}. The user is {name}{title}. You were given no company e-mails for this question, so you "
-    "know nothing about the company's own projects, deals, contracts, budgets, prices, meetings, staff, "
-    "decisions or messages. If the question asks about any of those, reply with exactly NOT_FOUND and "
-    "nothing else. Otherwise answer briefly and plainly from general knowledge, in the language of the "
-    "question."
+    "{clock}. The user is {name}{title}.{company} You were given no company e-mails for this question, "
+    "so beyond that you know nothing about the company's own projects, deals, contracts, budgets, prices, "
+    "meetings, staff, decisions or messages. If the question asks about any of those, reply with exactly "
+    "NOT_FOUND and nothing else. Otherwise answer briefly and plainly from general knowledge, in the "
+    "language of the question."
 )
 
 
@@ -42,20 +42,26 @@ def is_clock_question(text: str) -> bool:
     return len(text) <= 80 and _CLOCK.search(_fold(text)) is not None
 
 
-def messages(question: str, now: datetime, name: str, title: str = "") -> list[dict[str, str]]:
+def messages(
+    question: str, now: datetime, name: str, title: str = "", company: str = ""
+) -> list[dict[str, str]]:
     system = _SYSTEM.format(
         weekday=now.strftime("%A"),
         day=now.strftime("%d %B %Y").lstrip("0"),
         clock=now.strftime("%H:%M"),
         name=name or "a member of staff",
         title=f" ({title})" if title else "",
+        company=f" About the company: {company.strip()}" if company.strip() else "",
     )
     return [{"role": "system", "content": system}, {"role": "user", "content": question}]
 
 
-def general_answer(generator, question: str, now: datetime, name: str, title: str = "") -> str | None:
-    """The model's reply, or None when it says NOT_FOUND or says nothing."""
-    text = generator.generate([messages(question, now, name, title)], MAX_NEW_TOKENS)[0].strip()
+def general_answer(
+    generator, question: str, now: datetime, name: str, title: str = "", company: str = ""
+) -> str | None:
+    """The model's reply, or None when it says NOT_FOUND or says nothing. `company` is a short profile
+    from the config (`answer.company`), so "what does our company do" has an answer."""
+    text = generator.generate([messages(question, now, name, title, company)], MAX_NEW_TOKENS)[0].strip()
     if not text or NOT_FOUND in text.upper().replace(" ", "_"):
         return None
     return text

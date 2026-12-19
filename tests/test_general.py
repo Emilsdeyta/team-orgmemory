@@ -54,6 +54,13 @@ def test_prompt_carries_the_clock_and_the_user():
     assert "Saturday 19 December 2026" in system and "17:05" in system and "Emil Memmedov (CEO)" in system
 
 
+def test_company_profile_goes_into_the_prompt():
+    profile = "An energy company."
+    system = messages("What do we do?", datetime(2026, 12, 19), "x", company=profile)[0]["content"]
+    assert "About the company: An energy company." in system
+    assert "About the company" not in messages("q", datetime(2026, 12, 19), "x")[0]["content"]
+
+
 def test_not_found_reply_declines():
     assert general_answer(Fake("NOT_FOUND"), "What is the West budget?", datetime.now(), "x") is None
     assert general_answer(Fake(" Paris. "), "Capital of France?", datetime.now(), "x") == "Paris."

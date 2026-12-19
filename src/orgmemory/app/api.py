@@ -429,7 +429,9 @@ def _general(question: str, c: Caller, body: dict | None = None) -> dict | None:
     name = c.user.display_name if c.user else c.persona
     title = c.user.title if c.user else ""
     try:
-        text = general_answer(summary_generator(), question, datetime.now().astimezone(), name, title)
+        company = str((config().get("answer") or {}).get("company") or "")
+        now = datetime.now().astimezone()
+        text = general_answer(summary_generator(), question, now, name, title, company)
     except LLMError as e:
         audit_log.error("general answer failed: %s", type(e).__name__)
         return None
