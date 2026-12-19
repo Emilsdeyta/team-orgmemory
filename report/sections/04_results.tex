@@ -25,7 +25,7 @@ Table~\ref{tab:verdicts} applies the rules of Table~\ref{tab:hypotheses} without
 
 \input{generated/verdicts_table}
 
-\textbf{H1} is rejected in the opposite direction: $M_1$ loses 6.5 points of Recall@5 against the zero-shot encoder (95\% CI $[-10.5, -2.9]$). \textbf{H2a}: rows 9 and 10 give a stale answer on exactly the same questions, so the time words in $M_2$ have no effect on Stale@1 ($\Delta=0$). \textbf{H2b}: the graph changes TA@1 for one question in one direction (McNemar 1 vs.\ 0), $\Delta=0.0$, CI $[-1.0, +1.0]$. \textbf{H2c}, the main question, is rejected: the full system does not beat B3 on TA@1 ($\Delta=-0.3$, CI $[-7.0, +6.3]$; McNemar 8 vs.\ 7, $p=1.0$). \textbf{H2-NI} fails on one of its three checks: against row 9 the lower CI bound of standard Recall@5 is $-2.7$, below the margin of $-2$ ($\Delta=-0.6$); against row 8 it is $-0.9$ and against B3 $0.0$ ($\Delta=+4.2$). H3 depends on the human faithfulness ratings (Section~\ref{sec:results-faithfulness}).
+\textbf{H1} is rejected in the opposite direction: $M_1$ loses 6.5 points of Recall@5 against the zero-shot encoder (95\% CI $[-10.5, -2.9]$). \textbf{H2a}: rows 9 and 10 give a stale answer on exactly the same questions, so the time words in $M_2$ have no effect on Stale@1 ($\Delta=0$). \textbf{H2b}: the graph changes TA@1 for one question in one direction (McNemar 1 vs.\ 0), $\Delta=0.0$, CI $[-1.0, +1.0]$. \textbf{H2c}, the main question, is rejected: the full system does not beat B3 on TA@1 ($\Delta=-0.3$, CI $[-7.0, +6.3]$; McNemar 8 vs.\ 7, $p=1.0$). \textbf{H2-NI} fails on one of its three checks: against row 9 the lower CI bound of standard Recall@5 is $-2.7$, below the margin of $-2$ ($\Delta=-0.6$); against row 8 it is $-0.9$ and against B3 $0.0$ ($\Delta=+4.2$). H3 is not tested: the faithfulness key covers only M3 (LoRA), so the Qwen2.5-1.5B zero-shot baseline was not run, and human ratings are pending (Section~\ref{sec:results-faithfulness}).
 
 \paragraph{Answer to the research question.} On this test set a trained retriever, reranker and graph do not beat plain RAG with a temporal heuristic on choosing the current version of a decision. The heuristic resolver gives the whole reduction in outdated answers (Stale@1 from 18.0 to 7.3), and the trained reranker adds about 2 points of MRR@10 at roughly 1.5 times the GPU latency. TA@1 is limited mainly by how often the answerer answers at all.
 
@@ -51,15 +51,18 @@ examples remain in the generated error report.
 \subsection{Faithfulness and Inter-Rater Agreement}
 \label{sec:results-faithfulness}
 
-Two independent raters judged a blinded sample of 50 answers from the M3 (LoRA) system for
-unsupported claims. Table~\ref{tab:faithfulness} reports faithfulness and the share of answers
-with an unsupported claim, together with Cohen's $\kappa$ for inter-rater agreement.
+A blinded sample of 50 answers from the M3 (LoRA) system was prepared for two independent
+raters. Their submissions are not yet in the repository, so faithfulness and Cohen's $\kappa$
+remain \texttt{[TBD]} in Table~\ref{tab:faithfulness}; no rater score is reported until both
+sheets arrive. If only one rater sheet is available by the deadline, faithfulness is reported
+from that rater and Cohen's $\kappa$ is marked as not measured. The rating key contains only M3 (LoRA) answers and no Qwen2.5-1.5B zero-shot
+answers, so the zero-shot baseline is marked ``Not run'' and H3 is not tested.
 
 \begin{table}[t]
 \centering
 \caption{Human faithfulness evaluation on the blinded 50-answer M3 (LoRA) sample and inter-rater
-Cohen's $\kappa$. Values are filled from the two independent rater sheets (\#20); \texttt{[TBD]}
-marks pending results.}
+Cohen's $\kappa$. The rating key contains only M3 (LoRA), so Qwen2.5-1.5B zero-shot was not run;
+\texttt{[TBD]} marks pending rater submissions.}
 \label{tab:faithfulness}
 \small
 \begin{tabular}{lrr}
@@ -67,6 +70,7 @@ marks pending results.}
 System & Faithfulness (\%) & Unsupported claim (\%) \\
 \midrule
 M3 (LoRA) & [TBD] & [TBD] \\
+Qwen2.5-1.5B zero-shot & Not run & Not run \\
 \midrule
 Cohen's $\kappa$ (two raters) & \multicolumn{2}{c}{[TBD]} \\
 \bottomrule

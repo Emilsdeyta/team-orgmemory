@@ -8,7 +8,9 @@ OrgMemory answers every query through a single configurable \texttt{Pipeline} sh
 
 \paragraph{Policy and default deny.} The access policy is defined by \texttt{OrgPolicy}, loaded from \texttt{configs/org.yaml}. It maps mailboxes to departments, assigns default-deny visibility rules (\texttt{email}: \texttt{private}; \texttt{meeting}: \texttt{department}; \texttt{document}: \texttt{private}; missing metadata falls back to \texttt{private}), and defines the demo personas used for UI and evaluation. Roles follow three levels: an \texttt{executive} reads every message; a department \texttt{head} reads messages of their departments plus employee-level rules; an \texttt{employee} reads only messages they participated in (sender or recipient), department-visible items of their departments, and company-visible items. Consequently, a message with no participants, no department, and private visibility is readable by executives only. Demo personas cover all role levels and departments with canonical corpus addresses for access-control matching and fictionalised aliases for the interface; the demo selects a persona through the \texttt{X-Persona} header, which a production deployment replaces with single sign-on without changing anything after the \texttt{Principal} object.
 
-\paragraph{Readable sets and stage guards.} \texttt{AccessIndex} precomputes the readable message set once per principal and caches it, so access enforcement reduces to set membership rather than a corpus scan per query. The retriever scores only messages inside this set, graph expansion adds only readable neighbours, and the reranker, temporal resolver, timeline, and LLM prompt therefore receive only readable evidence. In addition, \texttt{Pipeline} calls \texttt{access.check} after retrieval, graph expansion, reranking, resolution, and answer generation; any message outside the readable set raises an \texttt{AccessViolation} and aborts the request instead of being silently filtered or passed downstream. This enforces access before generation rather than relying on output filtering or prompt instructions, because an LLM that has seen restricted text could paraphrase it. The empirical leak rate on the trap and persona suites is reported as \texttt{[TBD]}.
+\paragraph{Readable sets and stage guards.} \texttt{AccessIndex} precomputes the readable message set once per principal and caches it, so access enforcement reduces to set membership rather than a corpus scan per query. The retriever scores only messages inside this set, graph expansion adds only readable neighbours, and the reranker, temporal resolver, timeline, and LLM prompt therefore receive only readable evidence. In addition, \texttt{Pipeline} calls \texttt{access.check} after retrieval, graph expansion, reranking, resolution, and answer generation; any message outside the readable set raises an \texttt{AccessViolation} and aborts the request instead of being silently filtered or passed downstream. This enforces access before generation rather than relying on output filtering or prompt instructions, because an LLM that has seen restricted text could paraphrase it. The consolidated access evaluation (\#33) reports a trap leak rate of 0.0 (0 / 40) and 0 leaks in 1,750 persona re-runs of the frozen questions (1,790 requests in total; refusal accuracy 19.3\% on questions asked as every persona; Table~\ref{tab:access}). The executive access filter leaves rankings unchanged on all 250 questions ($\Delta=0.00$).
+
+\input{generated/access_table}
 
 \paragraph{Refusal and audit logging.} When retrieval yields no candidate above the abstention threshold, the pipeline returns the same \texttt{not\_found} answer whether nothing matched or nothing was readable: \texttt{found=false}, no sentences, and no resolution or timeline, so the response does not reveal that a restricted message exists. When readable candidates yield a resolution but the answerer declines to answer, the response also has \texttt{found=false} and no sentences, but retains the readable plan, resolution, timeline, and answer-stage timing; no field exposes unreadable content, although the two refusal paths differ in metadata. Responses carry a \texttt{scope} field (\texttt{all} for executives, \texttt{accessible} for scoped roles) for the ``accessible sources'' banner. Audit events record the endpoint, user, role, whether an answer was found, the cited document IDs, and latency; the question text is omitted by default and is included only when \texttt{access.log\_questions} is enabled. Audit logging is enabled by configuration and routed through the \texttt{orgmemory.audit} logger in the API.
 
@@ -32,7 +34,7 @@ The answerer sits behind a \texttt{Generator} interface. \texttt{LlamaServerClie
 
 \begin{table}[t]
 \centering
-\caption{CPU-only deployment measurements (\texttt{row 10q}) from \texttt{bench\_cpu} (\#23); the API-process peak RSS excludes the separate \texttt{llama.cpp} server, and the access-trap leak rate awaits \#33.}
+\caption{CPU-only deployment measurements (\texttt{row 10q}) from \texttt{bench\_cpu} (\#23); the API-process peak RSS excludes the separate \texttt{llama.cpp} server. The leak rate row is from the consolidated access evaluation (\#33; row 10 extractive pipeline).}
 \label{tab:cpu-deployment}
 \begin{tabular}{lr}
 \hline
@@ -45,7 +47,7 @@ API-process peak RSS (MB) & 1,878.5 \\
 Throughput (queries/s) & 0.044 \\
 Artifact footprint (MB) & 1,311.0 \\
 Estimated cost per 1{,}000 queries (USD) & 3.04 \\
-Leak rate on access traps & [TBD] \\
+Leak rate on access traps & 0.0 (0 / 40) \\
 \hline
 \end{tabular}
 \end{table}
