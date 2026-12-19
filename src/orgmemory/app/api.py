@@ -20,7 +20,11 @@ tests) or ORGMEMORY_ALLOW_PERSONA_HEADER=1 (the CPU benchmark). Everything after
     POST /inbox/digest  the /summarize body over one day of that inbox
     GET  /changes   change announcements with their earlier version, newest first, paged
 
-A greeting or a thank-you sent to /ask is answered without a search (app/smalltalk.py).
+A greeting, a thank-you, "who am I", "what can I see" or "what can you do" sent to /ask is answered
+without a search (app/smalltalk.py); the UI words the reply from the account. A short follow-up such as
+"and when did it change?" is searched together with the previous question of the conversation, which
+the browser sends as `context` (app/followup.py). Answers are kept in a small in-memory cache per
+principal and question, so asking the same thing again is instant and never crosses personas.
 """
 
 from __future__ import annotations
@@ -28,6 +32,8 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
@@ -42,6 +48,7 @@ from pydantic import BaseModel, Field
 from orgmemory import __version__
 from orgmemory.access import PersonaSpec, access_scope
 from orgmemory.app import auth
+from orgmemory.app.followup import followup
 from orgmemory.app.inbox import digest_text, inbox_day, parse_before, visible_changes
 from orgmemory.app.smalltalk import MAX_CHARS as SMALLTALK_MAX_CHARS
 from orgmemory.app.smalltalk import smalltalk
@@ -62,6 +69,8 @@ audit_log = logging.getLogger("orgmemory.audit")
 
 class AskIn(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
+    # earlier questions of the same conversation, oldest first; only a short follow-up uses the last one
+    context: list[str] | None = Field(default=None, max_length=5)
 
 
 @lru_cache(maxsize=1)
@@ -71,9 +80,63 @@ def config() -> dict:
     return for_seed(cfg, int(cfg.get("seed", 42)))
 
 
-@lru_cache(maxsize=1)
+_PIPELINE: list[Pipeline] = []
+_PIPELINE_LOCK = threading.Lock()
+
+
 def pipeline() -> Pipeline:
-    return build_pipeline(config(), audit=lambda event: audit_log.info(json.dumps(event)))
+    """Built once. The lock matters: requests that arrive while the indexes load would otherwise each
+    build their own pipeline and slow every one of them down."""
+    if not _PIPELINE:
+        with _PIPELINE_LOCK:
+            if not _PIPELINE:
+                built = build_pipeline(config(), audit=lambda event: audit_log.info(json.dumps(event)))
+                _PIPELINE.append(built)
+    return _PIPELINE[0]
+
+
+def _clear_pipeline() -> None:
+    _PIPELINE.clear()
+    answer_cache.clear()
+
+
+pipeline.cache_clear = _clear_pipeline  # type: ignore[attr-defined]  # same reset as the other cached loaders
+
+
+class AnswerCache:
+    """Answer bodies by (principal, question). The corpus does not change while the server runs, so an
+    entry stays valid; the principal is part of the key, so one persona never sees another's answer."""
+
+    def __init__(self, size: int = 256) -> None:
+        self.size = size
+        self._items: OrderedDict[tuple, dict] = OrderedDict()
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def key(who: Principal, question: str) -> tuple:
+        return (who, " ".join(question.lower().split()).rstrip("?.! "))
+
+    def get(self, who: Principal, question: str) -> dict | None:
+        with self._lock:
+            k = self.key(who, question)
+            if k not in self._items:
+                return None
+            self._items.move_to_end(k)
+            return self._items[k]
+
+    def put(self, who: Principal, question: str, body: dict) -> None:
+        with self._lock:
+            self._items[self.key(who, question)] = body
+            self._items.move_to_end(self.key(who, question))
+            while len(self._items) > self.size:
+                self._items.popitem(last=False)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._items.clear()
+
+
+answer_cache = AnswerCache()
 
 
 @lru_cache(maxsize=1)
@@ -312,6 +375,10 @@ def personas() -> list[dict]:
     return [spec.banner_info() for spec in persona_specs().values()]
 
 
+def _about(who: Principal) -> dict:
+    return {"role": who.role, "departments": sorted(who.departments)}
+
+
 def _smalltalk(question: str, who: Principal) -> dict | None:
     """The /ask body for a bare greeting or thank-you: no search, no model, the text is not logged."""
     if len(question) > SMALLTALK_MAX_CHARS:
@@ -330,7 +397,23 @@ def _smalltalk(question: str, who: Principal) -> dict | None:
         "sentences": [],
         "sources": [],
         "smalltalk": kind,
+        "about": _about(who) if kind in ("identity", "access") else None,
     }
+
+
+def _cached(question: str, who: Principal) -> dict | None:
+    hit = answer_cache.get(who, question)
+    if hit is not None:
+        cited = sorted({d for s in hit["sentences"] for d in s["sources"]})
+        _audit({"endpoint": "ask", "user": who.user_id, "role": who.role, "found": hit["found"]} | {
+            "cited": cited, "cached": True
+        })
+    return hit
+
+
+def _with_question(body: dict, asked_as: str, question: str) -> dict:
+    """Tell the UI which text was searched when a follow-up was read with the previous question."""
+    return {**body, "asked_as": asked_as, "followup": asked_as != question}
 
 
 @app.post("/ask")
@@ -338,8 +421,14 @@ def ask(body: AskIn, who: AsPrincipal) -> dict:
     small = _smalltalk(body.question, who)
     if small is not None:
         return small
+    asked_as = followup(body.question, body.context)
+    hit = _cached(asked_as, who)
+    if hit is not None:
+        return _with_question(hit, asked_as, body.question)
     pipe = pipeline()
-    return _answer_body(pipe, pipe.ask(body.question, who))
+    out = _answer_body(pipe, pipe.ask(asked_as, who))
+    answer_cache.put(who, asked_as, out)
+    return _with_question(out, asked_as, body.question)
 
 
 @app.post("/ask/stream")
@@ -348,15 +437,25 @@ def ask_stream(body: AskIn, who: AsPrincipal) -> StreamingResponse:
     done, then `answer` (the /ask body). The caller is checked before the stream starts. Small talk
     is a single `answer` event."""
     small = _smalltalk(body.question, who)
-    pipe = pipeline() if small is None else None
+    asked_as = followup(body.question, body.context)
+    hit = _cached(asked_as, who) if small is None else None
+    pipe = pipeline() if small is None and hit is None else None
 
     def events():
         if small is not None:
             yield f"event: answer\ndata: {json.dumps(small)}\n\n"
             return
+        if hit is not None:
+            yield f"event: answer\ndata: {json.dumps(_with_question(hit, asked_as, body.question))}\n\n"
+            return
         try:
-            for step, answer in pipe.ask_steps(body.question, who):
-                data = _front_body(pipe, answer) if step == "front" else _answer_body(pipe, answer)
+            for step, answer in pipe.ask_steps(asked_as, who):
+                if step == "front":
+                    data = _with_question(_front_body(pipe, answer), asked_as, body.question)
+                else:
+                    data = _answer_body(pipe, answer)
+                    answer_cache.put(who, asked_as, data)
+                    data = _with_question(data, asked_as, body.question)
                 yield f"event: {step}\ndata: {json.dumps(data)}\n\n"
         except Exception as e:  # noqa: BLE001 - the stream has started; report the failure as an event
             audit_log.error("ask/stream failed: %s", type(e).__name__)

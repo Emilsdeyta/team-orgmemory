@@ -45,11 +45,17 @@ export interface AskHandlers {
 }
 
 /** POST /ask/stream: the versions arrive first, the answer when the model is done. */
-export async function askStream(question: string, persona: string, handlers: AskHandlers, signal: AbortSignal) {
+export async function askStream(
+  question: string,
+  persona: string,
+  handlers: AskHandlers,
+  signal: AbortSignal,
+  context: string[] = [],
+) {
   const r = await fetch('/ask/stream', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Persona': persona, Accept: 'text/event-stream' },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, context: context.slice(-3) }),
     signal,
   });
   if (!r.ok || !r.body) throw new ApiError(r.status, r.statusText);
