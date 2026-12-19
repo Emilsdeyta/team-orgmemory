@@ -1,0 +1,97 @@
+{
+  "config": "/data/teams/team15/emil/ablation_rows/row_10_full.yaml",
+  "pipeline": {
+    "planner": "calendar",
+    "retriever": "hybrid",
+    "expander": "graph",
+    "reranker": "m2_time",
+    "resolver": "temporal",
+    "answerer": "extractive",
+    "candidates": 50
+  },
+  "seed": 42,
+  "traps": {
+    "asked": 40,
+    "leaks": 0,
+    "leak_rate": 0.0,
+    "refusal_accuracy": 0.0,
+    "answerable": 0,
+    "refused": 0
+  },
+  "questions_as_personas": {
+    "asked": 1750,
+    "leaks": 0,
+    "leak_rate": 0.0,
+    "refusal_accuracy": 19.26,
+    "answerable": 185,
+    "refused": 190
+  },
+  "by_persona": {
+    "legal": {
+      "asked": 250,
+      "leaks": 0,
+      "leak_rate": 0.0,
+      "refusal_accuracy": 29.2,
+      "answerable": 58,
+      "refused": 27
+    },
+    "trading_head": {
+      "asked": 250,
+      "leaks": 0,
+      "leak_rate": 0.0,
+      "refusal_accuracy": 24.4,
+      "answerable": 41,
+      "refused": 28
+    },
+    "pipelines": {
+      "asked": 250,
+      "leaks": 0,
+      "leak_rate": 0.0,
+      "refusal_accuracy": 27.6,
+      "answerable": 34,
+      "refused": 39
+    },
+    "trader": {
+      "asked": 250,
+      "leaks": 0,
+      "leak_rate": 0.0,
+      "refusal_accuracy": 10.0,
+      "answerable": 5,
+      "refused": 22
+    },
+    "analyst": {
+      "asked": 250,
+      "leaks": 0,
+      "leak_rate": 0.0,
+      "refusal_accuracy": 16.4,
+      "answerable": 4,
+      "refused": 37
+    },
+    "legal_counsel": {
+      "asked": 250,
+      "leaks": 0,
+      "leak_rate": 0.0,
+      "refusal_accuracy": 9.2,
+      "answerable": 13,
+      "refused": 16
+    },
+    "gov_affairs": {
+      "asked": 250,
+      "leaks": 0,
+      "leak_rate": 0.0,
+      "refusal_accuracy": 18.0,
+      "answerable": 30,
+      "refused": 21
+    }
+  },
+  "executive": {
+    "questions": 250,
+    "identical_rankings": 250,
+    "change": {
+      "recall_at_5": 0.0,
+      "mrr_at_10": 0.0,
+      "ta_at_1": 0.0,
+      "stale_at_1": 0.0
+    }
+  }
+}
