@@ -229,10 +229,10 @@ def render_verdicts_table(verdicts_path: Path | None) -> str:
                 delta, ci = "---", "---"
             verdict = str(entry.get("verdict") or "")
             if not verdict:
-                verdict = "Not evaluated" if hid == "H3" and delta_val is None else TBD
+                verdict = "not tested" if hid == "H3" and delta_val is None else TBD
         else:
             if hid == "H3":
-                delta, ci, verdict = "---", "---", "Not evaluated"
+                delta, ci, verdict = "---", "---", "not tested"
             else:
                 delta = ci = verdict = TBD
         cells = [
@@ -435,7 +435,7 @@ def render_bench_table(raw_path: Path) -> str:
     ttft_p95 = ttft.get("p95_ms")
     ttft_missing = _as_float(ttft_p95) is None
     if ttft_missing:
-        ttft_value = "n/a" if report else TBD
+        ttft_value = "n/a (not measured)" if report else TBD
     else:
         ttft_value = _ms_to_seconds(ttft_p95)
     rows = [
@@ -456,7 +456,10 @@ def render_bench_table(raw_path: Path) -> str:
     if has_pending:
         caption += r" [TBD] marks pending results."
     elif ttft_missing:
-        caption += r" TTFT is n/a because \texttt{/ask} returns one JSON response (no SSE stream)."
+        caption += (
+            r" TTFT is n/a (not measured) because \texttt{/ask} returns one JSON response "
+            r"(no SSE stream)."
+        )
     caption += "}"
     lines = [
         _HEADER.rstrip("\n"),

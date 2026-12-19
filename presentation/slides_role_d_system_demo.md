@@ -1,7 +1,7 @@
 # Slides · Role D: System, Deployment & Demo (#28)
 
 4 slides (≤ 4 bullets each) for the 15-minute figure-driven defence talk (`presentation/presentation.pdf`).
-Unmeasured results from `#20` faithfulness/H3 remain pending (rater sheets not yet submitted); `#33` access results and `#23` CPU measurements are synced, and `row 10q` was not part of the locked test run.
+Unmeasured results from `#20` faithfulness/H3 remain pending (rater sheets not yet submitted); `#33` access results and `#23` CPU measurements are synced, and `row 10q` was not part of the locked run.
 
 ---
 
@@ -32,7 +32,7 @@ Unmeasured results from `#20` faithfulness/H3 remain pending (rater sheets not y
 - **Deployed config:** `configs/ablation/row_10q_deployed.yaml` runs the full pipeline (`calendar`, `hybrid`, `graph`, `m2_time`, `temporal`, `m3`) with artifact paths.
 - **M1 / M2:** ONNX dynamic int8 quantisation with `reduce_range=True`; `OnnxEncoder` and `OnnxPairScorer` run on CPU without PyTorch in the API process.
 - **M3:** merged LoRA adapter → f16 GGUF → `Q4_K_M` (`m3.gguf` plus provenance sidecar), served by a separate `llama.cpp` HTTP server at `ORGMEMORY_LLM_URL`.
-- **Measurements (\#23):** CPU p95 latency `39.57 s` full answer and `13.75 s` retrieval; API-process peak RSS `1,878.5 MB` (separate `llama.cpp` server excluded); artifact footprint `1,311.0 MB` (`104.7 + 266.0 + 940.4 MB`); throughput `0.044 q/s` and cost `$3.04 / 1k`; TTFT `n/a` (`/ask` returns one JSON response, no SSE stream). `row 10q` was not part of the locked test run; on dev, 10 candidates gives MRR@10 `91.67` against `89.2` at 30 candidates.
+- **Measurements (\#23):** CPU p95 latency `39.57 s` full answer and `13.75 s` retrieval; API-process peak RSS `1,878.5 MB` (separate `llama.cpp` server excluded); artifact footprint `1,311.0 MB` (`104.7 + 266.0 + 940.4 MB`); throughput `0.044 q/s` and cost `$3.04 / 1k`; TTFT `n/a (not measured)` (`/ask` returns one JSON response, no SSE stream). `row 10q` was not part of the locked run; on dev, 10 candidates gives MRR@10 `91.67` against `89.2` at 30 candidates.
 
 **Visual / Figure:** Deployment diagram (`api` container + separate `llm` container) with `artifacts/current/{m1.onnx,m2.onnx,m3.gguf}` read-only mounts and the API/LLM HTTP boundary.
 
