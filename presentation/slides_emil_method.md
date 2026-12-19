@@ -32,7 +32,7 @@ Numbers come from `DATA.md`; dev numbers are marked as dev, test numbers wait fo
 - **Qwen2.5-1.5B + LoRA (r 16)**, three seeds, trained on QMSum grounded QA (15% `NOT_FOUND`) and filtered MeetingBank summaries.
 - **Sources:** resolver versions first, at most 4 chunks; as-of questions see nothing dated after their window.
 - **Citation alignment:** a sentence stays only if its cited chunk holds ≥ 30% of its content words.
-- **Dev (65 items, 3 seeds):** 0 answers from a later message; unanswerable refused 86.1 ± 4.8%. Test: [TBD] (#19).
+- **Dev (65 items, 3 seeds):** 0 answers from a later message; unanswerable refused 86.1 ± 4.8%. Test (row 10, 3 seeds): unanswerable refused 70.8% (80.0 / 70.0 / 62.5), false refusals 24.3 / 11.0 / 7.1%, no leak (#19).
 
 **Visual / Figure:** an answer card: sentence with `[1]`, the cited mail header, and the "changed since" banner.
 
@@ -42,7 +42,7 @@ Numbers come from `DATA.md`; dev numbers are marked as dev, test numbers wait fo
 
 - **M3 → GGUF Q4_K_M** with llama.cpp: 2,950 MB → 940 MB, served by `llama-server`, same pipeline code on GPU and CPU.
 - **Quality after quantisation (L5 val, seed 42):** false refusals 0.042 → 0.010, citation precision 0.871 → 0.805, ROUGE-L 0.225 → 0.234.
-- **Latency / memory on CPU:** [TBD] (#23)
+- **Latency / memory on CPU (#23):** i5-1235U laptop, full answer p50 21.3 s and p95 39.6 s, M3 alone p50 12.7 s; API process peak 1.9 GB.
 - **API:** `/ask` (answer + timeline), `/timeline` (sources before the answer), `/ready`, audit log without question text.
 
 **Visual / Figure:** bar of model sizes (f16 vs Q4) next to the p50 / p95 latency table from #23.

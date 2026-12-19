@@ -24,7 +24,8 @@ reviews Role A's PRs.
 **Dev numbers for M3** (65 Enron dev items, mean ± sd over seeds 13 / 42 / 2026): answers citing a
 message dated after an as-of window 0; unanswerable refused 86.1 ± 4.8%; false refusals
 23.9 ± 16.9% (seed 13 is the outlier at 43.4%). L5 val (3 seeds): false refusals 0.061 ± 0.042,
-citation precision 0.863 ± 0.027, supported sentences 0.744 ± 0.028. Test numbers: [TBD] (#19).
+citation precision 0.863 ± 0.027, supported sentences 0.744 ± 0.028. Test numbers (row 10, seeds 13 / 42 / 2026, #19): unanswerable refused 80.0 / 70.0 / 62.5%, false refusals
+24.3 / 11.0 / 7.1%, TA@1 45.0 ± 7.0, no leak.
 
 ---
 
